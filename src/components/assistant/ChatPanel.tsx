@@ -223,8 +223,14 @@ export default function ChatPanel({
 }: {
   onRequestClose?: () => void;
 }) {
-  const { messages, sendMessage, isSending, clearHistory } =
-    useChatAgentContext();
+  const {
+    messages,
+    sendMessage,
+    isSending,
+    clearHistory,
+    confirmedMessageIds,
+    markConfirmed,
+  } = useChatAgentContext();
   const [input, setInput] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -270,10 +276,6 @@ export default function ChatPanel({
   // turns (the Telegram side avoids this by removing its inline keyboard
   // after the first tap; sendMessage no longer discards a second click for
   // us now that it queues instead of bailing on isSending).
-  const [confirmedMessageIds, setConfirmedMessageIds] = useState<Set<string>>(
-    new Set()
-  );
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     submit();
@@ -361,7 +363,7 @@ export default function ChatPanel({
               if (m.id !== lastModelMessageId || confirmedMessageIds.has(m.id)) {
                 return;
               }
-              setConfirmedMessageIds((prev) => new Set(prev).add(m.id));
+              markConfirmed(m.id);
               sendMessage(label);
             }}
           />

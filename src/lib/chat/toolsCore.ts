@@ -135,7 +135,7 @@ const looseFiltersSchema = {
 // in ("whenever you use a tool to modify an entity's status, priority, due
 // date, or estimate, you must... provide it in the 'reason' parameter") —
 // that instruction predates this property actually existing on the schema,
-// so it was silently a no-op until now. See the stampAssistantMoments()
+// so it was silently a no-op until now. See the attachMomentNote()
 // executor below for how it reaches the resulting moment row.
 const reasonSchema = {
   type: 'string',
@@ -557,7 +557,7 @@ const MOMENT_ENTITY_ID_FIELD: Partial<Record<AllowedTable, string>> = {
 // overwrite a note someone already gave. Best-effort: a failed stamp
 // shouldn't undo a write that already succeeded, so errors are swallowed
 // here rather than thrown.
-async function stampAssistantMoments(
+async function attachMomentNote(
   db: SupabaseClient,
   table: AllowedTable,
   rows: unknown,
@@ -584,7 +584,7 @@ async function stampAssistantMoments(
     .in(entityColumn, ids)
     .gte('created_at', since)
     .is('moment_note', null);
-  if (error) console.error('stampAssistantMoments failed', error.message);
+  if (error) console.error('attachMomentNote failed', error.message);
 }
 
 // Mirrors rangeDurationMinutes() in src/lib/range.ts, duplicated rather than
@@ -1159,7 +1159,7 @@ export async function executeTool(
         .insert(coerceValues(args) as never)
         .select();
       if (error) throw new Error(error.message);
-      await stampAssistantMoments(db, a.table, data, a.reason, since);
+      await attachMomentNote(db, a.table, data, a.reason, since);
       return { inserted: cleanPayload(data ?? []) };
     }
     case 'update_rows': {
@@ -1174,7 +1174,7 @@ export async function executeTool(
       q = applyFilters(q, coerceFilters(a.filters));
       const { data, error } = await q.select();
       if (error) throw new Error(error.message);
-      await stampAssistantMoments(db, a.table, data, a.reason, since);
+      await attachMomentNote(db, a.table, data, a.reason, since);
       return { updated: cleanPayload(data ?? []), count: data?.length ?? 0 };
     }
     case 'delete_rows': {

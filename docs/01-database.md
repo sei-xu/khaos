@@ -310,7 +310,7 @@ todo UPDATE.
 
 Toda escrita feita pelo assistente via `insert_row`/`update_rows` tem seus
 moments resultantes marcados `authored_by = 'assistant'` logo depois do
-INSERT (ver `stampAssistantMoments` em `src/lib/chat/toolsCore.ts`) — é o que
+INSERT (ver `attachMomentNote` em `src/lib/chat/toolsCore.ts`) — é o que
 permite ao watcher reativo (abaixo) distinguir uma mudança do usuário de um
 eco da própria escrita do assistente.
 

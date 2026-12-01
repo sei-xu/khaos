@@ -20,7 +20,10 @@ import { executeTool as coreExecuteTool } from './toolsCore';
 const assistantDb = createClient<Database>(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_ANON_KEY,
-  { global: { headers: { 'x-khaos-author': 'assistant' } } }
+  {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { 'x-khaos-author': 'assistant' } },
+  }
 );
 
 export function executeTool(

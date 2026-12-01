@@ -74,6 +74,19 @@ export function useChatAgent() {
   >([]);
   const queueRef = useRef(new TurnQueue<QueuedChatTurn>());
   const turnCounterRef = useRef(0);
+  // Which confirmation buttons have already been clicked — shared across
+  // every mounted ChatPanel (desktop rail, mobile sheet, /assistant route)
+  // since they're all views over this one agent, and reset on clearHistory:
+  // message ids are positional (`${role}-${index}`, see uiMessages below),
+  // so after a clear the history restarts from index 0 and a stale id like
+  // "assistant-5" would otherwise come back already marked confirmed in a
+  // brand-new conversation.
+  const [confirmedMessageIds, setConfirmedMessageIds] = useState<Set<string>>(
+    new Set()
+  );
+  const markConfirmed = useCallback((id: string) => {
+    setConfirmedMessageIds((prev) => new Set(prev).add(id));
+  }, []);
 
   // Shared by sendMessage and the session-opening bootstrap turn below —
   // both are "push a user-role message, run the agent loop, record the
@@ -256,6 +269,7 @@ export function useChatAgent() {
   // alike — not just this tab's view of it.
   const clearHistory = useCallback(() => {
     setMessages([]);
+    setConfirmedMessageIds(new Set());
     clearHistoryRemote();
   }, []);
 
@@ -321,6 +335,8 @@ export function useChatAgent() {
     isSending,
     isLoaded,
     clearHistory,
+    confirmedMessageIds,
+    markConfirmed,
   };
 }
 
