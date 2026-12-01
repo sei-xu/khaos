@@ -3,6 +3,7 @@ import { PriorityBadge, DueBadge, ScheduledBadge } from '../common/ui';
 import { TargetBadge } from '../common/TargetEditor';
 import { minutesToHuman } from '../../lib/dateUtils';
 import { presentBadges } from '../../lib/taskBadges';
+import { HIDE_UNTIL_CONTAINER } from './taskRowBadgeVisibility';
 import type { Priority, Status } from '../../lib/types';
 
 interface TaskRowBadgesProps {
@@ -16,21 +17,6 @@ interface TaskRowBadgesProps {
   // DueBadge needs the task's status to decide "overdue" styling.
   dueStatus: Status | null;
 }
-
-// Container-query breakpoints (narrowest container a badge still shows in)
-// implementing src/lib/taskBadges.ts's tested DISCARD_ORDER as real CSS:
-// estimate goes first as the row's own `@container` narrows, then the
-// sequence counters, then scheduled, then target. Priority and due render
-// unconditionally — taskBadges.ts never discards them. Written as literal
-// classes (not computed from JS) because Tailwind's build-time scanner only
-// picks up class names it can see as text in the source.
-const HIDE_UNTIL_CONTAINER: Record<string, string> = {
-  estimate: 'hidden @lg:inline-flex',
-  seqBefore: 'hidden @md:inline-flex',
-  seqAfter: 'hidden @sm:inline-flex',
-  scheduled: 'hidden @xs:inline-flex',
-  target: 'hidden @2xs:inline-flex',
-};
 
 // Maps src/lib/taskBadges.ts's pure badge decision to the real badge
 // components for TaskRow's density — the only place that JSX lives, so a
@@ -60,7 +46,7 @@ export default function TaskRowBadges({
   );
 
   return (
-    <span className="flex min-w-0 shrink items-center gap-1">
+    <span className="flex min-w-0 shrink flex-wrap items-center gap-1 @md:flex-nowrap">
       {badges.map((badge) => {
         const hideClass = HIDE_UNTIL_CONTAINER[badge.kind];
         switch (badge.kind) {

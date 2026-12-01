@@ -49,7 +49,7 @@ export default function TaskCard({
         name={task.name}
         status={task.status}
         lines={2}
-        className="mb-1.5 block leading-snug"
+        className="mb-1.5 leading-snug"
       />
       <div className="flex items-center justify-between gap-2">
         {secondary === 'status' ? (
