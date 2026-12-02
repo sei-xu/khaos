@@ -84,7 +84,7 @@ export default function TaskRow({
         >
           <span className="flex min-w-[20ch] items-center gap-1 @md:flex-1">
             <StatusBadge status={task.status} />
-            <TaskName name={task.name} status={task.status} />
+            <TaskName name={task.name} status={task.status} className="text-nyx-100 text-body" />
           </span>
           <TaskRowBadges
             priority={task.priority}
