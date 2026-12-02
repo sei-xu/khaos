@@ -7,6 +7,7 @@ import {
   FolderKanban,
   CornerUpLeft,
   CornerDownRight,
+  CalendarRange,
 } from 'lucide-react';
 import {
   closestCenter,
@@ -35,9 +36,14 @@ import {
   useOrderedSectionIds,
   useProjectMutations,
   useSectionMutations,
+  useFields,
 } from '../hooks/useHierarchy';
-import { STATUSES, PRIORITIES } from '../lib/constants';
-import { Select, TextInput, EmptyState } from '../components/common/ui';
+import {
+  EmptyState,
+  StatusPicker,
+  PriorityPicker,
+  FieldBadge,
+} from '../components/common/ui';
 import SectionColumn, {
   SortableSectionWrapper,
 } from '../components/projects/SectionColumn';
@@ -50,9 +56,11 @@ import { useSequenceMutations } from '../hooks/useSequence';
 import { topoChronoOrder, wouldCreateCycle } from '../lib/sequenceGraph';
 import { taskChronoKey } from '../lib/taskOrder';
 import TaskDetailModal from '../components/tasks/TaskDetailModal';
-import TargetEditor from '../components/common/TargetEditor';
+import DueEditor from '../components/common/DueEditor';
+import TargetEditor, { TargetBadge } from '../components/common/TargetEditor';
 import { useSyncActiveEntity } from '../lib/activeEntityContext';
-import type { Id, Priority, Section, Status, Task } from '../lib/types';
+import { shouldLeaveProjectOnStatus } from '../lib/projectCompletion';
+import type { Id, Section, Task } from '../lib/types';
 
 interface SectionBlockProps {
   sectionId: Id;
@@ -128,12 +136,14 @@ export default function ProjectDetailPage() {
   const { data: sections = [] } = useSections();
   const { data: tasks = [] } = useTasks();
   const { data: sectionEdges = [] } = useSectionsSequence();
+  const { data: fields = [] } = useFields();
   const { update: updateProject, remove: removeProject } =
     useProjectMutations();
   const { create: createSection, reorder: reorderSections } =
     useSectionMutations();
 
   const [newSectionName, setNewSectionName] = useState('');
+  const [targetOpen, setTargetOpen] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, {
@@ -178,6 +188,13 @@ export default function ProjectDetailPage() {
     () => new Map(sections.map((s) => [s.id, s])),
     [sections]
   );
+  const fieldsById = useMemo(
+    () => new Map(fields.map((f) => [f.id, f])),
+    [fields]
+  );
+  const currentFieldName = project?.field_id
+    ? (fieldsById.get(project.field_id)?.name ?? null)
+    : null;
 
   const openTaskId = searchParams.get('taskId');
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) : null;
@@ -210,8 +227,7 @@ export default function ProjectDetailPage() {
     const nextId = dir === 'prev' ? sourceId : targetId;
     if (
       seqEdges.some(
-        (edge) =>
-          edge.task_previous === previousId && edge.task_next === nextId
+        (edge) => edge.task_previous === previousId && edge.task_next === nextId
       )
     ) {
       setLinkNotice('Essas tarefas já estão ligadas nessa ordem.');
@@ -292,72 +308,70 @@ export default function ProjectDetailPage() {
   return (
     <div className="px-6 py-5">
       <div className="mb-5">
-        <input
-          value={project.name}
-          onChange={(e) =>
-            updateProject.mutate({
-              id: projectId,
-              patch: { name: e.target.value },
-            })
-          }
-          // font-normal, not the page-title default -- this borrows
-          // font-display/text-display-lg's size but is an editable
-          // input, not a static h1, and shouldn't inherit the display
-          // font's heavier default weight the way real page titles do.
-          className="font-display text-nyx-100 w-full bg-transparent text-display-lg font-normal focus:outline-none"
-        />
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Select
-            value={project.status}
+        <div className="flex items-center gap-2">
+          <input
+            value={project.name}
             onChange={(e) =>
               updateProject.mutate({
                 id: projectId,
-                patch: { status: e.target.value as Status },
+                patch: { name: e.target.value },
               })
             }
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {s.replace('_', ' ')}
-              </option>
-            ))}
-          </Select>
-          <Select
-            value={project.priority || 'medium'}
-            onChange={(e) =>
-              updateProject.mutate({
-                id: projectId,
-                patch: { priority: e.target.value as Priority },
-              })
-            }
-          >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </Select>
-          <TextInput
-            type="date"
-            value={project.due ? project.due.slice(0, 10) : ''}
-            onChange={(e) =>
-              updateProject.mutate({
-                id: projectId,
-                patch: {
-                  due: e.target.value
-                    ? new Date(e.target.value).toISOString()
-                    : null,
-                },
-              })
-            }
-            className="w-auto"
+            // font-normal, not the page-title default -- this borrows
+            // font-display/text-display-lg's size but is an editable
+            // input, not a static h1, and shouldn't inherit the display
+            // font's heavier default weight the way real page titles do.
+            className="font-display text-nyx-100 text-display-lg min-w-0 flex-1 bg-transparent font-normal focus:outline-none"
           />
+          {currentFieldName && (
+            <FieldBadge fieldName={currentFieldName} size="md" />
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <StatusPicker
+            value={project.status}
+            onChange={(status) =>
+              updateProject.mutate(
+                { id: projectId, patch: { status } },
+                {
+                  onSuccess: () => {
+                    if (shouldLeaveProjectOnStatus(status))
+                      navigate('/projects');
+                  },
+                }
+              )
+            }
+          />
+          <PriorityPicker
+            value={project.priority}
+            onChange={(priority) =>
+              updateProject.mutate({ id: projectId, patch: { priority } })
+            }
+          />
+          <DueEditor
+            value={project.due}
+            status={project.status}
+            onChange={(due) =>
+              updateProject.mutate({ id: projectId, patch: { due } })
+            }
+          />
+          <button
+            onClick={() => setTargetOpen((o) => !o)}
+            className="text-nyx-500 hover:text-nyx-200 flex shrink-0 items-center"
+            title={targetOpen ? 'Hide target editor' : 'Edit target'}
+          >
+            {project.target ? (
+              <TargetBadge target={project.target as string | null} />
+            ) : (
+              <CalendarRange size={14} />
+            )}
+          </button>
           {project.doc_reference && (
             <a
               href={project.doc_reference}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-1 text-caption text-pontus-400 hover:underline"
+              className="text-caption text-pontus-400 flex items-center gap-1 hover:underline"
             >
               <ExternalLink size={12} /> Docs
             </a>
@@ -365,30 +379,26 @@ export default function ProjectDetailPage() {
           <button
             onClick={() =>
               removeProject.mutate(projectId, {
-                onSuccess: () => navigate('/tasks'),
+                onSuccess: () => navigate('/projects'),
               })
             }
-            className="text-nyx-500 hover:text-nyx-300 ml-auto flex items-center gap-1 text-caption"
+            className="text-nyx-500 hover:text-nyx-300 text-caption ml-auto flex items-center gap-1"
           >
             <Trash2 size={13} /> Delete project
           </button>
         </div>
 
-        <div className="mt-2">
-          <label className="text-nyx-500 mb-1 block text-caption font-medium">
-            Target{' '}
-            <span className="text-nyx-600 font-normal normal-case">
-              (planned window — optional, must land before due)
-            </span>
-          </label>
-          <TargetEditor
-            value={project.target as string | null}
-            due={project.due}
-            onChange={(v) =>
-              updateProject.mutate({ id: projectId, patch: { target: v } })
-            }
-          />
-        </div>
+        {targetOpen && (
+          <div className="border-nyx-700 bg-nyx-900/50 mt-2 rounded-md border p-2.5">
+            <TargetEditor
+              value={project.target as string | null}
+              due={project.due}
+              onChange={(v) =>
+                updateProject.mutate({ id: projectId, patch: { target: v } })
+              }
+            />
+          </div>
+        )}
       </div>
 
       <DndContext
@@ -462,7 +472,7 @@ export default function ProjectDetailPage() {
           value={newSectionName}
           onChange={(e) => setNewSectionName(e.target.value)}
           placeholder="Add a section…"
-          className="text-nyx-300 placeholder:text-nyx-600 flex-1 bg-transparent text-body focus:outline-none"
+          className="text-nyx-300 placeholder:text-nyx-600 text-body flex-1 bg-transparent focus:outline-none"
         />
       </form>
 
@@ -474,11 +484,14 @@ export default function ProjectDetailPage() {
             ) : (
               <>
                 {linking!.dir === 'prev' ? (
-                  <CornerUpLeft size={12} className="shrink-0 text-pontus-400" />
+                  <CornerUpLeft
+                    size={12}
+                    className="text-pontus-400 shrink-0"
+                  />
                 ) : (
                   <CornerDownRight
                     size={12}
-                    className="shrink-0 text-pontus-400"
+                    className="text-pontus-400 shrink-0"
                   />
                 )}
                 <span className="text-nyx-200">
