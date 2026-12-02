@@ -262,7 +262,13 @@ export default function ChatPanel({
   // Confirmation buttons ([[confirm: ...]] tokens, entityRefs.ts) only fire
   // on the most recent assistant message — stale buttons left over from an
   // earlier turn must not be clickable, or the same confirmation could be
-  // re-executed twice.
+  // re-executed twice. A button is also disabled once clicked, even on the
+  // latest message: clicking "Criar" twice in a row would otherwise queue
+  // two identical turns (the Telegram side avoids this by removing its
+  // inline keyboard after the first tap; sendMessage no longer discards a
+  // second click for us now that it queues instead of bailing on
+  // isSending). Both halves are applied at the MessageBubble call site
+  // below, via confirmEnabled/onConfirm.
   let lastModelMessageId: string | undefined;
   for (let i = messages.length - 1; i >= 0; i--) {
     if (messages[i].role === 'model') {
@@ -271,11 +277,6 @@ export default function ChatPanel({
     }
   }
 
-  // A confirmation button is also disabled once clicked, even on the latest
-  // message — clicking "Criar" twice in a row used to queue two identical
-  // turns (the Telegram side avoids this by removing its inline keyboard
-  // after the first tap; sendMessage no longer discards a second click for
-  // us now that it queues instead of bailing on isSending).
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     submit();

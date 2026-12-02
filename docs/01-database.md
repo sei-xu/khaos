@@ -309,10 +309,19 @@ quando `name`/`section_id`(`project_id` para sections) de fato mudam, não em
 todo UPDATE.
 
 Toda escrita feita pelo assistente via `insert_row`/`update_rows` tem seus
-moments resultantes marcados `authored_by = 'assistant'` logo depois do
-INSERT (ver `attachMomentNote` em `src/lib/chat/toolsCore.ts`) — é o que
-permite ao watcher reativo (abaixo) distinguir uma mudança do usuário de um
-eco da própria escrita do assistente.
+moments resultantes marcados `authored_by = 'assistant'` **no próprio
+INSERT**: o executor de tools usa um client Supabase que manda
+`x-khaos-author: assistant` em toda requisição (`src/lib/chat/tools.ts` no
+browser, `toolDb` em `supabase/functions/_shared/khaos.ts` no Telegram) e
+`insert_moment()` lê esse header de `request.headers` para decidir o valor
+da coluna; qualquer outra origem (SQL direto, o client user-facing do app)
+cai no default `'user'`. É o que permite ao watcher reativo (abaixo)
+distinguir uma mudança do usuário de um eco da própria escrita do
+assistente — e, porque o valor já vem correto no INSERT, o payload Realtime
+que o watcher vê também já vem correto, sem a janela de corrida que existia
+quando isso era um UPDATE posterior. `attachMomentNote`
+(`src/lib/chat/toolsCore.ts`) ainda roda depois do write, mas só para
+anexar o `reason` do modelo como `moment_note`.
 
 ### `assistant_nudges`
 
