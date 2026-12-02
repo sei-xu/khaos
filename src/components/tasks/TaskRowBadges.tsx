@@ -66,9 +66,9 @@ export default function TaskRowBadges({
               <span
                 key="seqBefore"
                 title={`${badge.count} tarefa(s) antes desta`}
-                className={`text-nyx-500 shrink-0 items-center gap-0.5 text-[11px] ${hideClass}`}
+                className={`text-nyx-500 inline-flex shrink-0 items-center gap-0.5 text-[11px] ${hideClass}`}
               >
-                <CornerUpLeft size={11} className="inline" />
+                <CornerUpLeft size={11} />
                 {badge.count}
               </span>
             );
@@ -77,9 +77,9 @@ export default function TaskRowBadges({
               <span
                 key="seqAfter"
                 title={`${badge.count} tarefa(s) depois desta`}
-                className={`text-nyx-500 shrink-0 items-center gap-0.5 text-[11px] ${hideClass}`}
+                className={`text-nyx-500 inline-flex shrink-0 items-center gap-0.5 text-[11px] ${hideClass}`}
               >
-                <CornerDownRight size={11} className="inline" />
+                <CornerDownRight size={11} />
                 {badge.count}
               </span>
             );

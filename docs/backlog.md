@@ -2190,10 +2190,14 @@ correção feita num lugar não se propagava.
 **O que foi feito nesta PR** (refatoração de UI, sem mudança de schema):
 
 - `src/lib/taskBadges.ts` — lógica pura (testada, sem jsdom) que decide
-  quais badges um render de tarefa mostra por densidade (`row`/`card`/
-  `pill`/`inline`) e em que ordem eles cedem espaço ao nome sob pressão de
-  largura: estimate e os dois contadores de sequência saem primeiro, depois
-  scheduled, depois target; status/priority/due ficam até o fim. Também
+  quais badges um render de tarefa mostra (hoje só a densidade `row`, a
+  única com consumidor) e documenta, em `DISCARD_ORDER`, a ordem em que
+  eles deveriam ceder espaço ao nome sob pressão de largura: estimate e os
+  dois contadores de sequência primeiro, depois scheduled, depois target;
+  status/priority/due até o fim. O modelo de largura em JS que escolhia o
+  corte (`pickBadgesForWidth`) foi removido no commit 72a26e4: ninguém o
+  chamava, porque o descarte real é CSS (ver abaixo) — `DISCARD_ORDER`
+  ficou como documentação dessa ordem, não como código que roda. Também
   carrega `isCancelledName` (decisão de line-through).
 - `src/components/tasks/TaskName.tsx` — único renderizador de nome de
   tarefa do app: sempre `title={name}` (tooltip), `lines={1|2}`
@@ -2204,10 +2208,13 @@ correção feita num lugar não se propagava.
   nenhuma dependência nova) em vez do breakpoint de viewport antigo, e o
   cluster de badges vira `min-w-0 shrink` com um piso `min-w-[20ch]` no
   bloco do nome — o déficit de largura agora sai dos badges, não do nome.
-  A ordem de descarte real é feita via classes de container-query literais
-  (Tailwind precisa ver a classe como texto no código-fonte para incluir no
-  build; não dá pra gerar o breakpoint a partir de um número calculado em
-  JS).
+  O descarte real é feito via classes de container-query literais em
+  `taskRowBadgeVisibility.ts` (Tailwind precisa ver a classe como texto no
+  código-fonte para incluir no build; não dá pra gerar o breakpoint a
+  partir de um número calculado em JS). Na forma em que o PR está, só o
+  `estimate` se esconde — entre `@md` e `@lg` —; os demais badges
+  renderizam em qualquer largura, e abaixo de `@md` o cluster usa
+  `flex-wrap` porque a linha empilha e não há disputa com o nome.
 - `src/components/tasks/TaskCard.tsx` — unifica os cards de `KanbanBoard`
   e `PriorityBoard` (`secondary: 'status' | 'priority'` cobre a única
   diferença real), usando `TaskName lines={2}`.
@@ -2223,19 +2230,21 @@ correção feita num lugar não se propagava.
 - `SigilsPage.tsx` — escada de larguras do `TaskRow` (256/320/390/480/
   560/780px, as larguras reais dos containers do app) sobre o task "full"
   de stress, mais swatches das formas unificadas (`TaskCard`, a pill do
-  Dashboard via `TaskPillBody`/`pillClassName` agora exportados, o chip
-  inline do chat).
+  Dashboard via `TaskPillBody` — exportado de `DashboardPage`; o shell da
+  pill (`pillClassName`) segue privado, então o swatch reescreve essas
+  classes à mão —, o chip inline do chat).
 
 **Testes**: `src/lib/taskBadges.test.ts` (TDD — escrito antes da
-implementação), cobrindo: nenhum badge para campos nulos/zero; ordem
-canônica de badges presentes; contagem nos badges de sequência; conjunto
-restrito por densidade; ordem exata de descarte sob largura decrescente;
-piso do nome nunca violado antes de um badge ser descartado; `cancelled`
-produz line-through. Sem teste de DOM (o repo não tem jsdom/
-@testing-library, e CLAUDE.md pede para não inventar onde não havia).
-`npm run typecheck`, `npm run lint` (zero warnings) e `npm run test`
-(suíte completa, 32 testes) e `npm run build` passam. **Não verificado
-interativamente num browser** — esta sessão correu em background sem
+implementação), cobrindo hoje: nenhum badge para campos nulos/zero; ordem
+canônica de badges presentes; contagem nos badges de sequência;
+`cancelled` produz line-through. Os testes do modelo de largura (ordem de
+descarte sob largura decrescente, piso do nome) saíram junto com
+`pickBadgesForWidth` no commit 72a26e4. `taskRowBadgeVisibility.test.ts`
+fixa que `priority`/`due` não têm classe condicional. Sem teste de DOM (o
+repo não tem jsdom/@testing-library, e CLAUDE.md pede para não inventar
+onde não havia). `npm run typecheck`, `npm run lint` (zero warnings),
+`npm run test` (suíte completa, 27 testes) e `npm run build` passam.
+**Não verificado interativamente num browser** — esta sessão correu em background sem
 acesso de clique; a verificação manual nos 390/768/1440px e na escada do
 Sigils listada no plano original fica pendente para quem revisar o PR (o
 app roda limpo no `vite dev`, sem erro de console na carga inicial do
