@@ -479,13 +479,14 @@ export default function SigilsPage() {
               row (560px), and a wide section column (780px).{' '}
               <code className="text-eros-400">TaskRow</code>&rsquo;s own{' '}
               <code className="text-eros-400">@container</code> decides the
-              stack-vs-inline layout and the badge cluster&rsquo;s discard
-              order per <code className="text-eros-400">
-                src/lib/taskBadges.ts
-              </code>
-              , not a viewport breakpoint — this is the surface that
-              actually proves it degrades right, since there&rsquo;s no DOM
-              test for it (see CLAUDE.md).
+              stack-vs-inline layout, and the container-width classes in{' '}
+              <code className="text-eros-400">
+                taskRowBadgeVisibility.ts
+              </code>{' '}
+              decide which badges hide at which width — not a viewport
+              breakpoint — this is the surface that actually proves it
+              degrades right, since there&rsquo;s no DOM test for it (see
+              CLAUDE.md).
             </p>
             <Section title="Task row — width ladder" nowrap>
               {[256, 320, 390, 480, 560, 780].map((width) => (

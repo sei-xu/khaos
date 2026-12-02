@@ -6,7 +6,7 @@
 // badges the same way instead of each hand-rolling its own truncation rule.
 import type { Priority, Status } from './types';
 
-export type Density = 'row' | 'card' | 'pill' | 'inline';
+export type Density = 'row';
 
 export type BadgeKind =
   | 'priority'
@@ -33,11 +33,6 @@ export interface TaskBadgeData {
   due: string | null;
 }
 
-// The name's guaranteed minimum width, in characters — badges give up
-// space to protect this floor before the name itself shrinks any further.
-// Matches TaskRow's `min-w-[20ch]` on the name block.
-export const NAME_FLOOR_CH = 20;
-
 const CANONICAL_ORDER: BadgeKind[] = [
   'priority',
   'estimate',
@@ -62,25 +57,8 @@ export const DISCARD_ORDER: BadgeKind[] = [
   'due',
 ];
 
-// Rough rendered width per badge kind, in ch-equivalent units — just enough
-// to order the discard decision correctly, not a pixel-perfect layout model.
-const BADGE_WIDTH_CH: Record<BadgeKind, number> = {
-  priority: 4,
-  estimate: 6,
-  seqBefore: 4,
-  seqAfter: 4,
-  target: 16,
-  scheduled: 10,
-  due: 10,
-};
-
-// Narrower densities (the chat chip, dashboard pills, cards) never show the
-// full row cluster — they only ever carry priority + due.
 const DENSITY_KINDS: Record<Density, ReadonlySet<BadgeKind>> = {
   row: new Set(CANONICAL_ORDER),
-  card: new Set(['priority', 'due']),
-  pill: new Set(['priority', 'due']),
-  inline: new Set(['priority', 'due']),
 };
 
 function buildDescriptor(
@@ -119,34 +97,6 @@ export function presentBadges(
     if (descriptor) result.push(descriptor);
   }
   return result;
-}
-
-function totalWidth(badges: BadgeDescriptor[]): number {
-  return badges.reduce((sum, b) => sum + BADGE_WIDTH_CH[b.kind], 0);
-}
-
-// Picks which present badges survive at a given available width (badges +
-// name combined, in ch-equivalent units), dropping them one at a time in
-// DISCARD_ORDER only once keeping them would push the name below
-// NAME_FLOOR_CH — never before, and never a badge that wasn't present to
-// begin with.
-export function pickBadgesForWidth(
-  data: TaskBadgeData,
-  availableCh: number,
-  density: Density
-): BadgeDescriptor[] {
-  let kept = presentBadges(data, density);
-  const keptKinds = new Set(kept.map((b) => b.kind));
-
-  for (const kind of DISCARD_ORDER) {
-    if (!keptKinds.has(kind)) continue;
-    const nameRemaining = availableCh - totalWidth(kept);
-    if (nameRemaining >= NAME_FLOOR_CH) break;
-    kept = kept.filter((b) => b.kind !== kind);
-    keptKinds.delete(kind);
-  }
-
-  return kept;
 }
 
 // Whether a task's name should render struck through — the one status-driven

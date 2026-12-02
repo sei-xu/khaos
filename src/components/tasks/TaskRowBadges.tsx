@@ -48,7 +48,7 @@ export default function TaskRowBadges({
   return (
     <span className="flex min-w-0 shrink flex-wrap items-center gap-1 @md:flex-nowrap">
       {badges.map((badge) => {
-        const hideClass = HIDE_UNTIL_CONTAINER[badge.kind];
+        const hideClass = HIDE_UNTIL_CONTAINER[badge.kind] ?? '';
         switch (badge.kind) {
           case 'priority':
             return <PriorityBadge key="priority" priority={priority} />;
@@ -85,15 +85,15 @@ export default function TaskRowBadges({
             );
           case 'target':
             return (
-              <span key="target" className={hideClass}>
-                <TargetBadge target={target} />
-              </span>
+              <TargetBadge key="target" target={target} className={hideClass} />
             );
           case 'scheduled':
             return (
-              <span key="scheduled" className={hideClass}>
-                <ScheduledBadge scheduledAt={scheduledAt} />
-              </span>
+              <ScheduledBadge
+                key="scheduled"
+                scheduledAt={scheduledAt}
+                className={hideClass}
+              />
             );
           case 'due':
             return <DueBadge key="due" due={due} status={dueStatus} />;
