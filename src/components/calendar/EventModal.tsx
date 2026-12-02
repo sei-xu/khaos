@@ -137,13 +137,13 @@ export default function EventModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         {event?.google_event_id && (
-          <p className="text-nyx-500 text-caption flex items-center gap-1.5">
+          <p className="text-nyx-500 flex items-center gap-1.5 text-caption">
             <Link2 size={12} className="shrink-0" />
             Synced with Google Calendar — editing here pushes the change back.
           </p>
         )}
         <div>
-          <label className="text-nyx-400 text-caption mb-1 block font-medium">
+          <label className="text-nyx-400 mb-1 block text-caption font-medium">
             Title
             {isTitleOptional &&
               ' (optional — defaults to the task\u2019s name)'}
@@ -156,7 +156,7 @@ export default function EventModal({
           />
         </div>
         <div>
-          <label className="text-nyx-400 text-caption mb-1 block font-medium">
+          <label className="text-nyx-400 mb-1 block text-caption font-medium">
             Location (optional)
           </label>
           <TextInput
@@ -167,7 +167,7 @@ export default function EventModal({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+            <label className="text-nyx-400 mb-1 block text-caption font-medium">
               Starts
             </label>
             <TextInput
@@ -177,7 +177,7 @@ export default function EventModal({
             />
           </div>
           <div>
-            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+            <label className="text-nyx-400 mb-1 block text-caption font-medium">
               Ends
             </label>
             <TextInput
@@ -189,7 +189,7 @@ export default function EventModal({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+            <label className="text-nyx-400 mb-1 block text-caption font-medium">
               Type
             </label>
             <Select
@@ -207,7 +207,7 @@ export default function EventModal({
             </Select>
           </div>
           <div className="flex items-end pb-2">
-            <label className="text-nyx-300 text-body flex items-center gap-2">
+            <label className="text-nyx-300 flex items-center gap-2 text-body">
               <input
                 type="checkbox"
                 checked={form.recurrent}
@@ -222,7 +222,7 @@ export default function EventModal({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+            <label className="text-nyx-400 mb-1 block text-caption font-medium">
               Linked project (optional)
             </label>
             <Select
@@ -241,7 +241,7 @@ export default function EventModal({
             </Select>
           </div>
           <div>
-            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+            <label className="text-nyx-400 mb-1 block text-caption font-medium">
               Linked task (optional)
             </label>
             <Select

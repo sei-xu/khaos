@@ -49,4 +49,17 @@ describe('buildRibbonPoints', () => {
       { y: 10, x: null },
     ]);
   });
+
+  it('uses a fixed domain instead of the series min/max when given', () => {
+    // A 0–3 series against a fixed 0–100 domain should barely move, not
+    // swing across the full width the way a series-derived domain would.
+    const points = buildRibbonPoints([0, 3], [0, 10], 100, {
+      min: 0,
+      max: 100,
+    });
+    expect(points).toEqual([
+      { y: 0, x: 0 },
+      { y: 10, x: 3 },
+    ]);
+  });
 });

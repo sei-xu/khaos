@@ -90,10 +90,42 @@ const BASE_ADVICE: Record<ClothingBand, string> = {
   calor: 'Roupas leves e respiráveis — está quente.',
 };
 
+// Second-half phrasing when min and max fall in different bands and the
+// advice needs to call out the later change, e.g. "casaco de manhã, leve à
+// tarde".
+const LATER_ADVICE: Record<ClothingBand, string> = {
+  frio: 'casaco',
+  ameno: 'roupa leve, sem casaco',
+  calor: 'roupas leves e respiráveis',
+};
+
+// Takes the day's min and max apparent temperature (sensação térmica), not
+// air temperature — a single reading (e.g. the day's max) systematically
+// understates the cold of an early departure. When min and max land in
+// different bands, the advice calls out both instead of picking just one.
 export function clothingAdvice(
-  apparentTempC: number,
+  minApparentTempC: number,
+  maxApparentTempC: number,
   rainProbable: boolean
 ): string {
-  const base = BASE_ADVICE[clothingBand(apparentTempC)];
+  const minBand = clothingBand(minApparentTempC);
+  const maxBand = clothingBand(maxApparentTempC);
+  const base =
+    minBand === maxBand
+      ? BASE_ADVICE[minBand]
+      : `${BASE_ADVICE[minBand]} Mais tarde, conforme esquenta: ${LATER_ADVICE[maxBand]}.`;
   return rainProbable ? `${base} Leve guarda-chuva ou capa de chuva.` : base;
+}
+
+// Min/max of the hourly apparent-temperature series for a day — what
+// clothingAdvice() needs, since the daily Open-Meteo fields only carry air
+// temperature (see forecast.ts's DAILY_FIELDS).
+export function apparentTempRange(
+  hours: HourPoint[]
+): { min: number; max: number } | null {
+  const values = hours
+    .map((h) => h.apparentTemperature)
+    .filter((v): v is number => v !== null);
+  if (!values.length) return null;
+  return { min: Math.min(...values), max: Math.max(...values) };
 }

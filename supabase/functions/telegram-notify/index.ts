@@ -32,7 +32,7 @@ import {
   TIMEZONE,
 } from '../_shared/khaos.ts';
 import { fetchForecast, getDayForecast, getHoursForDate } from '../../../src/lib/weather/forecast.ts';
-import { findDryWindows, suggestDeparture, clothingAdvice, isRainProbable } from '../../../src/lib/weather/advice.ts';
+import { findDryWindows, suggestDeparture, clothingAdvice, apparentTempRange, isRainProbable } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
 
 const CRON_SECRET = Deno.env.get('KHAOS_CRON_SECRET') ?? '';
@@ -169,24 +169,43 @@ async function buildWeatherBlock(): Promise<string | null> {
     const hours = getHoursForDate(forecast, today);
     if (!day || !hours.length) return null;
 
-    const nowIndex = Math.max(
-      0,
-      hours.findIndex((h) => h.time === hourKey(today, currentLocalHour()))
+    const nowIndex = hours.findIndex(
+      (h) => h.time === hourKey(today, currentLocalHour())
     );
-    const nowTemp = hours[nowIndex]?.temperature;
+    const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
     const dryWindows = findDryWindows(hours);
     const rainy = isRainProbable(day.precipitationProbabilityMax);
+    const apparentRange = apparentTempRange(hours);
+    const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
+    const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
 
+    // Dry windows are computed over the whole day (00:00–23:59) but the
+    // digest runs mid-morning — a window already in the past is useless for
+    // "when should I leave", so both the list and the departure suggestion
+    // below only look at the part of each window from now on.
+    const visibleWindows = dryWindows
+      .filter((w) => w.endIndex >= nowIndex)
+      .map((w) => ({ ...w, startIndex: Math.max(w.startIndex, nowIndex) }));
+    const fullyDry =
+      dryWindows.length === 1 &&
+      dryWindows[0].startIndex === 0 &&
+      dryWindows[0].endIndex === hours.length - 1;
+
+    const nowClause = nowTemp != null ? `agora ${Math.round(nowTemp)}°C, ` : '';
     const lines: string[] = [
-      `Clima em ${location.label}: agora ${nowTemp != null ? Math.round(nowTemp) + '°C' : 'sem leitura'}, hoje mín ${day.tempMin ?? '?'}°C / máx ${day.tempMax ?? '?'}°C, ${wmoLabel(day.weatherCode)}.`,
-      clothingAdvice(day.tempMax ?? nowTemp ?? 20, rainy),
+      `Clima em ${location.label}: ${nowClause}hoje mín ${tempMinRounded ?? '?'}°C / máx ${tempMaxRounded ?? '?'}°C, ${wmoLabel(day.weatherCode)}.`,
+      apparentRange
+        ? clothingAdvice(apparentRange.min, apparentRange.max, rainy)
+        : clothingAdvice(day.tempMin ?? 20, day.tempMax ?? 20, rainy),
     ];
 
-    if (dryWindows.length && dryWindows.length < hours.length) {
+    if (fullyDry) {
+      lines.push('Sem previsão de chuva hoje.');
+    } else if (visibleWindows.length) {
       const windowLabel = (w: { startIndex: number; endIndex: number }) =>
         `${hours[w.startIndex].time.slice(-5)}–${hours[w.endIndex].time.slice(-5)}`;
       lines.push(
-        `Janelas sem chuva previstas hoje: ${dryWindows.map(windowLabel).join(', ')}.`
+        `Janelas sem chuva previstas hoje: ${visibleWindows.map(windowLabel).join(', ')}.`
       );
     } else if (!dryWindows.length) {
       lines.push('Previsão de chuva o dia inteiro — sem janela seca hoje.');
@@ -202,7 +221,7 @@ async function buildWeatherBlock(): Promise<string | null> {
       const idx = hours.findIndex((h) => h.time === hourKey(today, startHour));
       if (idx < 0) continue;
       const hour = hours[idx];
-      const departure = suggestDeparture(dryWindows, idx);
+      const departure = suggestDeparture(visibleWindows, idx);
       const departureLabel = departure
         ? ` Janela seca para saída: ${hours[departure.startIndex].time.slice(-5)}–${hours[departure.endIndex].time.slice(-5)}.`
         : '';
@@ -222,9 +241,14 @@ const WEATHER_BLOCK_PREFIX = `[Weather — precomputed, already final. Report th
 
 async function runDigest(): Promise<void> {
   const ref = localDate();
-  const weatherBlock = await buildWeatherBlock();
+  // Lazy: most invocations claim nothing (the day's digest was already sent
+  // by an earlier cron fire/retry), so this only pays the weather fetch's
+  // cost — location lookup, maybe a geocode, the Open-Meteo call — the one
+  // time per run it's actually needed, right after the first chat claims.
+  let weatherBlock: string | null | undefined;
   for (const chatId of CHAT_IDS) {
     if (!(await claim(chatId, 'digest', ref))) continue;
+    if (weatherBlock === undefined) weatherBlock = await buildWeatherBlock();
     try {
       const weatherPrefix = weatherBlock
         ? `${WEATHER_BLOCK_PREFIX}${weatherBlock}\n\n`

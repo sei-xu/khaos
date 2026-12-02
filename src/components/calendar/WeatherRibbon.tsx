@@ -39,7 +39,10 @@ export default function WeatherRibbon({
   const rain = hours.map((h) => h.precipitationProbability);
 
   const tempPoints = buildRibbonPoints(temps, ys, MAX_DISPLACEMENT);
-  const rainPoints = buildRibbonPoints(rain, ys, MAX_DISPLACEMENT).map((p) => ({
+  const rainPoints = buildRibbonPoints(rain, ys, MAX_DISPLACEMENT, {
+    min: 0,
+    max: 100,
+  }).map((p) => ({
     ...p,
     x: p.x === null ? null : VIEWBOX_WIDTH - p.x,
   }));

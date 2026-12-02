@@ -6,6 +6,7 @@ import {
   suggestDeparture,
   clothingBand,
   clothingAdvice,
+  apparentTempRange,
   DRY_RAIN_PROB_MAX,
   DRY_PRECIP_MM_MAX,
   COLD_MAX_C,
@@ -127,15 +128,46 @@ describe('clothingBand', () => {
 
 describe('clothingAdvice', () => {
   it('adds a rain mention only when rain is probable', () => {
-    const dry = clothingAdvice(10, false);
-    const wet = clothingAdvice(10, true);
+    const dry = clothingAdvice(10, 10, false);
+    const wet = clothingAdvice(10, 10, true);
     expect(dry).not.toMatch(/chuva/i);
     expect(wet).toMatch(/chuva/i);
   });
 
-  it('gives a distinct message per band', () => {
-    expect(clothingAdvice(5, false)).not.toBe(clothingAdvice(30, false));
-    expect(clothingAdvice(20, false)).not.toBe(clothingAdvice(30, false));
+  it('gives a distinct message per band when min and max agree', () => {
+    expect(clothingAdvice(5, 5, false)).not.toBe(clothingAdvice(30, 30, false));
+    expect(clothingAdvice(20, 20, false)).not.toBe(
+      clothingAdvice(30, 30, false)
+    );
+  });
+
+  it('calls out both bands when min and max disagree', () => {
+    const advice = clothingAdvice(8, 16, false);
+    expect(advice).toMatch(/casaco/i);
+    expect(advice).toMatch(/mais tarde/i);
+  });
+});
+
+describe('apparentTempRange', () => {
+  it('returns the min and max apparent temperature across the hours', () => {
+    const hours = [
+      hour({ apparentTemperature: 8 }),
+      hour({ apparentTemperature: 16 }),
+      hour({ apparentTemperature: 12 }),
+    ];
+    expect(apparentTempRange(hours)).toEqual({ min: 8, max: 16 });
+  });
+
+  it('ignores null readings', () => {
+    const hours = [
+      hour({ apparentTemperature: null }),
+      hour({ apparentTemperature: 10 }),
+    ];
+    expect(apparentTempRange(hours)).toEqual({ min: 10, max: 10 });
+  });
+
+  it('returns null when every reading is missing', () => {
+    expect(apparentTempRange([hour({ apparentTemperature: null })])).toBeNull();
   });
 });
 

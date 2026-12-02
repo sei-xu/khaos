@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   findDryWindows,
   clothingAdvice,
+  apparentTempRange,
   isRainProbable,
   type DryWindow,
 } from '../weather/advice.ts';
@@ -317,7 +318,7 @@ export const READ_TOOL_DEFINITIONS: Anthropic.Tool[] = [
   {
     name: 'get_weather_forecast',
     description:
-      'Gets the weather forecast for the configured location (see the weather location picker next to the timezone picker, or env fallback) — up to 7 days ahead and back, from Open-Meteo. ' +
+      'Gets the weather forecast for the configured location (see the weather location picker next to the timezone picker, or env fallback) — up to 7 days ahead, from today (no history), from Open-Meteo. ' +
       'Without "date", returns one summary row per day in the forecast horizon (min/max temperature, max rain probability, a short condition label). ' +
       'With "date", also returns that day\'s hourly series and its dry windows (contiguous hours with low rain probability/amount) — use this to answer things like "vai chover na hora do evento X?" or to suggest a dry time to leave/return. ' +
       'A date outside the horizon (past, or more than ~7 days ahead) returns null for that day rather than invented data — say so plainly instead of guessing.',
@@ -1274,15 +1275,14 @@ export async function executeTool(
         timezone
       );
 
-      const days = forecast.days.map((d) => ({
-        date: d.date,
-        condition: wmoLabel(d.weatherCode),
-        tempMin: d.tempMin,
-        tempMax: d.tempMax,
-        precipitationProbabilityMax: d.precipitationProbabilityMax,
-      }));
-
       if (!date) {
+        const days = forecast.days.map((d) => ({
+          date: d.date,
+          condition: wmoLabel(d.weatherCode),
+          tempMin: d.tempMin,
+          tempMax: d.tempMax,
+          precipitationProbabilityMax: d.precipitationProbabilityMax,
+        }));
         return { location, timezone, days };
       }
 
@@ -1296,21 +1296,25 @@ export async function executeTool(
               endTime: hours[w.endIndex].time,
             }))
           : [];
-      const clothing =
-        day?.tempMax != null
-          ? clothingAdvice(
-              day.tempMax,
-              isRainProbable(day.precipitationProbabilityMax)
-            )
-          : null;
+      const apparentRange = apparentTempRange(hours);
+      const clothing = apparentRange
+        ? clothingAdvice(
+            apparentRange.min,
+            apparentRange.max,
+            isRainProbable(day?.precipitationProbabilityMax)
+          )
+        : null;
 
       return {
         location,
         timezone,
-        days,
         requestedDate: date,
         day,
-        hours,
+        hours: hours.map((h) => ({
+          time: h.time,
+          temperature: h.temperature,
+          precipitationProbability: h.precipitationProbability,
+        })),
         dryWindows,
         clothingAdvice: clothing,
       };

@@ -25,7 +25,7 @@ function toLabel(r: {
   admin1?: string;
   country?: string;
 }): string {
-  return [r.name, r.country].filter(Boolean).join(', ');
+  return [r.name, r.admin1, r.country].filter(Boolean).join(', ');
 }
 
 export function buildGeocodeUrl(query: string, count = 5): string {
