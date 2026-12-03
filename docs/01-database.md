@@ -66,8 +66,16 @@ que cada um significa e quando é disparado.
 
 ### `transport_modes`
 
-`walk`, `bike`, `transit`, `drive`, `rideshare`, `remote`. Ver `places` e
+`walk`, `bike`, `transit`, `drive`, `rideshare`, `remote` — como uma perna
+entre dois lugares é (ou seria) percorrida. `remote` significa que o evento
+tem lugar mas nenhum deslocamento é calculado para ele (ex.: uma
+videochamada com endereço físico de fallback). Ver `places` e
 `travel_settings` abaixo.
+
+### `place_kinds`
+
+`home`, `work`, `client`, `other`. Para que serve um lugar — ver `places`
+abaixo.
 
 ## Tabelas
 
@@ -224,7 +232,7 @@ lugar em vez de carregar endereços em texto livre.
 | name | text | |
 | address | text, NULL | |
 | lat, lng | double precision, NULL | |
-| kind | text | `home` \| `work` \| `client` \| `other`, default `other`. `work` pode apontar `field_id`/`project_id` para amarrar um espaço de trabalho à hierarquia que ele serve — é o que cobre "locais de trabalho" além de casa/clientes. |
+| kind | place_kinds | `home` \| `work` \| `client` \| `other`, default `other`. `work` pode apontar `field_id`/`project_id` para amarrar um espaço de trabalho à hierarquia que ele serve — é o que cobre "locais de trabalho" além de casa/clientes. |
 | radius_m | integer | default `150` — raio do geofence usado pelo check-in por geolocalização oportunista (fase D) para decidir "chegou". |
 | google_place_id | text, NULL | Id opcional do Google Places, para uma busca mais rica no futuro; não é exigido — `address`/`lat`/`lng` bastam para `travel-estimate`. |
 | field_id, project_id | FK opcionais | Hierarquia que este lugar de trabalho serve |
@@ -243,13 +251,6 @@ Singleton (uma linha só, `id` é `boolean` fixo em `true`, mesmo truque de
 | default_arrive_early_minutes | integer | default `10` — usado quando nem o evento nem o lugar sobrescrevem |
 | rain_probability_threshold | integer (0–100) | default `50` — acima disso, `suggest_transport_mode` (fase C) enviesa a sugestão para longe de walk/bike |
 | geolocation_checkin_opt_in | boolean | default `false` — opt-in explícito do check-in por geolocalização oportunista (fase D); PWA não tem geolocalização em background confiável |
-
-### `transport_modes` (enum)
-
-`walk` \| `bike` \| `transit` \| `drive` \| `rideshare` \| `remote` — como uma
-perna entre dois lugares é (ou seria) percorrida. `remote` significa que o
-evento tem lugar mas nenhum deslocamento é calculado para ele (ex.: uma
-videochamada com endereço físico de fallback).
 
 ### `google_calendar_account`
 

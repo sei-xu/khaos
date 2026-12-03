@@ -86,6 +86,21 @@ COMMENT ON TYPE "public"."moment_types" IS 'Enum defining valid types of life cy
 
 
 
+CREATE TYPE "public"."place_kinds" AS ENUM (
+    'home',
+    'work',
+    'client',
+    'other'
+);
+
+
+ALTER TYPE "public"."place_kinds" OWNER TO "postgres";
+
+
+COMMENT ON TYPE "public"."place_kinds" IS 'What a place is for. ''work'' can point at field_id/project_id to tie a workspace to the hierarchy it serves (covers "locais de trabalho").';
+
+
+
 CREATE TYPE "public"."priority" AS ENUM (
     'urgent',
     'high',
@@ -1268,7 +1283,9 @@ CREATE TABLE IF NOT EXISTS "public"."events" (
     "location_text" "text",
     "transport_mode" "public"."transport_modes",
     "arrive_early_minutes" integer,
-    CONSTRAINT "duration_must_be_bounded" CHECK (((NOT "lower_inf"("duration")) AND (NOT "upper_inf"("duration")) AND (NOT "isempty"("duration"))))
+    CONSTRAINT "duration_must_be_bounded" CHECK (((NOT "lower_inf"("duration")) AND (NOT "upper_inf"("duration")) AND (NOT "isempty"("duration")))),
+    CONSTRAINT "events_arrive_early_minutes_non_negative" CHECK ((("arrive_early_minutes" IS NULL) OR ("arrive_early_minutes" >= 0))),
+    CONSTRAINT "events_place_id_location_text_exclusive" CHECK ((("place_id" IS NULL) OR ("location_text" IS NULL)))
 );
 
 
@@ -1620,13 +1637,12 @@ CREATE TABLE IF NOT EXISTS "public"."places" (
     "address" "text",
     "lat" double precision,
     "lng" double precision,
-    "kind" "text" DEFAULT 'other'::"text" NOT NULL,
+    "kind" "public"."place_kinds" DEFAULT 'other'::"public"."place_kinds" NOT NULL,
     "radius_m" integer DEFAULT 150 NOT NULL,
     "google_place_id" "text",
     "field_id" "uuid",
     "project_id" "uuid",
     "deleted_at" timestamp with time zone,
-    CONSTRAINT "places_kind_check" CHECK (("kind" = ANY (ARRAY['home'::"text", 'work'::"text", 'client'::"text", 'other'::"text"]))),
     CONSTRAINT "places_radius_m_positive" CHECK (("radius_m" > 0))
 );
 
@@ -2027,6 +2043,7 @@ CREATE TABLE IF NOT EXISTS "public"."travel_settings" (
     "default_arrive_early_minutes" integer DEFAULT 10 NOT NULL,
     "rain_probability_threshold" integer DEFAULT 50 NOT NULL,
     "geolocation_checkin_opt_in" boolean DEFAULT false NOT NULL,
+    CONSTRAINT "travel_settings_default_arrive_early_minutes_non_negative" CHECK (("default_arrive_early_minutes" >= 0)),
     CONSTRAINT "travel_settings_rain_probability_threshold_range" CHECK (("rain_probability_threshold" BETWEEN 0 AND 100)),
     CONSTRAINT "travel_settings_singleton" CHECK ("id")
 );
