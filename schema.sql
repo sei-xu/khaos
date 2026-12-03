@@ -718,6 +718,25 @@ COMMENT ON FUNCTION "public"."trg_google_sync_dirty"() IS 'Marks a row sync_dirt
 
 
 
+CREATE OR REPLACE FUNCTION "public"."trg_place_soft_delete_cleanup"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  update "public"."events" set "place_id" = null where "place_id" = old.id;
+  update "public"."tasks" set "place_id" = null where "place_id" = old.id;
+  update "public"."travel_settings" set "home_place_id" = null where "home_place_id" = old.id;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."trg_place_soft_delete_cleanup"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."trg_place_soft_delete_cleanup"() IS 'Nulls every events.place_id/tasks.place_id/travel_settings.home_place_id that pointed at a place just soft-deleted, so the dangling reference never outlives the delete.';
+
+
+
 CREATE OR REPLACE FUNCTION "public"."google_calendar_status"() RETURNS TABLE("connected" boolean, "calendar_id" "text", "last_sync_at" timestamp with time zone, "last_error" "text")
     LANGUAGE "sql" SECURITY DEFINER
     SET "search_path" TO 'public'
@@ -2544,6 +2563,10 @@ CREATE OR REPLACE TRIGGER "trg_google_sync_dirty" BEFORE INSERT OR UPDATE ON "pu
 
 
 
+CREATE OR REPLACE TRIGGER "trg_place_soft_delete_cleanup" AFTER UPDATE OF "deleted_at" ON "public"."places" FOR EACH ROW WHEN ((("old"."deleted_at" IS NULL) AND ("new"."deleted_at" IS NOT NULL))) EXECUTE FUNCTION "public"."trg_place_soft_delete_cleanup"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_reopen_project_on_section_add" BEFORE INSERT OR UPDATE OF "project_id" ON "public"."sections" FOR EACH ROW EXECUTE FUNCTION "public"."trg_reopen_project_on_section_add"();
 
 
@@ -3118,6 +3141,12 @@ GRANT ALL ON FUNCTION "public"."trg_moment_stopped"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."trg_moment_target"() TO "anon";
 GRANT ALL ON FUNCTION "public"."trg_moment_target"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."trg_moment_target"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."trg_place_soft_delete_cleanup"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trg_place_soft_delete_cleanup"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trg_place_soft_delete_cleanup"() TO "service_role";
 
 
 

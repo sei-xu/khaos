@@ -129,7 +129,8 @@ function conflictDetail(discardedName: string): string {
 }
 
 // Writes a change that touches a trigger-watched column (name, duration,
-// event_type, deleted_at) and then clears sync_dirty in a second write, so
+// event_type, deleted_at, place_id, location_text) and then clears
+// sync_dirty in a second write, so
 // the trigger's forced re-dirty doesn't start a ping-pong. See file header.
 async function applySyncedUpdate(id: string, patch: Record<string, unknown>): Promise<void> {
   const { error } = await db.from('events').update(patch).eq('id', id);

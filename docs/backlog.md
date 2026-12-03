@@ -38,29 +38,29 @@ work that grows out of them. Roadmap phases live in
 
 ## Open
 
-| title | started |
-|---|---|
-| [Task items — couldn't add from frontend](#task-items--couldnt-add-from-frontend) | 2026-08-29 |
-| [Cosmogony compliance sweep (post-merge)](#cosmogony-compliance-sweep-post-merge) | 2026-07-23 |
-| [Components — column chips](#components--column-chips) | 2026-07-23 |
-| [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue) | 2026-07-23 |
-| [Components — entity chips](#components--entity-chips) | 2026-07-23 |
-| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history) | 2026-09-30 |
-| [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted) | 2026-10-02 |
-| [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram) | 2026-10-07 |
-| [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas) | 2026-10-07 |
-| [Quick add — dialog atualizado e tarefa aberta após criar](#quick-add--dialog-atualizado-e-tarefa-aberta-após-criar) | 2026-10-07 |
-| [Backlog ordenado de tarefas (ordem do Today)](#backlog-ordenado-de-tarefas-ordem-do-today) | 2026-10-08 |
-| [Today: reordenar pills sem posição na fila (Marked)](#today-reordenar-pills-sem-posição-na-fila-marked) | 2026-10-14 |
-| [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito) | 2026-10-14 |
-| [Nine unmerged branches — triage before cleanup](#nine-unmerged-branches--triage-before-cleanup) | 2026-09-30 |
-| [Daily review — stale in-review prioritization](#daily-review--stale-in-review-prioritization) | 2026-08-06 |
-| [`npm run lint` fails on main](#npm-run-lint-fails-on-main) | 2026-09-30 |
-| [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed) | 2026-10-12 |
-| [Assistente sugere projeto, seção e estimativa ao criar tarefa](#assistente-sugere-projeto-seção-e-estimativa-ao-criar-tarefa) | 2026-10-13 |
-| [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação) | 2026-10-24 |
-| [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
-| [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
+| title                                                                                                                                                       | started    |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| [Task items — couldn't add from frontend](#task-items--couldnt-add-from-frontend)                                                                           | 2026-08-29 |
+| [Cosmogony compliance sweep (post-merge)](#cosmogony-compliance-sweep-post-merge)                                                                           | 2026-07-23 |
+| [Components — column chips](#components--column-chips)                                                                                                      | 2026-07-23 |
+| [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue)                                          | 2026-07-23 |
+| [Components — entity chips](#components--entity-chips)                                                                                                      | 2026-07-23 |
+| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                            | 2026-09-30 |
+| [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted)                              | 2026-10-02 |
+| [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram)                                                           | 2026-10-07 |
+| [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas)           | 2026-10-07 |
+| [Quick add — dialog atualizado e tarefa aberta após criar](#quick-add--dialog-atualizado-e-tarefa-aberta-após-criar)                                        | 2026-10-07 |
+| [Backlog ordenado de tarefas (ordem do Today)](#backlog-ordenado-de-tarefas-ordem-do-today)                                                                 | 2026-10-08 |
+| [Today: reordenar pills sem posição na fila (Marked)](#today-reordenar-pills-sem-posição-na-fila-marked)                                                    | 2026-10-14 |
+| [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito)                                            | 2026-10-14 |
+| [Nine unmerged branches — triage before cleanup](#nine-unmerged-branches--triage-before-cleanup)                                                            | 2026-09-30 |
+| [Daily review — stale in-review prioritization](#daily-review--stale-in-review-prioritization)                                                              | 2026-08-06 |
+| [`npm run lint` fails on main](#npm-run-lint-fails-on-main)                                                                                                 | 2026-09-30 |
+| [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed)               | 2026-10-12 |
+| [Assistente sugere projeto, seção e estimativa ao criar tarefa](#assistente-sugere-projeto-seção-e-estimativa-ao-criar-tarefa)                              | 2026-10-13 |
+| [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação)                                   | 2026-10-24 |
+| [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile)                                                 | 2026-10-28 |
+| [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow)                                                 | 2026-10-29 |
 | [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
 
 ---
@@ -75,7 +75,7 @@ checklist item to a task silently did nothing, no visible error.
 Root cause found: `public.task_items.order` is a smallint backed by a
 single table-wide `IDENTITY` sequence (`task_items_order_seq`) plus a
 table-wide `UNIQUE` constraint (`task_items_order_key`) — enforcing
-uniqueness of `order` across *all* tasks combined, not per task. This
+uniqueness of `order` across _all_ tasks combined, not per task. This
 already broke once before (migration `20260812000000`): the sequence
 fell behind `max(order)`, so every insert collided with a `409 duplicate
 key` error. That fix only did a one-time resync, so it was structurally
@@ -92,6 +92,7 @@ PR [#66](https://github.com/sei-xu/khaos/pull/66) on branch
 `claude/task-items-frontend-inclusion-kqu4tm`.~~ (done)
 
 **Still open:**
+
 - The frontend's silent-error pattern (no toast/alert anywhere in the
   app) is a separate, broader issue — not fixed here, flagged for a
   future pass.
@@ -234,6 +235,7 @@ question, not a sign-off on the chamber's content). Wired into the nav,
 chamber index, and routes. Pushed as `9c091a7`.
 
 **Done this round:**
+
 - Fixed the icon spinning off-center (was rotating around the glyph's
   own asymmetric font-metrics box, not a true-square container).
 - Fixed the password-gate hero not spinning at all (referenced a CSS
@@ -311,6 +313,7 @@ is really an expanded task chip, not a gap needing a new atomic one).
 Pushed as `9c091a7`, `0f276f8`, `c9d46e6`.
 
 Entity outcomes confirmed with the user:
+
 - **Event** already had a chat card (`InlineEventPreview` +
   `EntityChip`); all three `event_type` variants demoed live (solid
   Pontus border fixed, dotted Hypnos scheduled, dotted Pontus routine).
@@ -373,7 +376,7 @@ Entity outcomes confirmed with the user:
   request.~~
 - ~~Project name bold wherever it renders as a reference (`ProjectChip`,
   `ProjectRow`, `SectionRow` breadcrumb) — color unchanged. Project name
-  *input* in `ProjectDetailPage.tsx` given `font-normal` (it had inherited
+  _input_ in `ProjectDetailPage.tsx` given `font-normal` (it had inherited
   the display font's heavy default). Pushed as `ee76dfb` / `0012676` /
   `af1a976`.~~
 - ~~Spacing normalized to the spacing ladder: `pl-2.5` → `px-2` in
@@ -465,6 +468,7 @@ changelog from the history later, not in the same change.
 The rebuild looks feasible from the history alone: 31 commits touched
 `version` in `package.json` (`chore: release v1.0.1` … `v1.0.30`), out of
 ~430 commits since 2026-06-22. Plan when picked up:
+
 - Create `docs/history/CHANGELOG.md` (same location the other managed apps
   use — Etto and Ḫprj), one entry per released version, newest first, with
   date, what changed and why, taken from the release commits and the PRs
@@ -599,6 +603,7 @@ esse item registrado, então o roadmap foi atualizado (retirado de
 Concluído, nota explicando a remoção) em vez de editado em silêncio.
 
 **Pendências manuais, fora do repo — a fazer pelo usuário:**
+
 1. `supabase functions deploy telegram-notify` para o ramo `deploy` sair
    do ar de fato.
 2. Apagar os secrets de repo do GitHub Actions `VERCEL_TOKEN`,
@@ -648,7 +653,7 @@ Pedido do usuário, seis pontos no mesmo item (`src/components/common/TargetEdit
    renderizar o botão/badge de target e o `TargetEditor`, `SectionRow.tsx`
    deixou de renderizar `TargetBadge`/`DueBadge`. Ligar o modo infinito pelo
    menu agora limpa `target`/`due` no mesmo patch (`is_infinite: true,
-   target: null, due: null`), para não deixar valor órfão invisível;
+target: null, due: null`), para não deixar valor órfão invisível;
    desligar não restaura nada. `docs/01-database.md` (nota da coluna
    `is_infinite`) atualizado para registrar isso.
 
@@ -1091,23 +1096,23 @@ future but not the backlog of 56 remote branches it left.
 
 **46 of them are already merged into `main`.** Those are pure clutter and are
 safe to delete in bulk — the content is all on `main`. Not done yet: a 46-branch
-deletion is worth doing deliberately, and it should come *after* the triage
+deletion is worth doing deliberately, and it should come _after_ the triage
 below, not before.
 
 **Nine are NOT merged.** This is the part that matters — it is work that never
 reached `main`, and deleting them would lose it:
 
-| branch | last commit | commits ahead | files vs main |
-|---|---|---|---|
-| `claude/anthropic-proxy-cleanup` | 2026-07-13 | 1 | 1 |
-| `claude/khaos-telegram-bot-yolc9z` | 2026-07-23 | 2 | **0** |
-| `claude/review-tasks-stale-priority-f02xyi` | 2026-08-07 | 1 | 1 |
-| `claude/task-logging-broken-5b9exk` | 2026-08-07 | 1 | 1 |
-| `claude/infinite-sections-sorting-na7nql` | 2026-08-29 | 1 | 3 |
-| `claude/task-items-frontend-inclusion-kqu4tm` | 2026-08-29 | 1 | 1 |
-| `claude/task-logs-editable-18yaqw` | 2026-08-30 | 3 | 1 |
-| `claude/mobile-task-drag-today-opaf6k` | 2026-09-04 | 1 | 6 |
-| `claude/unificar-targets-view-zm599h` | 2026-09-19 | 2 | 4 |
+| branch                                        | last commit | commits ahead | files vs main |
+| --------------------------------------------- | ----------- | ------------- | ------------- |
+| `claude/anthropic-proxy-cleanup`              | 2026-07-13  | 1             | 1             |
+| `claude/khaos-telegram-bot-yolc9z`            | 2026-07-23  | 2             | **0**         |
+| `claude/review-tasks-stale-priority-f02xyi`   | 2026-08-07  | 1             | 1             |
+| `claude/task-logging-broken-5b9exk`           | 2026-08-07  | 1             | 1             |
+| `claude/infinite-sections-sorting-na7nql`     | 2026-08-29  | 1             | 3             |
+| `claude/task-items-frontend-inclusion-kqu4tm` | 2026-08-29  | 1             | 1             |
+| `claude/task-logs-editable-18yaqw`            | 2026-08-30  | 3             | 1             |
+| `claude/mobile-task-drag-today-opaf6k`        | 2026-09-04  | 1             | 6             |
+| `claude/unificar-targets-view-zm599h`         | 2026-09-19  | 2             | 4             |
 
 Three things stand out:
 
@@ -1243,14 +1248,14 @@ Per-group root cause:
 1. **`no-explicit-any` × 9 in `toolsCore.ts`** — not a typing gap in the
    domain, just friction. `executeTool(deps, rawName, args)` already receives
    `args: Record<string, unknown>`, and each `case` does `const a = args as
-   any` purely so `a.table` / `a.filters` / `a.limit` read without complaint.
-   The file's *first* case already demonstrates the correct in-house idiom —
+any` purely so `a.table` / `a.filters` / `a.limit` read without complaint.
+   The file's _first_ case already demonstrates the correct in-house idiom —
    `const a = args as { date?: unknown }` followed by `typeof` guards — so
    this is applying a pattern the file already owns to the other six cases.
    The last two sites are `cleanPayload(obj: any): any` (a recursive JSON
    scrubber that wants `unknown`) and `db.rpc(a.name as any, …)`.
 2. **`set-state-in-effect` × 2** — both are "reset state when something
-   changes", the exact case React's *You Might Not Need an Effect* covers.
+   changes", the exact case React's _You Might Not Need an Effect_ covers.
    Important finding: the escape hatch of adjusting state during render is
    **also blocked**, because the same recommended config enables
    `react-hooks/set-state-in-render` as `error`. Both fixes therefore have to
@@ -1258,12 +1263,12 @@ Per-group root cause:
 3. **`strokeWidth` warning** — the prop is destructured deliberately, to
    swallow it: the mark is fill-only (`fill="none"` on the `<svg>`,
    `fill={color}` on the paths), so a stroke width would be meaningless on the
-   DOM node. Verified by probe that `ignoreRestSiblings` does *not* cover
+   DOM node. Verified by probe that `ignoreRestSiblings` does _not_ cover
    function parameters (the `...rest` sibling doesn't exempt it) but that an
    `_` prefix does, matching the configured `argsIgnorePattern: '^_'`.
 4. **`react-refresh/only-export-components` × 4** — the three context modules
    (`activeEntityContext.tsx`, `chat/chatActivityContext.tsx`,
-   `processingContext.tsx`) each export a Provider component *and* its
+   `processingContext.tsx`) each export a Provider component _and_ its
    consumer hook from one file. Standard, deliberate React practice; the
    warning is only about dev-time HMR granularity.
 
@@ -1287,9 +1292,9 @@ documents becomes real. Behaviour-preserving throughout — no feature change.
    membership check against `ALLOWED_TABLES` anyway, and it is not exported),
    guard `select` / `orderBy` with `typeof x === 'string'`, pass `args`
    straight to `coerceValues` (its parameter is already `Record<string,
-   unknown>`), and retype `cleanPayload` as `(value: unknown) => unknown`.
+unknown>`), and retype `cleanPayload` as `(value: unknown) => unknown`.
    `search_schema` guards `args.query` instead of casting. For `db.rpc(a.name
-   as any, …)`: try dropping the cast first and only fall back to a narrower
+as any, …)`: try dropping the cast first and only fall back to a narrower
    cast with a one-line justification if the untyped `SupabaseClient` won't
    accept a plain `string`. `executeTool`'s exported signature does **not**
    change, so `src/lib/chat/tools.ts` and
@@ -1309,13 +1314,13 @@ documents becomes real. Behaviour-preserving throughout — no feature change.
 5. **`src/components/icons/StagingAcademyIcon.tsx`** — rename the swallowed
    prop to `_strokeWidth` (verified to satisfy `argsIgnorePattern`) with a
    short comment saying why a fill-only mark drops it.
-6. **`react-refresh/only-export-components`** — recommendation: *don't* split
+6. **`react-refresh/only-export-components`** — recommendation: _don't_ split
    the three context modules. Splitting Provider from hook would add three
    files and churn 12 import sites to buy a dev-only HMR nicety, against a
    pattern the whole React ecosystem uses. Instead add a `files`-scoped block
    in `eslint.config.ts` covering those modules that passes `allowExportNames:
-   ['useActiveEntity', 'useSyncActiveEntity', 'useChatActivity',
-   'useProcessingContext']` to the rule — the rule stays `warn` everywhere
+['useActiveEntity', 'useSyncActiveEntity', 'useChatActivity',
+'useProcessingContext']` to the rule — the rule stays `warn` everywhere
    else, and only these named hook exports are exempted. (To verify during
    implementation: `allowExportNames` is supported by the installed
    `eslint-plugin-react-refresh@0.5.3`.)
@@ -1325,7 +1330,7 @@ documents becomes real. Behaviour-preserving throughout — no feature change.
    a policy call rather than a defect fix, so it was taken to the user; the
    other five steps have a single correct fix and needed no decision. What the
    warning actually costs was the deciding factor: Vite's Fast Refresh can
-   only hot-swap a module whose exports are *all* components, so with a hook
+   only hot-swap a module whose exports are _all_ components, so with a hook
    exported alongside the Provider, editing one of these three files during
    `npm run dev` triggers a full page reload instead of a surgical swap. That
    is the entire cost — nothing in the build or in production. Splitting would
@@ -1351,7 +1356,7 @@ verification is typecheck + lint + build + manual checks):
   **empty** query after a previous search (the behaviour the deleted effect
   provided); the Staging Academy icon still renders in `FIELDS_CONFIG`.
 - Agent smoke test for step 2, exercising the coercion paths the retyping
-  touches: a `query_rows` with `filters` as a real array, as a JSON *string*,
+  touches: a `query_rows` with `filters` as a real array, as a JSON _string_,
   and as a `{column: value}` map, plus one `update_rows` with a `reason` so
   `backfillReason` is covered.
 
@@ -1407,14 +1412,14 @@ regra reporta na linha da chamada, não na do hook.
    `{ …?: unknown }` com guards `typeof`, seguindo o idioma que o próprio
    arquivo já usava no primeiro `case`. O `db.rpc` aceitou `string` sem cast
    nenhum, então o fallback previsto não foi necessário.
-4. ~~`CommandPalette` agora é montada condicionalmente pelo `AppShell`~~ e
+3. ~~`CommandPalette` agora é montada condicionalmente pelo `AppShell`~~ e
    perdeu a prop `open`, o early-return e o efeito que limpava a query.
    Verificado no browser: ⌘K abre com a busca **vazia** depois de uma busca
    anterior. Ganho de brinde — o `autoFocus` só dispara na montagem, então
    antes a paleta não refocava ao reabrir; agora refoca.
-5. ~~`strokeWidth` virou `_strokeWidth`~~ no `StagingAcademyIcon`. Ícone
+4. ~~`strokeWidth` virou `_strokeWidth`~~ no `StagingAcademyIcon`. Ícone
    verificado renderizando no app.
-6. ~~Isenção `allowExportNames` para os três módulos de contexto~~, como
+5. ~~Isenção `allowExportNames` para os três módulos de contexto~~, como
    decidido. Verificado que a isenção é **por nome, não por arquivo**: um
    export não listado dentro de um arquivo de contexto continua avisando, e a
    regra segue disparando em qualquer outro arquivo do app.
@@ -1592,7 +1597,7 @@ refresh token expira em 7 dias — é preciso publicá-la ("In Production").
   vazio. Ver o cabeçalho de `google-calendar-sync/index.ts` para o raciocínio
   completo.
 - **Frontend** — `database.types.ts` editado à mão (sem `supabase gen
-  types` neste ambiente — sem instância linkada); `types.ts` herda sozinho.
+types` neste ambiente — sem instância linkada); `types.ts` herda sozinho.
   `events.ts`/`useEvents.ts` não precisaram de mudança (`select('*')` já
   traz as colunas novas; nenhum patch as sobrescreve). Badge discreto
   (`Link2`) nos blocos do `CalendarView` e no `EventModal` para eventos com
@@ -1806,6 +1811,7 @@ real do usuário quase todas as marcadas estão sem posição (no preview, 1 de
 preview passaram justamente porque usaram pills já enfileiradas.
 
 **Opções (a decidir).**
+
 - **A — ordenar qualquer pill de Marked e enfileirar ao soltar.** Todas as
   marcadas de hoje entram no `SortableContext`; ao soltar, a pill (e as sem
   posição acima dela) ganha `backlog_rank` na ordem mostrada, encaixada na
@@ -2068,7 +2074,7 @@ melhores do que o que foi sugerido lá:
   `/dev/vortex/*` renderizam fora do shell e não têm chat nenhum; um agente
   ali carregaria histórico e poderia disparar o turno de abertura sem ninguém
   olhando. No `AppShell` a vida do agente fica idêntica à que o `ChatPanel` do
-  rail já tinha. O provider ficou *acima* do layout (`AppShell` só devolve
+  rail já tinha. O provider ficou _acima_ do layout (`AppShell` só devolve
   `<ChatAgentProvider><AppShellLayout /></ChatAgentProvider>`), para que uma
   mudança de estado do agente re-renderize só os painéis que leem o contexto —
   `<AppShellLayout />` é o mesmo elemento entre esses renders, então o React
@@ -2126,7 +2132,6 @@ anterior, no teste vizinho.
 
 A **checagem manual em browser segue pendente** e inalterada: é o que falta
 para fechar o item.
-
 
 ---
 
@@ -2230,13 +2235,33 @@ opcionais, `deleted_at`); singleton `travel_settings` (`home_place_id`,
 `events`; `place_id` em `tasks`. `trg_google_sync_dirty` passou a observar
 `place_id`/`location_text` também, senão uma edição que muda só o local de
 um evento `fixed` nunca chegaria a marcar `sync_dirty` e nunca subiria ao
-Google.
+Google. `place_id` e `location_text` são mutuamente exclusivos na linha
+(`events_place_id_location_text_exclusive`), e `arrive_early_minutes`/
+`default_arrive_early_minutes` ganharam `check (>= 0)`.
 
-`google-calendar-sync` (push e pull) parou de descartar o `location`: o push
-manda o endereço do `place_id` (ou, na falta, `location_text`); o pull tenta
-casar o `location` recebido com o endereço de um `place` cadastrado (match
-exato, trim, case-insensitive) — achando, grava `place_id` e zera
-`location_text`; não achando, grava só `location_text`.
+Segunda migração, `20261203000000_place_soft_delete_cleanup.sql`: trigger
+`trg_place_soft_delete_cleanup` (`after update of deleted_at on places`)
+zera `events.place_id`, `tasks.place_id` e `travel_settings.home_place_id`
+que apontavam para o lugar recém-apagado. Sem ela o vínculo sobrevivia ao
+soft delete sem aparecer em lista nenhuma (`placesApi.list` filtra
+`deleted_at is null`), e o push continuaria mandando ao Google o endereço de
+um lugar apagado. Como `place_id` é observado por `trg_google_sync_dirty`,
+um evento `fixed` que perde o lugar assim é marcado `sync_dirty` e o Google
+é atualizado no mesmo ciclo.
+
+`google-calendar-sync` (push e pull) parou de descartar o `location`: no
+push, o endereço do `place_id` ganha de tudo, caindo para o **nome** do
+lugar (quando o lugar não tem endereço) e só então para `location_text`; sem
+nada a dizer, a chave `location` é **omitida** do corpo — mandar `''` num
+PATCH apagaria o local que já estava no Google. No pull, tenta casar o
+`location` recebido com o endereço **ou o nome** de um `place` cadastrado
+(match exato, trim, case-insensitive; endereço tem precedência sobre nome) —
+achando, grava `place_id` e zera `location_text`; não achando, grava só
+`location_text`. Um `location` ausente (campo não enviado) não mexe em
+`place_id`/`location_text` locais, para não desfazer a cada sync um vínculo
+feito à mão; um `location: ""` explícito zera os dois. Se a própria consulta
+de `places` falhar, o mapa vem `null` e as colunas de local ficam
+intocadas, em vez de "nenhum lugar casou" apagar todos os vínculos.
 
 API/hooks novos: `src/lib/api/places.ts` + `usePlaces.ts`,
 `src/lib/api/travel.ts` (singleton `travel_settings`) + `useTravelSettings.ts`.
@@ -2252,12 +2277,17 @@ Verificação: `schema.sql` foi editado à mão (sem acesso de rede a
 zero contra um Postgres 17 descartável via Docker — aplicou sem erro, com
 `places`/`travel_settings`/as colunas novas confirmadas por `\d`.
 `npm run gen:edge-schema` regenerado a partir do `schema.sql` editado.
-`npm run typecheck`, `npm run lint` (zero warnings), `npm run test` (suíte
-completa, 22 testes pré-existentes) e `npm run build` — todos limpos. Nenhum
-teste novo: fase A é só schema/CRUD/UI, sem lógica pura com ramos/limiares
-(a regra do `CLAUDE.md` sobre testes vale a partir da fase B — posicionamento
-de faixas, heurística de rota, resolução de origem/destino, etc. — que já
-veio com `*.test.ts` planejados no plano aprovado). Não verificado por não
+`npm run typecheck`, `npm run lint` (zero warnings), `npm run test` e
+`npm run build` — todos limpos. A resolução de local virou lógica pura em
+`supabase/functions/_shared/location.ts` (`buildPlacesByAddress`,
+`locationPatch`, `locationFieldPatch`) justamente para caber na regra de
+testes do `CLAUDE.md`: a edge function lê `Deno.env` no escopo do módulo e o
+vitest não consegue importá-la, então os ramos que decidem se um `place_id`
+feito à mão sobrevive ao sync moram fora dela, com
+`_shared/location.test.ts` (12 testes) cobrindo os seis caminhos (`location`
+ausente, `location: ""`, mapa `null`, match por endereço, match por nome,
+sem match). O resto da fase A é schema/CRUD/UI sem ramos próprios. Não
+verificado por não
 ter sido possível nesta sessão: `npm run db:push` contra o projeto real
 (falta link ao projeto Supabase/credenciais de rede aqui) — a migração e o
 `schema.sql` ficam prontos para o dono rodar `db:push`/`db:dump` e confirmar
@@ -2266,14 +2296,14 @@ Google de verdade.
 
 ## Resolved
 
-| title | started | resolved |
-|---|---|---|
-| [Forge — second critique round](#forge--second-critique-round) | 2026-07-23 | 2026-07-23 |
-| [Forge — missing inputs, divider, chevron](#forge--missing-inputs-divider-chevron) | 2026-07-23 | 2026-07-23 |
-| [The Emblem — icon/logo/wordmark polish](#the-emblem--iconlogowordmark-polish) | 2026-07-23 | 2026-07-23 |
-| [Sequence rail — sometimes not visible](#sequence-rail--sometimes-not-visible) | 2026-08-12 | 2026-08-14 |
-| [Unify target pill + input view](#unify-target-pill--input-view) | 2026-09-19 | 2026-09-19 |
-| [PWA app icon — Chrome no macOS](#pwa-app-icon--chrome-no-macos) | 2026-09-30 | 2026-09-30 |
+| title                                                                                                    | started    | resolved   |
+| -------------------------------------------------------------------------------------------------------- | ---------- | ---------- |
+| [Forge — second critique round](#forge--second-critique-round)                                           | 2026-07-23 | 2026-07-23 |
+| [Forge — missing inputs, divider, chevron](#forge--missing-inputs-divider-chevron)                       | 2026-07-23 | 2026-07-23 |
+| [The Emblem — icon/logo/wordmark polish](#the-emblem--iconlogowordmark-polish)                           | 2026-07-23 | 2026-07-23 |
+| [Sequence rail — sometimes not visible](#sequence-rail--sometimes-not-visible)                           | 2026-08-12 | 2026-08-14 |
+| [Unify target pill + input view](#unify-target-pill--input-view)                                         | 2026-09-19 | 2026-09-19 |
+| [PWA app icon — Chrome no macOS](#pwa-app-icon--chrome-no-macos)                                         | 2026-09-30 | 2026-09-30 |
 | [Cmd + Enter should submit and close the task modal](#cmd--enter-should-submit-and-close-the-task-modal) | 2026-10-12 | 2026-10-12 |
 
 Round 1 (the token layer) is archived separately in
@@ -2337,7 +2367,7 @@ with `textAnchor="middle"` + `dominantBaseline="central"`. Then the user
 caught it genuinely orbiting: timelapse screenshots showed the wrapping
 span had no explicit size, so a non-square box rotated around its own
 center. Forced to exactly 1em × 1em and re-verified — no drift. Pushed as
-`567e3e7`. (This item was later reopened — see *The Emblem* in Open.)
+`567e3e7`. (This item was later reopened — see _The Emblem_ in Open.)
 
 A compliance sweep checked site-wide before approval: zero rename residue in `src/`,
 Emblem swatches re-verified against real usage.
@@ -2430,7 +2460,7 @@ from Chrome on macOS — `~/Applications/Chrome Apps.localized/Khaos.app` showed
 Chrome's grey "K" monogram fallback instead of the copper star.
 
 **Root cause: environment, not code.** The app for the `Default` profile had
-been installed *before* the manifest existed, so Chrome committed the monogram
+been installed _before_ the manifest existed, so Chrome committed the monogram
 as the app's icon. The later manifest update then sat in Chrome's `Pending`
 stage, which is only promoted once every window of the app is closed.
 
@@ -2514,7 +2544,7 @@ Because A and B are out, nothing about the icon files changes, so the
 close-every-window caveat above does not apply to this round, and the
 verification narrows to: typecheck, lint, build, the manifest parsing with
 both new fields, and — the one that matters — confirming after deploy that the
-installed app is still the *same* app (no second `Khaos.app`, same profile
+installed app is still the _same_ app (no second `Khaos.app`, same profile
 directory `ojedpaiddfgkpgbnmlmlmagnkjbdekfk`, star icon intact). If a duplicate
 app appears or the monogram returns, `"id"` wasn't neutral and C gets reverted.
 

@@ -31,16 +31,16 @@ flowchart TD
 
 Máquina de estado compartilhada por `projects`, `sections` e `tasks`.
 
-| Valor | Significado |
-| --- | --- |
-| `planning` | Existe, mas ainda não está pronta para começar |
-| `todo` | Pronta para ser feita |
-| `in_progress` | Em andamento |
-| `in_review` | Aguardando avaliação externa |
-| `done` | Concluída |
-| `paused` | Pausada temporariamente |
-| `cancelled` | Cancelada |
-| `waiting` | Bloqueada por outra entidade/etapa da sequência ainda não concluída |
+| Valor         | Significado                                                         |
+| ------------- | ------------------------------------------------------------------- |
+| `planning`    | Existe, mas ainda não está pronta para começar                      |
+| `todo`        | Pronta para ser feita                                               |
+| `in_progress` | Em andamento                                                        |
+| `in_review`   | Aguardando avaliação externa                                        |
+| `done`        | Concluída                                                           |
+| `paused`      | Pausada temporariamente                                             |
+| `cancelled`   | Cancelada                                                           |
+| `waiting`     | Bloqueada por outra entidade/etapa da sequência ainda não concluída |
 
 `waiting` é novo em relação à versão original do sistema — ver
 [Sequences](#tasks_sequence--sections_sequence) abaixo.
@@ -51,11 +51,11 @@ Máquina de estado compartilhada por `projects`, `sections` e `tasks`.
 
 ### `event_types`
 
-| Valor | Significado |
-| --- | --- |
-| `scheduled` | Bloco de tempo alocado explicitamente para uma tarefa |
-| `fixed` | Compromisso rígido e não-movível (reunião, aula, voo) |
-| `routine` | Ocorrência gerada automaticamente a partir de um `routine` template |
+| Valor       | Significado                                                         |
+| ----------- | ------------------------------------------------------------------- |
+| `scheduled` | Bloco de tempo alocado explicitamente para uma tarefa               |
+| `fixed`     | Compromisso rígido e não-movível (reunião, aula, voo)               |
+| `routine`   | Ocorrência gerada automaticamente a partir de um `routine` template |
 
 ### `moment_types`
 
@@ -83,28 +83,28 @@ abaixo.
 
 Áreas de atuação e grandes contextos de vida (ex: Systems, Caligrafia).
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| name | text | Nome da área |
-| doc_reference | text | Link para documentação externa |
-| order | smallint | Ordem de exibição na UI |
+| Coluna        | Tipo     | Descrição                      |
+| ------------- | -------- | ------------------------------ |
+| id            | uuid PK  |                                |
+| name          | text     | Nome da área                   |
+| doc_reference | text     | Link para documentação externa |
+| order         | smallint | Ordem de exibição na UI        |
 
 ### `projects`
 
 Um projeto com começo, meio e fim, dentro de um `field`.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| field_id | FK → fields | |
-| name | text | |
-| status | status | default `planning` |
-| due | timestamptz | Prazo final absoluto (fixado por contrato/cliente) |
-| priority | priority | default `medium` |
-| target | tstzrange | Janela planejada, arbitrária, para desenvolver o projeto |
-| doc_reference | text | |
-| deleted_at | timestamptz | Soft delete |
+| Coluna        | Tipo        | Descrição                                                |
+| ------------- | ----------- | -------------------------------------------------------- |
+| id            | uuid PK     |                                                          |
+| field_id      | FK → fields |                                                          |
+| name          | text        |                                                          |
+| status        | status      | default `planning`                                       |
+| due           | timestamptz | Prazo final absoluto (fixado por contrato/cliente)       |
+| priority      | priority    | default `medium`                                         |
+| target        | tstzrange   | Janela planejada, arbitrária, para desenvolver o projeto |
+| doc_reference | text        |                                                          |
+| deleted_at    | timestamptz | Soft delete                                              |
 
 `target` deve terminar antes de `due` quando ambos existem (constraint
 `projects_schedule_valid`).
@@ -113,41 +113,41 @@ Um projeto com começo, meio e fim, dentro de um `field`.
 
 Uma fase, capítulo ou sub-produto dentro de um projeto.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| project_id | FK → projects | |
-| name | text | |
-| status | status | default `planning` |
-| due, priority, target, deleted_at | — | mesmo formato de `projects` |
-| is_infinite | boolean | default `false` — seção sem fim natural (uma lista contínua); tarefas `done`/`cancelled` "desbotam" e somem no client em vez de se acumular; não tem `due` nem `target` (client limpa os dois ao ligar o modo) |
+| Coluna                            | Tipo          | Descrição                                                                                                                                                                                                      |
+| --------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                                | uuid PK       |                                                                                                                                                                                                                |
+| project_id                        | FK → projects |                                                                                                                                                                                                                |
+| name                              | text          |                                                                                                                                                                                                                |
+| status                            | status        | default `planning`                                                                                                                                                                                             |
+| due, priority, target, deleted_at | —             | mesmo formato de `projects`                                                                                                                                                                                    |
+| is_infinite                       | boolean       | default `false` — seção sem fim natural (uma lista contínua); tarefas `done`/`cancelled` "desbotam" e somem no client em vez de se acumular; não tem `due` nem `target` (client limpa os dois ao ligar o modo) |
 
 ### `tasks`
 
 Uma ação executável pertencente a uma seção.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| section_id | FK → sections | |
-| name | text | |
-| status | status | default `planning` |
-| due, priority, target, deleted_at | — | mesmo formato acima |
-| estimate | integer | Minutos estimados |
-| backlog_rank | double precision, NULL | Posição na fila global do backlog (menor primeiro); `NULL` = fora da fila. Rank numérico esparso (não linked-list — ver nota em [Data Layer](02-data-layer.md)), mandando a ordem de exibição dentro dos grupos Marked/Target/Due no Today. Trigger `moment_backlog_tasks` registra um moment `backlog` só na transição NULL ↔ não-NULL, nunca num reorder. |
-| place_id | FK → places, NULL | Onde a tarefa precisa acontecer, se em algum lugar. Entrada usada por `suggest_tasks_on_the_way` (fase C da locomoção) — uma tarefa sem lugar nunca é candidata. |
+| Coluna                            | Tipo                   | Descrição                                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                                | uuid PK                |                                                                                                                                                                                                                                                                                                                                                             |
+| section_id                        | FK → sections          |                                                                                                                                                                                                                                                                                                                                                             |
+| name                              | text                   |                                                                                                                                                                                                                                                                                                                                                             |
+| status                            | status                 | default `planning`                                                                                                                                                                                                                                                                                                                                          |
+| due, priority, target, deleted_at | —                      | mesmo formato acima                                                                                                                                                                                                                                                                                                                                         |
+| estimate                          | integer                | Minutos estimados                                                                                                                                                                                                                                                                                                                                           |
+| backlog_rank                      | double precision, NULL | Posição na fila global do backlog (menor primeiro); `NULL` = fora da fila. Rank numérico esparso (não linked-list — ver nota em [Data Layer](02-data-layer.md)), mandando a ordem de exibição dentro dos grupos Marked/Target/Due no Today. Trigger `moment_backlog_tasks` registra um moment `backlog` só na transição NULL ↔ não-NULL, nunca num reorder. |
+| place_id                          | FK → places, NULL      | Onde a tarefa precisa acontecer, se em algum lugar. Entrada usada por `suggest_tasks_on_the_way` (fase C da locomoção) — uma tarefa sem lugar nunca é candidata.                                                                                                                                                                                            |
 
 ### `task_items`
 
 Checklist interno de uma tarefa.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| task_id | FK → tasks | |
-| description | text | |
-| done | boolean | default `false`, vira `true` automaticamente quando a tarefa vira `done` |
-| order | smallint | Ordem de exibição (identity/sequence) |
+| Coluna      | Tipo       | Descrição                                                                |
+| ----------- | ---------- | ------------------------------------------------------------------------ |
+| id          | uuid PK    |                                                                          |
+| task_id     | FK → tasks |                                                                          |
+| description | text       |                                                                          |
+| done        | boolean    | default `false`, vira `true` automaticamente quando a tarefa vira `done` |
+| order       | smallint   | Ordem de exibição (identity/sequence)                                    |
 
 Trigger `moment_item_tasks` registra um moment `item` (contra o `task_id` da
 tarefa pai, já que `task_items` não tem coluna própria em `moments`) na
@@ -174,25 +174,25 @@ a sequência é bloqueio.
 
 Compromissos e blocos de tempo na agenda.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| name | text | |
-| event_type | event_types | `scheduled` \| `fixed` \| `routine` |
-| duration | tstzrange | Obrigatoriamente limitado (nem aberto no início nem no fim) |
-| recurrent | boolean | default `false` |
-| task_id, project_id, field_id | FK opcionais | Contexto vinculado |
-| routine_id | FK → routines | Se o evento veio de um routine template |
-| deleted_at | timestamptz | Soft delete |
-| google_event_id | text | Id do evento pareado no Google Calendar; só preenchido em linhas `fixed` |
-| google_calendar_id | text | Calendário do Google onde o evento pareado vive |
-| google_etag | text | Último etag devolvido pelo Google; compara para detectar edição concorrente |
-| google_synced_at | timestamptz | Timestamp do último push/pull bem-sucedido |
-| sync_dirty | boolean | default `false` — marcado pelo trigger `trg_google_sync_dirty` quando a linha precisa ser empurrada ao Google |
-| place_id | FK → places, NULL | Onde o evento acontece, se for um lugar catalogado. Independe de `event_type`, embora só eventos `fixed` ganhem pernas de deslocamento calculadas (fase B da locomoção). |
-| location_text | text, NULL | Endereço livre, usado quando um evento do Google carrega um `location` que não casa com nenhum place cadastrado ainda. Sincronizado nos dois sentidos com o campo `location` do Google (só em linhas `fixed`) — ver abaixo. |
-| transport_mode | transport_modes, NULL | Como o usuário planeja ir/voltar deste evento. `NULL` = não definido — o assistente sugere um (`suggest_transport_mode`, fase C) em vez de o app escolher calado. |
-| arrive_early_minutes | integer, NULL | Override por evento de `travel_settings.default_arrive_early_minutes` — quanta folga antes do início o usuário quer já ter chegado. |
+| Coluna                        | Tipo                  | Descrição                                                                                                                                                                                                                   |
+| ----------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                            | uuid PK               |                                                                                                                                                                                                                             |
+| name                          | text                  |                                                                                                                                                                                                                             |
+| event_type                    | event_types           | `scheduled` \| `fixed` \| `routine`                                                                                                                                                                                         |
+| duration                      | tstzrange             | Obrigatoriamente limitado (nem aberto no início nem no fim)                                                                                                                                                                 |
+| recurrent                     | boolean               | default `false`                                                                                                                                                                                                             |
+| task_id, project_id, field_id | FK opcionais          | Contexto vinculado                                                                                                                                                                                                          |
+| routine_id                    | FK → routines         | Se o evento veio de um routine template                                                                                                                                                                                     |
+| deleted_at                    | timestamptz           | Soft delete                                                                                                                                                                                                                 |
+| google_event_id               | text                  | Id do evento pareado no Google Calendar; só preenchido em linhas `fixed`                                                                                                                                                    |
+| google_calendar_id            | text                  | Calendário do Google onde o evento pareado vive                                                                                                                                                                             |
+| google_etag                   | text                  | Último etag devolvido pelo Google; compara para detectar edição concorrente                                                                                                                                                 |
+| google_synced_at              | timestamptz           | Timestamp do último push/pull bem-sucedido                                                                                                                                                                                  |
+| sync_dirty                    | boolean               | default `false` — marcado pelo trigger `trg_google_sync_dirty` quando a linha precisa ser empurrada ao Google                                                                                                               |
+| place_id                      | FK → places, NULL     | Onde o evento acontece, se for um lugar catalogado. Independe de `event_type`, embora só eventos `fixed` ganhem pernas de deslocamento calculadas (fase B da locomoção).                                                    |
+| location_text                 | text, NULL            | Endereço livre, usado quando um evento do Google carrega um `location` que não casa com nenhum place cadastrado ainda. Sincronizado nos dois sentidos com o campo `location` do Google (só em linhas `fixed`) — ver abaixo. |
+| transport_mode                | transport_modes, NULL | Como o usuário planeja ir/voltar deste evento. `NULL` = não definido — o assistente sugere um (`suggest_transport_mode`, fase C) em vez de o app escolher calado.                                                           |
+| arrive_early_minutes          | integer, NULL         | Override por evento de `travel_settings.default_arrive_early_minutes` — quanta folga antes do início o usuário quer já ter chegado.                                                                                         |
 
 **Sincronização com o Google Calendar** (só `event_type = 'fixed'` —
 `scheduled`/`routine` nunca saem do Khaos, e nada vindo do Google pode se
@@ -213,7 +213,9 @@ O campo `location` do Google é incluído no push: endereço do `place_id` (ou,
 sem endereço, o **nome** do place) ganha de `location_text` — `place_id` e
 `location_text` são mutuamente exclusivos na linha (`events_place_id_location_text_exclusive`),
 então a ordem só importa enquanto esse invariante não for garantido em todo
-código que escreve a linha. No pull, tenta casar o `location` recebido com o
+código que escreve a linha. Sem nenhum dos dois, a chave `location` é
+**omitida** do corpo em vez de enviada vazia — o push é um `PATCH`, e um
+`location: ""` apagaria o local que já estava no Google. No pull, tenta casar o `location` recebido com o
 endereço **ou o nome** de um `place` cadastrado (match exato, sem espaços nas
 pontas, case-insensitive); se achar, grava `place_id` e zera
 `location_text`; senão, grava só `location_text`. Um `location` ausente
@@ -226,31 +228,31 @@ Um lugar físico nomeado — casa, escritório de um cliente, um espaço de
 trabalho. De primeira classe para que `events` e `tasks` apontem para um
 lugar em vez de carregar endereços em texto livre.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| name | text | |
-| address | text, NULL | |
-| lat, lng | double precision, NULL | |
-| kind | place_kinds | `home` \| `work` \| `client` \| `other`, default `other`. `work` pode apontar `field_id`/`project_id` para amarrar um espaço de trabalho à hierarquia que ele serve — é o que cobre "locais de trabalho" além de casa/clientes. |
-| radius_m | integer | default `150` — raio do geofence usado pelo check-in por geolocalização oportunista (fase D) para decidir "chegou". |
-| google_place_id | text, NULL | Id opcional do Google Places, para uma busca mais rica no futuro; não é exigido — `address`/`lat`/`lng` bastam para `travel-estimate`. |
-| field_id, project_id | FK opcionais | Hierarquia que este lugar de trabalho serve |
-| deleted_at | timestamptz | Soft delete |
+| Coluna               | Tipo                   | Descrição                                                                                                                                                                                                                                                                                                                                                                                                            |
+| -------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| id                   | uuid PK                |                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| name                 | text                   |                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| address              | text, NULL             |                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| lat, lng             | double precision, NULL |                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| kind                 | place_kinds            | `home` \| `work` \| `client` \| `other`, default `other`. `work` pode apontar `field_id`/`project_id` para amarrar um espaço de trabalho à hierarquia que ele serve — é o que cobre "locais de trabalho" além de casa/clientes.                                                                                                                                                                                      |
+| radius_m             | integer                | default `150` — raio do geofence usado pelo check-in por geolocalização oportunista (fase D) para decidir "chegou".                                                                                                                                                                                                                                                                                                  |
+| google_place_id      | text, NULL             | Id opcional do Google Places, para uma busca mais rica no futuro; não é exigido — `address`/`lat`/`lng` bastam para `travel-estimate`.                                                                                                                                                                                                                                                                               |
+| field_id, project_id | FK opcionais           | Hierarquia que este lugar de trabalho serve                                                                                                                                                                                                                                                                                                                                                                          |
+| deleted_at           | timestamptz            | Soft delete. O trigger `trg_place_soft_delete_cleanup` (`AFTER UPDATE OF deleted_at`) zera `events.place_id`, `tasks.place_id` e `travel_settings.home_place_id` que apontavam para o lugar apagado — senão o vínculo sobreviveria ao delete sem aparecer em lista nenhuma. Como `place_id` é observado por `trg_google_sync_dirty`, um evento `fixed` que perde o lugar assim é empurrado ao Google no mesmo ciclo. |
 
 ### `travel_settings`
 
 Singleton (uma linha só, `id` é `boolean` fixo em `true`, mesmo truque de
 `google_calendar_account`) com os padrões de locomoção do usuário.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | boolean PK | fixo em `true` |
-| home_place_id | FK → places, NULL | Lugar "casa" default, usado na resolução de origem/destino (fase B) |
-| default_transport_mode | transport_modes | default `drive` |
-| default_arrive_early_minutes | integer | default `10` — usado quando nem o evento nem o lugar sobrescrevem |
-| rain_probability_threshold | integer (0–100) | default `50` — acima disso, `suggest_transport_mode` (fase C) enviesa a sugestão para longe de walk/bike |
-| geolocation_checkin_opt_in | boolean | default `false` — opt-in explícito do check-in por geolocalização oportunista (fase D); PWA não tem geolocalização em background confiável |
+| Coluna                       | Tipo              | Descrição                                                                                                                                  |
+| ---------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| id                           | boolean PK        | fixo em `true`                                                                                                                             |
+| home_place_id                | FK → places, NULL | Lugar "casa" default, usado na resolução de origem/destino (fase B)                                                                        |
+| default_transport_mode       | transport_modes   | default `drive`                                                                                                                            |
+| default_arrive_early_minutes | integer           | default `10` — usado quando nem o evento nem o lugar sobrescrevem                                                                          |
+| rain_probability_threshold   | integer (0–100)   | default `50` — acima disso, `suggest_transport_mode` (fase C) enviesa a sugestão para longe de walk/bike                                   |
+| geolocation_checkin_opt_in   | boolean           | default `false` — opt-in explícito do check-in por geolocalização oportunista (fase D); PWA não tem geolocalização em background confiável |
 
 ### `google_calendar_account`
 
@@ -258,16 +260,16 @@ Singleton (uma linha só, `id` é `boolean` fixo em `true`) com o refresh/
 access token OAuth e o cursor de sincronização da única conta Google
 conectada.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | boolean PK | Sempre `true` — garante no máximo uma linha |
-| calendar_id | text | default `'primary'` |
-| refresh_token, access_token | text | |
-| access_token_expires_at | timestamptz | |
-| sync_token | text | `syncToken` da API do Google para pulls incrementais; limpo (e full sync refeito) num `410` |
-| last_full_sync_at, last_sync_at | timestamptz | |
-| last_error | text | |
-| connected_at | timestamptz | |
+| Coluna                          | Tipo        | Descrição                                                                                   |
+| ------------------------------- | ----------- | ------------------------------------------------------------------------------------------- |
+| id                              | boolean PK  | Sempre `true` — garante no máximo uma linha                                                 |
+| calendar_id                     | text        | default `'primary'`                                                                         |
+| refresh_token, access_token     | text        |                                                                                             |
+| access_token_expires_at         | timestamptz |                                                                                             |
+| sync_token                      | text        | `syncToken` da API do Google para pulls incrementais; limpo (e full sync refeito) num `410` |
+| last_full_sync_at, last_sync_at | timestamptz |                                                                                             |
+| last_error                      | text        |                                                                                             |
+| connected_at                    | timestamptz |                                                                                             |
 
 RLS habilitada, **sem nenhuma policy** — nem o anon key do browser consegue
 ler esta tabela, só o service role usado pelas Edge Functions
@@ -280,15 +282,15 @@ last_error }` para a UI — nunca os tokens.
 Trace append-only do que cada execução de `google-calendar-sync` fez —
 única visibilidade sobre um job de fundo.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| ts | timestamptz | |
-| direction | text | `pull` \| `push` |
-| action | text | `created` \| `updated` \| `deleted` \| `skipped_echo` \| `conflict` \| `error` |
-| event_id | uuid | |
-| google_event_id | text | |
-| detail | text | |
+| Coluna          | Tipo        | Descrição                                                                      |
+| --------------- | ----------- | ------------------------------------------------------------------------------ |
+| id              | uuid PK     |                                                                                |
+| ts              | timestamptz |                                                                                |
+| direction       | text        | `pull` \| `push`                                                               |
+| action          | text        | `created` \| `updated` \| `deleted` \| `skipped_echo` \| `conflict` \| `error` |
+| event_id        | uuid        |                                                                                |
+| google_event_id | text        |                                                                                |
+| detail          | text        |                                                                                |
 
 Mesma política de RLS que `google_calendar_account` (sem policy). Linhas com
 mais de 30 dias são podadas pela própria função a cada execução.
@@ -297,16 +299,16 @@ mais de 30 dias são podadas pela própria função a cada execução.
 
 Templates para tarefas recorrentes/hábitos.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| name | text | |
-| frequency | text | Texto livre ou cron (`"daily"`, `"every monday"`, `"0 9 * * 1-5"`) |
-| preferred_time | text | |
-| estimate | integer | Minutos por ocorrência |
-| constraints | text | Restrições em texto livre |
-| active | boolean | default `true` |
-| task_id, field_id | FK opcionais | |
+| Coluna            | Tipo         | Descrição                                                          |
+| ----------------- | ------------ | ------------------------------------------------------------------ |
+| id                | uuid PK      |                                                                    |
+| name              | text         |                                                                    |
+| frequency         | text         | Texto livre ou cron (`"daily"`, `"every monday"`, `"0 9 * * 1-5"`) |
+| preferred_time    | text         |                                                                    |
+| estimate          | integer      | Minutos por ocorrência                                             |
+| constraints       | text         | Restrições em texto livre                                          |
+| active            | boolean      | default `true`                                                     |
+| task_id, field_id | FK opcionais |                                                                    |
 
 `routines` não tem coluna `due`, `status` nem `priority` — o estado de ciclo
 de vida que existe é `active`. Triggers: `moment_created_routines` (criação),
@@ -320,14 +322,14 @@ para esta tabela).
 Registro objetivo de tempo dedicado — substitui a antiga tabela
 `time_entries`.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| duration | tstzrange | `[started_at, ended_at)`; aberto (`upper_inf`) enquanto ativo |
-| task_id | FK → tasks, opcional | Nulo para trabalho fora da hierarquia (ver `note`/`project_id`) |
-| project_id | FK → projects, opcional | Usado quando `task_id` é nulo mas o trabalho pertence a um projeto |
-| note | text | Descrição livre quando `task_id` é nulo |
-| background | boolean | default `false` — logs `background=true` podem coexistir livremente; só existe **um** log foreground (`background=false`) aberto por vez |
+| Coluna     | Tipo                    | Descrição                                                                                                                                |
+| ---------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| id         | uuid PK                 |                                                                                                                                          |
+| duration   | tstzrange               | `[started_at, ended_at)`; aberto (`upper_inf`) enquanto ativo                                                                            |
+| task_id    | FK → tasks, opcional    | Nulo para trabalho fora da hierarquia (ver `note`/`project_id`)                                                                          |
+| project_id | FK → projects, opcional | Usado quando `task_id` é nulo mas o trabalho pertence a um projeto                                                                       |
+| note       | text                    | Descrição livre quando `task_id` é nulo                                                                                                  |
+| background | boolean                 | default `false` — logs `background=true` podem coexistir livremente; só existe **um** log foreground (`background=false`) aberto por vez |
 
 RPCs relacionadas: `stop_active_task()` (encerra o log foreground aberto),
 `stop_task_log(p_id)` (encerra um log específico, foreground ou background),
@@ -342,15 +344,15 @@ afetados por isso.
 
 Linha do tempo narrativa — histórico de mudanças de estado e contexto.
 
-| Coluna | Tipo | Descrição |
-| --- | --- | --- |
-| id | uuid PK | |
-| project_id / section_id / task_id / routine_id | FK, exatamente um preenchido | |
-| moment_type | moment_types | default `note` |
-| value / previous_value | text | Novo/antigo valor (quando aplicável) |
-| moment_note | text | Contexto em linguagem natural |
-| authored_by | text | `user` \| `system` \| `assistant` \| `ai_backfill` |
-| created_at | timestamptz | |
+| Coluna                                         | Tipo                         | Descrição                                          |
+| ---------------------------------------------- | ---------------------------- | -------------------------------------------------- |
+| id                                             | uuid PK                      |                                                    |
+| project_id / section_id / task_id / routine_id | FK, exatamente um preenchido |                                                    |
+| moment_type                                    | moment_types                 | default `note`                                     |
+| value / previous_value                         | text                         | Novo/antigo valor (quando aplicável)               |
+| moment_note                                    | text                         | Contexto em linguagem natural                      |
+| authored_by                                    | text                         | `user` \| `system` \| `assistant` \| `ai_backfill` |
+| created_at                                     | timestamptz                  |                                                    |
 
 A maior parte dos moments é gerada automaticamente por triggers em
 `projects`/`sections`/`tasks`/`routines`/`task_items`/`events`/`task_logs`

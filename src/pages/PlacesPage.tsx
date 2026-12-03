@@ -20,7 +20,7 @@ import type { PlaceKind, TransportMode } from '../lib/types';
 // while untouched, but stops following it once the user starts editing, so
 // a mid-edit refetch can't clobber what they're typing (TaskDetailModal's
 // draft pattern, src/components/tasks/TaskDetailModal.tsx:433).
-function useNumericSettingDraft(value: number) {
+function useNumericSettingDraft(value: number, clamp: (n: number) => number) {
   const [draft, setDraft] = useState(String(value));
   const dirtyRef = useRef(false);
 
@@ -35,7 +35,13 @@ function useNumericSettingDraft(value: number) {
 
   function flush(commit: (n: number) => void) {
     dirtyRef.current = false;
-    const next = Number(draft) || 0;
+    const next = clamp(Number(draft) || 0);
+    // Snap the field to what is actually going to be stored: clamping (or a
+    // draft that doesn't parse) makes `next` differ from what was typed, and
+    // when the clamped value already equals `value` nothing is written, so
+    // no refetch comes along to resync the input — it would otherwise keep
+    // displaying a number the database never had.
+    setDraft(String(next));
     // Skip the mutation when the draft resolves back to the already-
     // committed value — a blur with no real edit (tabbing through, or
     // typing then undoing by hand) must not round-trip to Postgres.
@@ -56,10 +62,15 @@ export default function PlacesPage() {
   const [kind, setKind] = useState<PlaceKind>('other');
 
   const arriveEarlyDraft = useNumericSettingDraft(
-    settings?.default_arrive_early_minutes ?? 0
+    settings?.default_arrive_early_minutes ?? 0,
+    (n) => Math.max(0, n)
   );
+  // 0-100 is the travel_settings_rain_probability_threshold_range check —
+  // clamping here keeps an out-of-range keystroke from becoming a rejected
+  // write whose error nothing surfaces.
   const rainThresholdDraft = useNumericSettingDraft(
-    settings?.rain_probability_threshold ?? 0
+    settings?.rain_probability_threshold ?? 0,
+    (n) => Math.min(100, Math.max(0, n))
   );
 
   function handleSubmit(e: React.FormEvent) {
@@ -202,9 +213,7 @@ export default function PlacesPage() {
               onChange={(e) => arriveEarlyDraft.onChange(e.target.value)}
               onBlur={() =>
                 arriveEarlyDraft.flush((n) =>
-                  updateSettings.mutate({
-                    defaultArriveEarlyMinutes: Math.max(0, n),
-                  })
+                  updateSettings.mutate({ defaultArriveEarlyMinutes: n })
                 )
               }
             />
@@ -221,9 +230,7 @@ export default function PlacesPage() {
               onChange={(e) => rainThresholdDraft.onChange(e.target.value)}
               onBlur={() =>
                 rainThresholdDraft.flush((n) =>
-                  updateSettings.mutate({
-                    rainProbabilityThreshold: Math.min(100, Math.max(0, n)),
-                  })
+                  updateSettings.mutate({ rainProbabilityThreshold: n })
                 )
               }
             />
