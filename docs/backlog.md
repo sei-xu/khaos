@@ -61,6 +61,7 @@ work that grows out of them. Roadmap phases live in
 | [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação) | 2026-10-24 |
 | [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
 | [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
+| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
 
 ---
 
@@ -1860,6 +1861,15 @@ segmento (`Backspace`) já zera o valor corretamente e deve continuar assim.
 Convém checar se o editor de target (mesmo tipo de campo) tem o mesmo
 sintoma.
 
+**Nota de ligação (2026-11-17):** mesma família de bug que
+[Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação)
+(persistir valor parcial a cada tecla) — lá eram inputs de texto
+totalmente controlados pelo servidor, aqui é um `<input type="date">`
+reinterpretando dígito a dígito. A correção lá (rascunho local +
+debounce) não se aplica direto aqui porque o problema não é round-trip
+lento, é o próprio `<input type="date">` normalizando um valor ainda
+incompleto; este item segue com direção própria.
+
 ---
 
 ## Assistente detecta mudanças no banco e sugere próxima ação
@@ -2155,6 +2165,113 @@ fora das PRs" descrevem a regra anterior.
 Pendente: o usuário dizer **"approved"**. Não verificado: o fluxo real do
 Ḫprj bumpando um PR do khaos depois desta mudança (só confere no próximo
 PR gerenciado).
+
+## Editar nome da seção: input salva a cada toque e embaralha a digitação
+
+started 2026-11-17
+
+Pedido do usuário: "editar nome da seção é um input que salva a cada toque e
+acaba misturando as letras durante a digitação".
+
+**Causa raiz.** O input do nome da seção (`SectionColumn.tsx`) e o do nome
+do projeto (`ProjectDetailPage.tsx`) eram totalmente controlados pelo
+servidor: `value={section.name}` / `value={project.name}`, com
+`onChange` disparando `updateSection.mutate`/`updateProject.mutate` a cada
+tecla. Cada mutation faz `invalidateQueries(['sections'])` (ou `['projects']`),
+que refaz o fetch e reescreve o `value` do input com o que o servidor
+devolveu; como o round-trip é mais lento que a digitação, o React
+re-renderiza entre duas teclas com o nome antigo/parcial e o caret salta
+para o fim — as letras saem embaralhadas/revertidas. Agravantes: cada tecla
+era um `UPDATE` no Postgres, e o trigger `moment_renamed_sections`
+(`20261024010000_moments_full_coverage.sql`) grava um moment `renamed` por
+tecla (confirmado: o trigger só tem a guarda `old.name is distinct from
+new.name`, que bloqueia updates sem mudança real, não updates parciais
+tecla-a-tecla — digitar "Planejamento" ainda geraria ~12 moments),
+poluindo o feed e o `changeWatcher` do assistente.
+
+**O que mudou.** `useDebouncedField` (antes privado dentro de
+`TaskDetailModal.tsx`, usado só no nome/estimate da task) foi promovido a
+hook compartilhado, em duas camadas:
+
+- `src/lib/debouncedField.ts` — controller puro `createDebouncedField({ value, commit, delay, onSettled })`,
+  sem React: `set`/`flush`/`shouldAccept`/`cancel` (mais `setCommit`, que
+  re-aponta o commit para a closure do render atual). O eco do servidor é
+  ignorado enquanto há rascunho sujo **ou** commit em voo
+  (`shouldAccept()` = `!dirty && inFlight === 0`) e aceito assim que o
+  commit liquida; `inFlight` é uma **contagem** de commits abertos (não um
+  flag) e só decresce quando a promise do `commit` (`mutateAsync`) resolve,
+  rejeita ou o commit lança — nunca por comparar o valor devolvido.
+  `onSettled` avisa o consumidor nesse instante.
+- `src/hooks/useDebouncedField.ts` — wrapper React fino. Não guarda
+  "valor anterior": no render, `if (controller.shouldAccept() && draft !== value) setDraft(value)`
+  (setState do próprio componente, protegido por condição; `shouldAccept`
+  é consulta pura, então StrictMode/render descartado não deixa nada
+  fora de sincronia), de modo que o rascunho sempre converge para o valor
+  do servidor quando o campo está limpo. Como ao liquidar `inFlight` chega
+  a zero sem nenhuma mudança de props, o hook passa `onSettled` ao
+  controller para forçar um re-render (`useReducer` de tick) — é isso que
+  faz um erro de gravação (rollback do cache de volta ao nome antigo) ou
+  um rename externo de volta ao valor antigo reverterem o input em vez de
+  deixá-lo mostrando um nome nunca salvo. Flush automático no unmount;
+  `useDebouncedTextField` acrescenta o `bind` (`value`/`onChange`/`onBlur`/`onKeyDown`)
+  só para campos de texto.
+
+`TaskDetailModal` passou a importar o hook compartilhado. `SectionColumn` e
+o novo `ProjectNameField` (montado com `key={project.id}`, para trocar de
+projeto na rota remontar o campo em vez de reaproveitar o controller)
+usam rascunho local + `onBlur` para flush + Enter (commit imediato) +
+Escape (descarta o rascunho, volta ao nome do servidor); `TasksPage` e
+`DashboardPage` montam o `TaskDetailModal` com `key={openTask.id}` pelo
+mesmo motivo. `useSectionMutations().update` e `useProjectMutations().update`
+(`src/hooks/useHierarchy.ts`, via `optimisticListPatch`) ganharam
+`onMutate` otimista (grava o patch no cache antes do round-trip, com
+rollback em `onError`) — além de fechar o bug, deixa status/priority/target
+da seção e status/priority do projeto instantâneos também.
+
+**Testes.** `src/lib/debouncedField.test.ts` (vitest, `vi.useFakeTimers`,
+sem jsdom; o repo não tem `renderHook`/testing-library, então não há teste
+do hook em si) cobre: commit só após a janela de silêncio; debounce
+reiniciado a cada `set`; `flush` comitando na hora e cancelando o timer;
+`flush` sem edição suja não comitando nada; `shouldAccept` verdadeiro com
+o campo limpo, falso enquanto sujo ou em voo, e verdadeiro de novo quando o
+commit liquida; commit pela última callback registrada (`setCommit`);
+`cancel` descartando sem comitar; `onSettled` disparando em resolve, reject,
+throw síncrono e commit síncrono; e, com um modelo do corpo de render do
+hook, o ciclo digitar → commit → falha → rollback → assentar (o input volta
+ao valor do servidor), o rename externo de volta ao valor antigo e dois
+commits sobrepostos (ver a nota de revisão abaixo).
+
+**Nota de revisão (2026-12-03).** `inFlight` era um booleano, então um
+commit lento aberto enquanto um segundo já havia partido (blur/Enter ou
+timer disparando antes do round-trip anterior liquidar) zerava o flag ao
+liquidar e declarava o campo limpo com o commit mais novo ainda em voo — o
+refetch do commit antigo então reescrevia o input com o nome stale,
+reintroduzindo exatamente o snap-back que este item corrige (transitório:
+o refetch do commit novo corrigia depois). Virou contagem de commits
+abertos, com o decremento clampado em zero porque `cancel()` (Escape) zera
+a contagem e os commits abandonados ainda liquidam depois. Coberto pelo
+teste novo "holds the echo while an earlier, slower commit settles under a
+newer one".
+
+**Limite do Escape (2026-12-03).** Escape só descarta o rascunho ainda não
+comitado. Passada a janela de 500 ms (ou depois de Enter/blur) o nome já foi
+— ou está sendo — gravado no Postgres, com o moment `renamed`; `cancel()`
+apenas repinta o input com o valor atual e zera a contagem, então o nome
+"descartado" reaparece quando o refetch chega. Depois do commit, só um novo
+rename reverte. Decisão do dono: documentar o limite, sem desfazer real.
+
+**Não verificado nesta sessão:** checagem manual no browser (digitar
+rápido um nome de seção/projeto e confirmar visualmente ordem das letras,
+um único `UPDATE` e um único moment `renamed`) — esta sessão roda sem
+Supabase de desenvolvimento conectado; a lógica foi confirmada por leitura
+de código e pelos testes do controller.
+
+Ligado a [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito) —
+mesma família (persistir valor parcial a cada tecla), mas em
+`<input type="date">`; aquele item segue com direção própria e fica fora
+deste escopo.
+
+---
 
 ## Resolved
 
