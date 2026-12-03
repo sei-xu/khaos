@@ -58,7 +58,7 @@ import {
   useTasks,
   useTasksSequence,
 } from '../../hooks/useHierarchy';
-import { usePlaces } from '../../hooks/usePlaces';
+import { PlaceSelect } from '../common/PlaceSelect';
 import {
   useTaskLogs,
   useForegroundTimer,
@@ -558,7 +558,6 @@ export default function TaskDetailModal({
   const inBacklog = task.backlog_rank !== null;
   const backlogPosition = useBacklogPosition(task.id);
 
-  const { data: places = [] } = usePlaces();
   const { data: allTasks = [] } = useTasks();
   const { data: seqEdges = [] } = useTasksSequence();
   const tasksById = useMemo(
@@ -955,18 +954,12 @@ export default function TaskDetailModal({
           <label className="text-nyx-500 text-caption mb-1 block font-semibold tracking-wide uppercase">
             Place
           </label>
-          <select
+          <PlaceSelect
+            raw
             value={task.place_id ?? ''}
-            onChange={(e) => patch({ place_id: e.target.value || null })}
+            onChange={(placeId) => patch({ place_id: placeId || null })}
             className="focus-visible:ring-eros-400 border-nyx-600 bg-nyx-800 text-nyx-100 text-caption w-fit cursor-pointer rounded-md border px-2 py-1.5 focus:outline-none focus-visible:ring-1"
-          >
-            <option value="">None</option>
-            {places.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          />
         </div>
 
         <div>

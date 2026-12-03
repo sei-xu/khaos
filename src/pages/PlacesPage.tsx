@@ -6,6 +6,7 @@ import {
   useTravelSettingsMutations,
 } from '../hooks/useTravelSettings';
 import { TextInput, Select, Button, EmptyState } from '../components/common/ui';
+import { PlaceSelect } from '../components/common/PlaceSelect';
 import {
   PLACE_KINDS,
   PLACE_KIND_LABELS,
@@ -34,7 +35,11 @@ function useNumericSettingDraft(value: number) {
 
   function flush(commit: (n: number) => void) {
     dirtyRef.current = false;
-    commit(Number(draft) || 0);
+    const next = Number(draft) || 0;
+    // Skip the mutation when the draft resolves back to the already-
+    // committed value — a blur with no real edit (tabbing through, or
+    // typing then undoing by hand) must not round-trip to Postgres.
+    if (next !== value) commit(next);
   }
 
   return { draft, onChange, flush };
@@ -158,22 +163,13 @@ export default function PlacesPage() {
             <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Home place
             </label>
-            <Select
+            <PlaceSelect
               value={settings.home_place_id ?? ''}
-              onChange={(e) =>
-                updateSettings.mutate({
-                  homePlaceId: e.target.value || null,
-                })
+              onChange={(placeId) =>
+                updateSettings.mutate({ homePlaceId: placeId || null })
               }
               className="w-full"
-            >
-              <option value="">None</option>
-              {places.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
           <div>
             <label className="text-nyx-400 text-caption mb-1 block font-medium">

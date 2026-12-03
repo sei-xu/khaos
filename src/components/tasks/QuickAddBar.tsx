@@ -6,7 +6,6 @@ import {
   useTasks,
   useTaskMutations,
 } from '../../hooks/useHierarchy';
-import { usePlaces } from '../../hooks/usePlaces';
 import { parseQuickAdd } from '../../lib/quickAdd';
 import {
   Modal,
@@ -17,6 +16,7 @@ import {
   StatusPicker,
 } from '../common/ui';
 import DueEditor from '../common/DueEditor';
+import { PlaceSelect } from '../common/PlaceSelect';
 import TaskDetailModal from './TaskDetailModal';
 import type { Id, Priority, Status, Task } from '../../lib/types';
 
@@ -34,7 +34,6 @@ export default function QuickAddBar() {
   const { data: projects = [] } = useProjects();
   const { data: sections = [] } = useSections();
   const { data: tasks = [] } = useTasks();
-  const { data: places = [] } = usePlaces();
   const { create } = useTaskMutations();
 
   const [raw, setRaw] = useState('');
@@ -230,20 +229,13 @@ export default function QuickAddBar() {
               <label className="text-nyx-400 text-caption mb-1 block font-medium">
                 Place (optional)
               </label>
-              <Select
+              <PlaceSelect
                 value={draft.placeId ?? ''}
                 className="w-full"
-                onChange={(e) =>
-                  setDraft({ ...draft, placeId: e.target.value || null })
+                onChange={(placeId) =>
+                  setDraft({ ...draft, placeId: placeId || null })
                 }
-              >
-                <option value="">None</option>
-                {places.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </Select>
+              />
             </div>
             {!sectionsForProject.length && draft.projectId && (
               <p className="text-tartarus-500 text-caption">

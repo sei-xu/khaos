@@ -31,6 +31,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseRange, rangeLiteral } from '../_shared/range.ts';
+import { buildPlacesByAddress, locationFieldPatch, locationPatch } from '../_shared/location.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -198,12 +199,9 @@ async function googleFetch(path: string, init: RequestInit, accessToken: string)
 // --- place matching (shared by push conflicts and pull) ------------------
 
 // Loaded once per sync run (not once per pulled/conflicted item): places is
-// small, so this is a single round-trip, matched in memory by
-// address.trim().toLowerCase() and name.trim().toLowerCase() (a place with
-// no address still needs to match the name push sends in its place — see
-// toGoogleEventBody). Exact match only — no fuzzy/pattern matching, so a
-// Google location with '%' or '_' in it can't accidentally match an
-// unrelated place.
+// small, so this is a single round-trip. buildPlacesByAddress (_shared/
+// location.ts) does the actual address/name matching, kept pure and free of
+// Deno globals so vitest can cover its branches directly.
 //
 // Returns null (not an empty map) when the places query itself fails, so
 // callers can tell "no places matched" from "couldn't check" — a transient
@@ -218,50 +216,7 @@ async function loadPlacesByAddress(): Promise<Map<string, string> | null> {
     console.error('loadPlacesByAddress failed', error.message);
     return null;
   }
-  const map = new Map<string, string>();
-  for (const place of (data ?? []) as { id: string; address: string | null; name: string }[]) {
-    if (place.address?.trim()) map.set(place.address.trim().toLowerCase(), place.id);
-    if (place.name.trim()) map.set(place.name.trim().toLowerCase(), place.id);
-  }
-  return map;
-}
-
-// Google's location and Khaos's place_id are mutually exclusive on an
-// events row (the "events_place_id_location_text_exclusive" check, and
-// applyPulledItem's insert/update). This is the one place that decides
-// between them from a piece of location text, so push conflicts and pull
-// both produce the same shape instead of push conflicts leaving a place_id
-// that disagrees with a freshly-written location_text.
-//
-// Returns null when placesByAddress itself is null (the places query
-// failed) — callers must then leave place_id/location_text untouched rather
-// than resolve against an empty map, which would read as "no place matched"
-// and silently unlink every pulled event's place.
-function locationPatch(
-  locationText: string | null,
-  placesByAddress: Map<string, string> | null
-): { place_id: string | null; location_text: string | null } | null {
-  if (!placesByAddress) return null;
-  const placeId = locationText?.trim()
-    ? placesByAddress.get(locationText.trim().toLowerCase()) ?? null
-    : null;
-  return { place_id: placeId, location_text: placeId ? null : locationText };
-}
-
-// Decides what to write to place_id/location_text from a Google item's
-// location field, or null to leave those columns untouched entirely. Google
-// omitting the field (undefined) means "nothing to report" — the local
-// place_id/location_text (possibly hand-linked) is left alone. An empty
-// string is Google's explicit "location was cleared" and always applies,
-// since that's the one change a 'fixed' event's Google side can express
-// that locationPatch's match-by-text alone can't distinguish from "unset".
-function locationFieldPatch(
-  item: GoogleEventItem,
-  placesByAddress: Map<string, string> | null
-): { place_id: string | null; location_text: string | null } | null {
-  if (item.location === undefined) return null;
-  if (item.location === '') return { place_id: null, location_text: null };
-  return locationPatch(item.location, placesByAddress);
+  return buildPlacesByAddress((data ?? []) as { id: string; address: string | null; name: string }[]);
 }
 
 // --- push (Khaos -> Google) ---------------------------------------------
@@ -269,9 +224,15 @@ function locationFieldPatch(
 function toGoogleEventBody(row: EventRow): Record<string, unknown> {
   const range = parseRange(row.duration);
   if (!range) throw new Error(`event ${row.id} has no bounded duration`);
+  const location = row.place?.address ?? row.place?.name ?? row.location_text ?? null;
   return {
     summary: row.name,
-    location: row.place?.address ?? row.place?.name ?? row.location_text ?? '',
+    // Omitted (never sent as '') when there's nothing to say: this body is
+    // also used for a PATCH, and an explicit '' would clear whatever
+    // location the Google side already has — the dangerous half of the
+    // already-accepted asymmetry (clearing a place in Khaos never zeros
+    // Google's side; this keeps the push direction from doing the same).
+    ...(location !== null ? { location } : {}),
     start: { dateTime: range.start.toISOString() },
     end: { dateTime: range.end.toISOString() },
     extendedProperties: { private: { khaos_event_id: row.id } },

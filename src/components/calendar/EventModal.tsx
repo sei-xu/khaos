@@ -10,12 +10,11 @@ import {
 import { toDatetimeLocalValue } from '../../lib/dateUtils';
 import { useEventMutations } from '../../hooks/useEvents';
 import { useProjects, useTasks } from '../../hooks/useHierarchy';
-import { usePlaces } from '../../hooks/usePlaces';
+import { PlaceSelect } from '../common/PlaceSelect';
 import type {
   Event,
   EventType,
   Id,
-  Place,
   Project,
   Task,
   TransportMode,
@@ -65,7 +64,6 @@ export default function EventModal({
   const { create, update, remove } = useEventMutations();
   const { data: projects = [] } = useProjects() as { data: Project[] };
   const { data: tasks = [] } = useTasks() as { data: Task[] };
-  const { data: places = [] } = usePlaces() as { data: Place[] };
   useSyncActiveEntity('event', event?.id, event?.name);
 
   const [form, setForm] = useState<EventFormState>(() => ({
@@ -283,24 +281,17 @@ export default function EventModal({
             <label className="text-nyx-400 mb-1 block text-caption font-medium">
               Place (optional)
             </label>
-            <Select
+            <PlaceSelect
               value={form.placeId}
-              onChange={(e) =>
+              onChange={(placeId) =>
                 setForm({
                   ...form,
-                  placeId: e.target.value as Id,
-                  locationText: e.target.value ? '' : form.locationText,
+                  placeId,
+                  locationText: placeId ? '' : form.locationText,
                 })
               }
               className="w-full"
-            >
-              <option value="">None</option>
-              {places.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
           <div>
             <label className="text-nyx-400 mb-1 block text-caption font-medium">
