@@ -359,7 +359,7 @@ export default function ProjectDetailPage() {
             onChange={(v) =>
               updateProject.mutate({ id: projectId, patch: { target: v } })
             }
-            panelClassName="border-nyx-700 bg-nyx-900/50 mt-2 w-full rounded-md border p-2.5"
+            panelClassName="mt-2"
           />
           {project.doc_reference && (
             <a

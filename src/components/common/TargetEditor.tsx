@@ -533,13 +533,14 @@ interface TargetToggleProps {
   onChange: (next: string | null) => void;
   // Project/SectionColumn render this inline among other flex-wrap pickers
   // but need the disclosure panel to drop to its own full-width row below
-  // them (w-full forces that wrap) -- panelClassName lets each host also
-  // add its own spacing (e.g. ProjectDetailPage's mt-2) without the two
-  // call sites drifting apart on everything else.
+  // them (w-full forces that wrap) -- panelClassName composes with
+  // defaultPanelClassName so each host can add its own spacing (e.g.
+  // ProjectDetailPage's mt-2) without the two call sites drifting apart on
+  // the shared chrome.
   panelClassName?: string;
 }
 
-const defaultPanelClassName =
+export const defaultPanelClassName =
   'border-nyx-700 bg-nyx-900/50 w-full rounded-md border p-2.5';
 
 // Project header and section header each show a target pill that expands
@@ -569,7 +570,13 @@ export function TargetToggle({
         )}
       </button>
       {open && (
-        <div className={panelClassName ?? defaultPanelClassName}>
+        <div
+          className={clsx(
+            'order-last',
+            defaultPanelClassName,
+            panelClassName
+          )}
+        >
           <TargetEditor value={target} due={due} onChange={onChange} />
         </div>
       )}
