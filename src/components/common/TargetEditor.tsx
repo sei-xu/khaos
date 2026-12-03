@@ -16,6 +16,7 @@ import { formatDueCompact, formatTimeOnly } from '../../lib/dateUtils';
 interface TargetBadgeProps {
   target?: string | null;
   past?: boolean;
+  className?: string;
 }
 
 // Plain helper, not inlined in the component -- calling `new Date()`
@@ -41,7 +42,7 @@ function isPastTarget(target: string): boolean {
 // already stores, per effectiveEnd below) collapses to showing only the
 // start date — spelling out a start→end pair there says nothing beyond
 // "that one day".
-export function TargetBadge({ target, past }: TargetBadgeProps) {
+export function TargetBadge({ target, past, className }: TargetBadgeProps) {
   if (!target) return null;
   const { start, end } = parseRange(target);
   if (!start) return null;
@@ -55,7 +56,8 @@ export function TargetBadge({ target, past }: TargetBadgeProps) {
     <span
       className={clsx(
         'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] tracking-tight',
-        isPast ? 'border-tartarus-300 text-tartarus-300' : 'border-nyx-600 text-nyx-400'
+        isPast ? 'border-tartarus-300 text-tartarus-300' : 'border-nyx-600 text-nyx-400',
+        className
       )}
     >
       <Target size={11} className="shrink-0" />
