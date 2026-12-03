@@ -238,4 +238,49 @@ describe('createDebouncedField', () => {
     await Promise.resolve();
     expect(m.state.draft).toBe('A');
   });
+  it('holds the echo while an earlier, slower commit settles under a newer one', async () => {
+    const server = { current: 'A' };
+    const state = { draft: 'A' };
+    const settles: Array<() => void> = [];
+    const commit = vi.fn(
+      () => new Promise<void>((resolve) => settles.push(resolve))
+    );
+    const render = () => {
+      if (field.shouldAccept() && state.draft !== server.current) {
+        state.draft = server.current;
+      }
+    };
+    const field = createDebouncedField({
+      value: 'A',
+      commit,
+      delay: 500,
+      onSettled: render,
+    });
+    const type = (text: string) => {
+      field.set(text);
+      state.draft = text;
+      render();
+    };
+
+    type('B');
+    vi.advanceTimersByTime(500); // commit #1 ('B') in flight, slow
+    type('BC');
+    vi.advanceTimersByTime(500); // commit #2 ('BC') in flight too
+    expect(commit).toHaveBeenNthCalledWith(1, 'B');
+    expect(commit).toHaveBeenNthCalledWith(2, 'BC');
+
+    // #1 finally lands and its refetch echoes the now-stale 'B' while #2 is
+    // still in flight: the input must not snap back over what was typed.
+    settles[0]();
+    await Promise.resolve();
+    server.current = 'B';
+    render();
+    expect(state.draft).toBe('BC');
+
+    settles[1]();
+    await Promise.resolve();
+    server.current = 'BC';
+    render();
+    expect(state.draft).toBe('BC');
+  });
 });

@@ -2197,10 +2197,11 @@ hook compartilhado, em duas camadas:
   sem React: `set`/`flush`/`shouldAccept`/`cancel` (mais `setCommit`, que
   re-aponta o commit para a closure do render atual). O eco do servidor é
   ignorado enquanto há rascunho sujo **ou** commit em voo
-  (`shouldAccept()` = `!dirty && !inFlight`) e aceito assim que o commit
-  liquida; `inFlight` só cai quando a promise do `commit` (`mutateAsync`)
-  resolve, rejeita ou o commit lança — nunca por comparar o valor
-  devolvido. `onSettled` avisa o consumidor nesse instante.
+  (`shouldAccept()` = `!dirty && inFlight === 0`) e aceito assim que o
+  commit liquida; `inFlight` é uma **contagem** de commits abertos (não um
+  flag) e só decresce quando a promise do `commit` (`mutateAsync`) resolve,
+  rejeita ou o commit lança — nunca por comparar o valor devolvido.
+  `onSettled` avisa o consumidor nesse instante.
 - `src/hooks/useDebouncedField.ts` — wrapper React fino. Não guarda
   "valor anterior": no render, `if (controller.shouldAccept() && draft !== value) setDraft(value)`
   (setState do próprio componente, protegido por condição; `shouldAccept`
@@ -2237,7 +2238,20 @@ commit liquida; commit pela última callback registrada (`setCommit`);
 `cancel` descartando sem comitar; `onSettled` disparando em resolve, reject,
 throw síncrono e commit síncrono; e, com um modelo do corpo de render do
 hook, o ciclo digitar → commit → falha → rollback → assentar (o input volta
-ao valor do servidor) e o rename externo de volta ao valor antigo.
+ao valor do servidor), o rename externo de volta ao valor antigo e dois
+commits sobrepostos (ver a nota de revisão abaixo).
+
+**Nota de revisão (2026-12-03).** `inFlight` era um booleano, então um
+commit lento aberto enquanto um segundo já havia partido (blur/Enter ou
+timer disparando antes do round-trip anterior liquidar) zerava o flag ao
+liquidar e declarava o campo limpo com o commit mais novo ainda em voo — o
+refetch do commit antigo então reescrevia o input com o nome stale,
+reintroduzindo exatamente o snap-back que este item corrige (transitório:
+o refetch do commit novo corrigia depois). Virou contagem de commits
+abertos, com o decremento clampado em zero porque `cancel()` (Escape) zera
+a contagem e os commits abandonados ainda liquidam depois. Coberto pelo
+teste novo "holds the echo while an earlier, slower commit settles under a
+newer one".
 
 **Não verificado nesta sessão:** checagem manual no browser (digitar
 rápido um nome de seção/projeto e confirmar visualmente ordem das letras,

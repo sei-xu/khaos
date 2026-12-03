@@ -26,28 +26,33 @@ export function createDebouncedField<T>({
   onSettled,
 }: {
   value: T;
-  // May return a promise (e.g. mutateAsync) — inFlight clears when the
-  // commit actually settles, never from matching the server's echoed
-  // value (see shouldAccept below).
+  // May return a promise (e.g. mutateAsync) — the in-flight count drops
+  // when the commit actually settles, never from matching the server's
+  // echoed value (see shouldAccept below).
   commit: (next: T) => void | Promise<unknown>;
   delay?: number;
   // Fires whenever a commit liquidates (resolved, rejected, threw, or was
-  // synchronous). At that instant inFlight flips to false with no prop
-  // change, so a consumer that derives state from shouldAccept() (the React
-  // hook) needs this to re-evaluate it — otherwise a rolled-back value
-  // that equals what it already had would never reach the input.
+  // synchronous). At that instant the in-flight count can reach zero with
+  // no prop change, so a consumer that derives state from shouldAccept()
+  // (the React hook) needs this to re-evaluate it — otherwise a rolled-back
+  // value that equals what it already had would never reach the input.
   onSettled?: () => void;
 }): DebouncedFieldController<T> {
   let commit = initialCommit;
   let draft = value;
   let dirty = false;
-  let inFlight = false;
+  // A count, not a flag: a blur/Enter flush can start a second commit while
+  // a slow one is still open, and the first to settle must not declare the
+  // field clean while the newer commit (and its own refetch) is still out.
+  let inFlight = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function runCommit(next: T) {
-    inFlight = true;
+    inFlight += 1;
     const settle = () => {
-      inFlight = false;
+      // Clamped because cancel() zeroes the count outright: commits it
+      // abandoned still settle afterwards and must not drive it negative.
+      inFlight = Math.max(0, inFlight - 1);
       onSettled?.();
     };
     let result: void | Promise<unknown>;
@@ -82,19 +87,19 @@ export function createDebouncedField<T>({
     runCommit(draft);
   }
 
-  // While a commit is in flight (or the draft is still dirty), an external
-  // value is the server echoing something we already know is stale — drop
-  // it. inFlight itself is cleared by runCommit once the commit settles, so
-  // a failed mutation (rolled back cache) or a server-side rewrite of the
-  // value can no longer leave this stuck forever.
+  // While any commit is in flight (or the draft is still dirty), an
+  // external value is the server echoing something we already know is
+  // stale — drop it. The count is decremented by runCommit once each commit
+  // settles, so a failed mutation (rolled back cache) or a server-side
+  // rewrite of the value can no longer leave this stuck forever.
   function shouldAccept(): boolean {
-    return !dirty && !inFlight;
+    return !dirty && inFlight === 0;
   }
 
   function cancel(resetTo: T) {
     clearTimeout(timer);
     dirty = false;
-    inFlight = false;
+    inFlight = 0;
     draft = resetTo;
   }
 
