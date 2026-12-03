@@ -7,7 +7,6 @@ import {
   FolderKanban,
   CornerUpLeft,
   CornerDownRight,
-  CalendarRange,
 } from 'lucide-react';
 import {
   closestCenter,
@@ -57,7 +56,7 @@ import { topoChronoOrder, wouldCreateCycle } from '../lib/sequenceGraph';
 import { taskChronoKey } from '../lib/taskOrder';
 import TaskDetailModal from '../components/tasks/TaskDetailModal';
 import DueEditor from '../components/common/DueEditor';
-import TargetEditor, { TargetBadge } from '../components/common/TargetEditor';
+import { TargetToggle } from '../components/common/TargetEditor';
 import { useSyncActiveEntity } from '../lib/activeEntityContext';
 import { useDebouncedTextField } from '../hooks/useDebouncedField';
 import type {
@@ -176,7 +175,6 @@ export default function ProjectDetailPage() {
     useSectionMutations();
 
   const [newSectionName, setNewSectionName] = useState('');
-  const [targetOpen, setTargetOpen] = useState(false);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
     useSensor(TouchSensor, {
@@ -380,17 +378,14 @@ export default function ProjectDetailPage() {
               updateProject.mutate({ id: projectId, patch: { due } })
             }
           />
-          <button
-            onClick={() => setTargetOpen((o) => !o)}
-            className="text-nyx-500 hover:text-nyx-200 flex shrink-0 items-center"
-            title={targetOpen ? 'Hide target editor' : 'Edit target'}
-          >
-            {project.target ? (
-              <TargetBadge target={project.target as string | null} />
-            ) : (
-              <CalendarRange size={14} />
-            )}
-          </button>
+          <TargetToggle
+            target={project.target as string | null}
+            due={project.due}
+            onChange={(v) =>
+              updateProject.mutate({ id: projectId, patch: { target: v } })
+            }
+            panelClassName="border-nyx-700 bg-nyx-900/50 mt-2 w-full rounded-md border p-2.5"
+          />
           {project.doc_reference && (
             <a
               href={project.doc_reference}
@@ -412,18 +407,6 @@ export default function ProjectDetailPage() {
             <Trash2 size={13} /> Delete project
           </button>
         </div>
-
-        {targetOpen && (
-          <div className="border-nyx-700 bg-nyx-900/50 mt-2 rounded-md border p-2.5">
-            <TargetEditor
-              value={project.target as string | null}
-              due={project.due}
-              onChange={(v) =>
-                updateProject.mutate({ id: projectId, patch: { target: v } })
-              }
-            />
-          </div>
-        )}
       </div>
 
       <DndContext
