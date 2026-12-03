@@ -16,6 +16,7 @@ import {
   StatusPicker,
 } from '../common/ui';
 import DueEditor from '../common/DueEditor';
+import { PlaceSelect } from '../common/PlaceSelect';
 import TaskDetailModal from './TaskDetailModal';
 import type { Id, Priority, Status, Task } from '../../lib/types';
 
@@ -26,6 +27,7 @@ interface Draft {
   due: string | null;
   projectId: Id | null;
   sectionId: Id | null;
+  placeId: Id | null;
 }
 
 export default function QuickAddBar() {
@@ -63,6 +65,7 @@ export default function QuickAddBar() {
       due: parsed.dueDate ? parsed.dueDate.toISOString() : null,
       projectId: parsed.projectId,
       sectionId: firstSectionId(parsed.projectId),
+      placeId: null,
     });
   }
 
@@ -76,6 +79,7 @@ export default function QuickAddBar() {
         priority: draft.priority,
         status: draft.status,
         due: draft.due,
+        place_id: draft.placeId,
       },
       {
         onSuccess: (task) => {
@@ -219,6 +223,18 @@ export default function QuickAddBar() {
               <StatusPicker
                 value={draft.status}
                 onChange={(status) => setDraft({ ...draft, status })}
+              />
+            </div>
+            <div>
+              <label className="text-nyx-400 text-caption mb-1 block font-medium">
+                Place (optional)
+              </label>
+              <PlaceSelect
+                value={draft.placeId ?? ''}
+                className="w-full"
+                onChange={(placeId) =>
+                  setDraft({ ...draft, placeId: placeId || null })
+                }
               />
             </div>
             {!sectionsForProject.length && draft.projectId && (

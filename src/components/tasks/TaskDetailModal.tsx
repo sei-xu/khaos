@@ -58,6 +58,7 @@ import {
   useTasks,
   useTasksSequence,
 } from '../../hooks/useHierarchy';
+import { PlaceSelect } from '../common/PlaceSelect';
 import {
   useTaskLogs,
   useForegroundTimer,
@@ -721,6 +722,7 @@ export default function TaskDetailModal({
     estimate?: number | null;
     due?: string | null;
     target?: string | null;
+    place_id?: string | null;
   }) {
     update.mutate({ id: task.id, patch: fields });
   }
@@ -946,6 +948,18 @@ export default function TaskDetailModal({
               m
             </div>
           </div>
+        </div>
+
+        <div className="min-w-0">
+          <label className="text-nyx-500 text-caption mb-1 block font-semibold tracking-wide uppercase">
+            Place
+          </label>
+          <PlaceSelect
+            raw
+            value={task.place_id ?? ''}
+            onChange={(placeId) => patch({ place_id: placeId || null })}
+            className="focus-visible:ring-eros-400 border-nyx-600 bg-nyx-800 text-nyx-100 text-caption w-fit cursor-pointer rounded-md border px-2 py-1.5 focus:outline-none focus-visible:ring-1"
+          />
         </div>
 
         <div>
