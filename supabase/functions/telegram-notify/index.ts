@@ -31,7 +31,7 @@ import {
   resolveLocation,
   TIMEZONE,
 } from '../_shared/khaos.ts';
-import { fetchForecast, getDayForecast, getHoursForDate } from '../../../src/lib/weather/forecast.ts';
+import { fetchForecast, getDayForecast, getHoursForDate, type HourPoint } from '../../../src/lib/weather/forecast.ts';
 import { findDryWindows, suggestDeparture, clothingAdvice, apparentTempRange, isRainProbable } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
 
@@ -106,16 +106,24 @@ function localDate(): string {
 // never a failed/delayed digest (the task digest is the point of the
 // message).
 
-function currentLocalHour(): number {
+function localHour(date: Date): number {
   return (
     Number(
       new Intl.DateTimeFormat('en-US', {
         timeZone: TIMEZONE,
         hour: '2-digit',
         hour12: false,
-      }).format(new Date())
+      }).format(date)
     ) % 24
   );
+}
+
+// "HH:mm–HH:mm" for a dry window, by index into the day's hourly series.
+function windowLabel(
+  hours: HourPoint[],
+  w: { startIndex: number; endIndex: number }
+): string {
+  return `${hours[w.startIndex].time.slice(-5)}–${hours[w.endIndex].time.slice(-5)}`;
 }
 
 function hourKey(dateStr: string, hour: number): string {
@@ -169,9 +177,10 @@ async function buildWeatherBlock(): Promise<string | null> {
     const hours = getHoursForDate(forecast, today);
     if (!day || !hours.length) return null;
 
-    const nowIndex = hours.findIndex(
-      (h) => h.time === hourKey(today, currentLocalHour())
-    );
+    // Hoisted out of the predicate: localHour() builds an Intl formatter,
+    // and inside findIndex it would build one per hour scanned.
+    const nowKey = hourKey(today, localHour(new Date()));
+    const nowIndex = hours.findIndex((h) => h.time === nowKey);
     const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
     const dryWindows = findDryWindows(hours);
     const rainy = isRainProbable(day.precipitationProbabilityMax);
@@ -204,10 +213,8 @@ async function buildWeatherBlock(): Promise<string | null> {
     if (fullyDry) {
       lines.push('Sem previsão de chuva hoje.');
     } else if (visibleWindows.length) {
-      const windowLabel = (w: { startIndex: number; endIndex: number }) =>
-        `${hours[w.startIndex].time.slice(-5)}–${hours[w.endIndex].time.slice(-5)}`;
       lines.push(
-        `Janelas sem chuva previstas hoje: ${visibleWindows.map(windowLabel).join(', ')}.`
+        `Janelas sem chuva previstas hoje: ${visibleWindows.map((w) => windowLabel(hours, w)).join(', ')}.`
       );
     } else if (!dryWindows.length) {
       lines.push('Previsão de chuva o dia inteiro — sem janela seca hoje.');
@@ -217,15 +224,13 @@ async function buildWeatherBlock(): Promise<string | null> {
     for (const ev of events) {
       const start = parseRangeLower(ev.duration);
       if (!start) continue;
-      const startHour = Number(
-        new Intl.DateTimeFormat('en-US', { timeZone: TIMEZONE, hour: '2-digit', hour12: false }).format(start)
-      ) % 24;
-      const idx = hours.findIndex((h) => h.time === hourKey(today, startHour));
+      const startKey = hourKey(today, localHour(start));
+      const idx = hours.findIndex((h) => h.time === startKey);
       if (idx < 0) continue;
       const hour = hours[idx];
       const departure = suggestDeparture(visibleWindows, idx);
       const departureLabel = departure
-        ? ` Janela seca para saída: ${hours[departure.startIndex].time.slice(-5)}–${hours[departure.endIndex].time.slice(-5)}.`
+        ? ` Janela seca para saída: ${windowLabel(hours, departure)}.`
         : '';
       const rainClause =
         hour.precipitationProbability != null
