@@ -48,11 +48,11 @@ export default function TaskRowBadges({
   return (
     <span className="flex min-w-0 shrink flex-wrap items-center gap-1 @md:flex-nowrap">
       {badges.map((badge) => {
-        const hideClass = HIDE_UNTIL_CONTAINER[badge.kind] ?? '';
         switch (badge.kind) {
           case 'priority':
             return <PriorityBadge key="priority" priority={priority} />;
-          case 'estimate':
+          case 'estimate': {
+            const hideClass = HIDE_UNTIL_CONTAINER.estimate ?? '';
             return (
               <span
                 key="estimate"
@@ -61,12 +61,13 @@ export default function TaskRowBadges({
                 {minutesToHuman(estimateMinutes as number)}
               </span>
             );
+          }
           case 'seqBefore':
             return (
               <span
                 key="seqBefore"
                 title={`${badge.count} tarefa(s) antes desta`}
-                className={`text-nyx-500 inline-flex shrink-0 items-center gap-0.5 text-[11px] ${hideClass}`}
+                className="text-nyx-500 inline-flex shrink-0 items-center gap-0.5 text-[11px]"
               >
                 <CornerUpLeft size={11} />
                 {badge.count}
@@ -77,23 +78,17 @@ export default function TaskRowBadges({
               <span
                 key="seqAfter"
                 title={`${badge.count} tarefa(s) depois desta`}
-                className={`text-nyx-500 inline-flex shrink-0 items-center gap-0.5 text-[11px] ${hideClass}`}
+                className="text-nyx-500 inline-flex shrink-0 items-center gap-0.5 text-[11px]"
               >
                 <CornerDownRight size={11} />
                 {badge.count}
               </span>
             );
           case 'target':
-            return (
-              <TargetBadge key="target" target={target} className={hideClass} />
-            );
+            return <TargetBadge key="target" target={target} />;
           case 'scheduled':
             return (
-              <ScheduledBadge
-                key="scheduled"
-                scheduledAt={scheduledAt}
-                className={hideClass}
-              />
+              <ScheduledBadge key="scheduled" scheduledAt={scheduledAt} />
             );
           case 'due':
             return <DueBadge key="due" due={due} status={dueStatus} />;

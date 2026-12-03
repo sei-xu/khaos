@@ -2256,6 +2256,28 @@ altura dos chips, e o primitivo `Chip` compartilhado. Também não criada
 uma variante icon-only do `StatusBadge` (ponto 9 do plano original — é
 mudança de design system própria, encosta na decisão de altura acima).
 
+**Revisão da PR #104 — três achados, decididos pelo dono no Telegram**:
+
+- `taskRowBadgeVisibility.ts` — o comentário do bloco citava `@lg` como
+  64rem; na escala de container do Tailwind v4, `@lg` é 32rem (64rem é
+  `@5xl`). Comportamento mantido (já era o correto: o estimate só some
+  entre 448px e 512px de largura do container, não no desktop padrão);
+  o comentário agora registra essa faixa em pixels para não reincidir no
+  mesmo erro de escala.
+- `TaskRowBadges.tsx` — `TargetBadge`/`ScheduledBadge` ganharam uma prop
+  `className` só para receber `hideClass`, que para eles é sempre string
+  vazia (`HIDE_UNTIL_CONTAINER` só tem entrada pra `estimate`). Mantidas
+  as props `className` nos dois badges compartilhados como API deliberada
+  (são componentes de UI genéricos, e a prop é padrão no resto do repo),
+  mas paramos de passar `hideClass` pra eles; a leitura do mapa moveu pro
+  `case 'estimate'`.
+- `EntityChip.tsx` — o `max-w-xs` também saiu do ramo de evento
+  (`InlineEventPreview`), que a PR não precisava tocar. Mantido assim de
+  propósito: o chip de evento no chat passa a ser full-width igual aos
+  chips de task/project, em vez de ficar fixo em 20rem — os três tipos de
+  chip ficam coerentes. Normalização de altura/chip-primitivo continua
+  fora do escopo (ver decisão acima).
+
 Pendente: o usuário dizer **"approved"**.
 
 ## Resolved
