@@ -59,14 +59,7 @@ import DueEditor from '../components/common/DueEditor';
 import { TargetToggle } from '../components/common/TargetEditor';
 import { useSyncActiveEntity } from '../lib/activeEntityContext';
 import { useDebouncedTextField } from '../hooks/useDebouncedField';
-import type {
-  Id,
-  Priority,
-  Project,
-  Section,
-  Status,
-  Task,
-} from '../lib/types';
+import type { Id, Project, Section, Task } from '../lib/types';
 
 // Keyed by project id at the call site (see its usage below) so switching
 // the route to a different project remounts this instead of reusing the
@@ -384,7 +377,6 @@ export default function ProjectDetailPage() {
             onChange={(v) =>
               updateProject.mutate({ id: projectId, patch: { target: v } })
             }
-            panelClassName="mt-2"
           />
           {project.doc_reference && (
             <a

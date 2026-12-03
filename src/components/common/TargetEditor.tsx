@@ -531,28 +531,19 @@ interface TargetToggleProps {
   target?: string | null;
   due?: string | null;
   onChange: (next: string | null) => void;
-  // Project/SectionColumn render this inline among other flex-wrap pickers
-  // but need the disclosure panel to drop to its own full-width row below
-  // them (w-full forces that wrap) -- panelClassName composes with
-  // defaultPanelClassName so each host can add its own spacing (e.g.
-  // ProjectDetailPage's mt-2) without the two call sites drifting apart on
-  // the shared chrome.
-  panelClassName?: string;
 }
 
-export const defaultPanelClassName =
+const defaultPanelClassName =
   'border-nyx-700 bg-nyx-900/50 w-full rounded-md border p-2.5';
 
 // Project header and section header each show a target pill that expands
 // into a TargetEditor panel below -- same toggle button, same panel chrome,
 // same open/closed state shape. Owns that disclosure state itself so both
-// call sites stay in sync without each re-deriving it.
-export function TargetToggle({
-  target,
-  due,
-  onChange,
-  panelClassName,
-}: TargetToggleProps) {
+// call sites stay in sync without each re-deriving it. Both hosts render
+// this inline among other flex-wrap pickers in a `gap-2` row, which already
+// spaces the panel from the pickers above it (gap-2 is a row-gap too), so
+// the panel needs no spacing of its own beyond `order-last`.
+export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -570,13 +561,7 @@ export function TargetToggle({
         )}
       </button>
       {open && (
-        <div
-          className={clsx(
-            'order-last',
-            defaultPanelClassName,
-            panelClassName
-          )}
-        >
+        <div className={clsx('order-last', defaultPanelClassName)}>
           <TargetEditor value={target} due={due} onChange={onChange} />
         </div>
       )}
