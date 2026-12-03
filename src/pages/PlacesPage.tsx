@@ -74,12 +74,11 @@ export default function PlacesPage() {
 
   return (
     <div className="px-6 py-5">
-      <h1 className="font-display text-nyx-100 mb-1 text-display-lg">
-        Places
-      </h1>
-      <p className="text-nyx-500 mb-5 text-body">
-        Home, work, clients — anywhere events or tasks happen. Travel to/from
-        a place is computed only once it&apos;s linked to a &lsquo;fixed&rsquo; event.
+      <h1 className="font-display text-nyx-100 text-display-lg mb-1">Places</h1>
+      <p className="text-nyx-500 text-body mb-5">
+        Home, work, clients — anywhere events or tasks happen. Travel to/from a
+        place is computed only once it&apos;s linked to a &lsquo;fixed&rsquo;
+        event.
       </p>
 
       <form
@@ -111,52 +110,52 @@ export default function PlacesPage() {
         </Button>
       </form>
 
-      {!places.length && (
+      {!places.length ? (
         <EmptyState
           icon={MapPin}
           title="No places yet"
           hint="Add one above, then link it to an event or task."
         />
+      ) : (
+        <div className="divide-nyx-700 border-nyx-700 mb-8 max-w-xl divide-y rounded-lg border">
+          {places.map((place) => (
+            <div
+              key={place.id}
+              className="flex items-center justify-between px-4 py-2"
+            >
+              <div>
+                <span className="text-nyx-100 text-body">{place.name}</span>
+                <span className="text-nyx-500 text-caption ml-2">
+                  {PLACE_KIND_LABELS[place.kind]}
+                </span>
+                {place.address && (
+                  <p className="text-nyx-500 text-caption">{place.address}</p>
+                )}
+              </div>
+              <button
+                onClick={() => {
+                  if (window.confirm(`Delete place "${place.name}"?`))
+                    remove.mutate(place.id);
+                }}
+                className="text-nyx-500 hover:text-tartarus-500"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          ))}
+        </div>
       )}
 
-      <div className="divide-nyx-700 border-nyx-700 mb-8 max-w-xl divide-y rounded-lg border">
-        {places.map((place) => (
-          <div
-            key={place.id}
-            className="flex items-center justify-between px-4 py-2"
-          >
-            <div>
-              <span className="text-nyx-100 text-body">{place.name}</span>
-              <span className="text-nyx-500 ml-2 text-caption">
-                {PLACE_KIND_LABELS[place.kind as PlaceKind] ?? place.kind}
-              </span>
-              {place.address && (
-                <p className="text-nyx-500 text-caption">{place.address}</p>
-              )}
-            </div>
-            <button
-              onClick={() => {
-                if (window.confirm(`Delete place "${place.name}"?`))
-                  remove.mutate(place.id);
-              }}
-              className="text-nyx-500 hover:text-tartarus-500"
-            >
-              <Trash2 size={14} />
-            </button>
-          </div>
-        ))}
-      </div>
-
-      <h2 className="font-display text-nyx-100 mb-1 text-display">
+      <h2 className="font-display text-nyx-100 text-display mb-1">
         Travel defaults
       </h2>
-      <p className="text-nyx-500 mb-3 text-body">
+      <p className="text-nyx-500 text-body mb-3">
         Used when an event or its place doesn&apos;t override them.
       </p>
       {settings && (
         <div className="grid max-w-xl grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Home place
             </label>
             <Select
@@ -177,7 +176,7 @@ export default function PlacesPage() {
             </Select>
           </div>
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Default transport
             </label>
             <Select
@@ -197,7 +196,7 @@ export default function PlacesPage() {
             </Select>
           </div>
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Arrive early (minutes)
             </label>
             <TextInput
@@ -215,7 +214,7 @@ export default function PlacesPage() {
             />
           </div>
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Rain probability threshold (%)
             </label>
             <TextInput
@@ -234,7 +233,7 @@ export default function PlacesPage() {
             />
           </div>
           <div className="flex items-end pb-2">
-            <label className="text-nyx-300 flex items-center gap-2 text-body">
+            <label className="text-nyx-300 text-body flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={settings.geolocation_checkin_opt_in}

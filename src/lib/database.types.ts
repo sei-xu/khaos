@@ -461,7 +461,7 @@ export type Database = {
           field_id: string | null
           google_place_id: string | null
           id: string
-          kind: string
+          kind: Database["public"]["Enums"]["place_kinds"]
           lat: number | null
           lng: number | null
           name: string
@@ -474,7 +474,7 @@ export type Database = {
           field_id?: string | null
           google_place_id?: string | null
           id?: string
-          kind?: string
+          kind?: Database["public"]["Enums"]["place_kinds"]
           lat?: number | null
           lng?: number | null
           name: string
@@ -487,7 +487,7 @@ export type Database = {
           field_id?: string | null
           google_place_id?: string | null
           id?: string
-          kind?: string
+          kind?: Database["public"]["Enums"]["place_kinds"]
           lat?: number | null
           lng?: number | null
           name?: string
@@ -1147,6 +1147,7 @@ export type Database = {
         | "renamed"
         | "moved"
         | "item"
+      place_kinds: "home" | "work" | "client" | "other"
       priority: "urgent" | "high" | "medium" | "low"
       status:
         | "planning"
@@ -1309,6 +1310,7 @@ export const Constants = {
         "moved",
         "item",
       ],
+      place_kinds: ["home", "work", "client", "other"],
       priority: ["urgent", "high", "medium", "low"],
       status: [
         "planning",

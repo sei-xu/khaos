@@ -16,19 +16,28 @@ create type "public"."transport_modes" as enum (
 comment on type "public"."transport_modes" is
     'How a leg between two places is (or would be) travelled. ''remote'' means the event has a place but no travel is computed for it (e.g. a videocall with a physical fallback address).';
 
+create type "public"."place_kinds" as enum (
+    'home',
+    'work',
+    'client',
+    'other'
+);
+
+comment on type "public"."place_kinds" is
+    'What a place is for. ''work'' can point at field_id/project_id to tie a workspace to the hierarchy it serves (covers "locais de trabalho").';
+
 create table "public"."places" (
     "id" uuid primary key default gen_random_uuid(),
     "name" text not null,
     "address" text,
     "lat" double precision,
     "lng" double precision,
-    "kind" text not null default 'other',
+    "kind" "public"."place_kinds" not null default 'other',
     "radius_m" integer not null default 150,
     "google_place_id" text,
     "field_id" uuid references "public"."fields"("id"),
     "project_id" uuid references "public"."projects"("id"),
     "deleted_at" timestamptz,
-    constraint "places_kind_check" check ("kind" in ('home', 'work', 'client', 'other')),
     constraint "places_radius_m_positive" check ("radius_m" > 0)
 );
 
@@ -36,7 +45,7 @@ comment on table "public"."places" is
     'A named physical place the user goes to — home, a client''s office, a workspace. First-class so events and tasks can point at one instead of carrying free-text addresses.';
 
 comment on column "public"."places"."kind" is
-    'home | work | client | other. ''work'' can point at field_id/project_id to tie a workspace to the hierarchy it serves (covers "locais de trabalho").';
+    'home | work | client | other — see the place_kinds enum comment.';
 
 comment on column "public"."places"."radius_m" is
     'Geofence radius in meters used by the opportunistic geolocation check-in (fase D) to decide "arrived".';
@@ -61,7 +70,8 @@ create table "public"."travel_settings" (
     "rain_probability_threshold" integer not null default 50,
     "geolocation_checkin_opt_in" boolean not null default false,
     constraint "travel_settings_singleton" check ("id"),
-    constraint "travel_settings_rain_probability_threshold_range" check ("rain_probability_threshold" between 0 and 100)
+    constraint "travel_settings_rain_probability_threshold_range" check ("rain_probability_threshold" between 0 and 100),
+    constraint "travel_settings_default_arrive_early_minutes_non_negative" check ("default_arrive_early_minutes" >= 0)
 );
 
 comment on table "public"."travel_settings" is
@@ -86,7 +96,9 @@ alter table "public"."events"
     add column "place_id" uuid references "public"."places"("id"),
     add column "location_text" text,
     add column "transport_mode" "public"."transport_modes",
-    add column "arrive_early_minutes" integer;
+    add column "arrive_early_minutes" integer,
+    add constraint "events_place_id_location_text_exclusive" check ("place_id" is null or "location_text" is null),
+    add constraint "events_arrive_early_minutes_non_negative" check ("arrive_early_minutes" is null or "arrive_early_minutes" >= 0);
 
 comment on column "public"."events"."place_id" is
     'Where this event happens, if it is a cataloged place. Independent of event_type, though only ''fixed'' events (external commitments) get travel legs computed in fase B.';

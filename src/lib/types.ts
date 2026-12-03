@@ -59,7 +59,7 @@ export type Priority = Enums['priority'];
 export type EventType = Enums['event_types'];
 export type MomentType = Enums['moment_types'];
 export type TransportMode = Enums['transport_modes'];
-export type PlaceKind = 'home' | 'work' | 'client' | 'other';
+export type PlaceKind = Enums['place_kinds'];
 export type MomentAuthor = 'user' | 'system' | 'assistant';
 
 // entity_types no longer exists as a DB enum — moments/work_tag_entities use

@@ -201,11 +201,16 @@ impede importar o mesmo evento do Google duas vezes; um índice parcial em
 (push/pull, resolução de conflito — Google sempre vence — e os casos de
 borda de evento de dia inteiro/recorrente).
 
-O campo `location` do Google é incluído no push (endereço do `place_id` ou,
-na falta, `location_text`) e lido no pull: tenta casar o `location` pulado
-com o endereço de um `place` cadastrado (match exato, sem espaços nas
+O campo `location` do Google é incluído no push: endereço do `place_id` (ou,
+sem endereço, o **nome** do place) ganha de `location_text` — `place_id` e
+`location_text` são mutuamente exclusivos na linha (`events_place_id_location_text_exclusive`),
+então a ordem só importa enquanto esse invariante não for garantido em todo
+código que escreve a linha. No pull, tenta casar o `location` recebido com o
+endereço **ou o nome** de um `place` cadastrado (match exato, sem espaços nas
 pontas, case-insensitive); se achar, grava `place_id` e zera
-`location_text`; senão, grava só `location_text`.
+`location_text`; senão, grava só `location_text`. Um `location` ausente
+(campo não enviado) não mexe em `place_id`/`location_text` locais; um
+`location: ""` explícito (o usuário removeu o local no Google) zera os dois.
 
 ### `places`
 

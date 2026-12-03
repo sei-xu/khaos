@@ -197,41 +197,71 @@ async function googleFetch(path: string, init: RequestInit, accessToken: string)
 
 // --- place matching (shared by push conflicts and pull) ------------------
 
-// Loaded once per sync run (not once per pulled/conflicted item — see ACHADO
-// "efficiency" on matchPlaceByAddress): places is small, so this is a single
-// round-trip, matched in memory by address.trim().toLowerCase(). Exact match
-// only — no fuzzy/pattern matching, so a Google location with '%' or '_' in
-// it can't accidentally match an unrelated place.
-async function loadPlacesByAddress(): Promise<Map<string, string>> {
+// Loaded once per sync run (not once per pulled/conflicted item): places is
+// small, so this is a single round-trip, matched in memory by
+// address.trim().toLowerCase() and name.trim().toLowerCase() (a place with
+// no address still needs to match the name push sends in its place — see
+// toGoogleEventBody). Exact match only — no fuzzy/pattern matching, so a
+// Google location with '%' or '_' in it can't accidentally match an
+// unrelated place.
+//
+// Returns null (not an empty map) when the places query itself fails, so
+// callers can tell "no places matched" from "couldn't check" — a transient
+// query error must not be read as "no places exist" and wipe every pulled
+// event's place_id. See locationPatch.
+async function loadPlacesByAddress(): Promise<Map<string, string> | null> {
   const { data, error } = await db
     .from('places')
-    .select('id,address')
+    .select('id,address,name')
     .is('deleted_at', null);
   if (error) {
     console.error('loadPlacesByAddress failed', error.message);
-    return new Map();
+    return null;
   }
   const map = new Map<string, string>();
-  for (const place of (data ?? []) as { id: string; address: string | null }[]) {
-    if (!place.address?.trim()) continue;
-    map.set(place.address.trim().toLowerCase(), place.id);
+  for (const place of (data ?? []) as { id: string; address: string | null; name: string }[]) {
+    if (place.address?.trim()) map.set(place.address.trim().toLowerCase(), place.id);
+    if (place.name.trim()) map.set(place.name.trim().toLowerCase(), place.id);
   }
   return map;
 }
 
 // Google's location and Khaos's place_id are mutually exclusive on an
-// events row (applyPulledItem's insert/update). This is the one place that
-// decides between them from a piece of location text, so push conflicts and
-// pull both produce the same shape instead of push conflicts leaving a
-// place_id that disagrees with a freshly-written location_text.
+// events row (the "events_place_id_location_text_exclusive" check, and
+// applyPulledItem's insert/update). This is the one place that decides
+// between them from a piece of location text, so push conflicts and pull
+// both produce the same shape instead of push conflicts leaving a place_id
+// that disagrees with a freshly-written location_text.
+//
+// Returns null when placesByAddress itself is null (the places query
+// failed) — callers must then leave place_id/location_text untouched rather
+// than resolve against an empty map, which would read as "no place matched"
+// and silently unlink every pulled event's place.
 function locationPatch(
   locationText: string | null,
-  placesByAddress: Map<string, string>
-): { place_id: string | null; location_text: string | null } {
+  placesByAddress: Map<string, string> | null
+): { place_id: string | null; location_text: string | null } | null {
+  if (!placesByAddress) return null;
   const placeId = locationText?.trim()
     ? placesByAddress.get(locationText.trim().toLowerCase()) ?? null
     : null;
   return { place_id: placeId, location_text: placeId ? null : locationText };
+}
+
+// Decides what to write to place_id/location_text from a Google item's
+// location field, or null to leave those columns untouched entirely. Google
+// omitting the field (undefined) means "nothing to report" — the local
+// place_id/location_text (possibly hand-linked) is left alone. An empty
+// string is Google's explicit "location was cleared" and always applies,
+// since that's the one change a 'fixed' event's Google side can express
+// that locationPatch's match-by-text alone can't distinguish from "unset".
+function locationFieldPatch(
+  item: GoogleEventItem,
+  placesByAddress: Map<string, string> | null
+): { place_id: string | null; location_text: string | null } | null {
+  if (item.location === undefined) return null;
+  if (item.location === '') return { place_id: null, location_text: null };
+  return locationPatch(item.location, placesByAddress);
 }
 
 // --- push (Khaos -> Google) ---------------------------------------------
@@ -241,7 +271,7 @@ function toGoogleEventBody(row: EventRow): Record<string, unknown> {
   if (!range) throw new Error(`event ${row.id} has no bounded duration`);
   return {
     summary: row.name,
-    location: row.location_text ?? row.place?.address ?? row.place?.name ?? '',
+    location: row.place?.address ?? row.place?.name ?? row.location_text ?? '',
     start: { dateTime: range.start.toISOString() },
     end: { dateTime: range.end.toISOString() },
     extendedProperties: { private: { khaos_event_id: row.id } },
@@ -252,7 +282,7 @@ async function handlePushConflict(
   row: EventRow,
   calendarId: string,
   accessToken: string,
-  placesByAddress: Map<string, string>
+  placesByAddress: Map<string, string> | null
 ): Promise<void> {
   if (!row.google_event_id) return;
   const res = await googleFetch(
@@ -273,12 +303,11 @@ async function handlePushConflict(
   if (parsed) {
     patch.name = parsed.name;
     patch.duration = parsed.duration;
-    // Google gave no location on this refetch — leave the local place_id /
-    // location_text alone rather than wiping a user-linked place (same rule
-    // applyPulledItem's existing-row branch follows, below).
-    if (parsed.locationText !== null) {
-      Object.assign(patch, locationPatch(parsed.locationText, placesByAddress));
-    }
+    // locationFieldPatch leaves place_id/location_text untouched when
+    // Google reports no location field at all on this refetch — same rule
+    // applyPulledItem's existing-row branch follows, below.
+    const locPatch = locationFieldPatch(current, placesByAddress);
+    if (locPatch) Object.assign(patch, locPatch);
   }
   const detail = conflictDetail(row.name);
   await applySyncedUpdate(row.id, patch);
@@ -289,7 +318,7 @@ async function pushOne(
   row: EventRow,
   account: Account,
   accessToken: string,
-  placesByAddress: Map<string, string>
+  placesByAddress: Map<string, string> | null
 ): Promise<void> {
   const calendarId = row.google_calendar_id ?? account.calendar_id;
   const needsDelete = row.deleted_at !== null || row.event_type !== 'fixed';
@@ -378,7 +407,7 @@ async function pushOne(
 async function runPush(
   account: Account,
   accessToken: string,
-  placesByAddress: Map<string, string>
+  placesByAddress: Map<string, string> | null
 ): Promise<void> {
   const { data, error } = await db
     .from('events')
@@ -431,7 +460,7 @@ async function applyPulledItem(
   item: GoogleEventItem,
   calendarId: string,
   windowStart: Date,
-  placesByAddress: Map<string, string>
+  placesByAddress: Map<string, string> | null
 ): Promise<void> {
   const googleId = item.id;
   const { data: existing, error } = await db
@@ -481,12 +510,12 @@ async function applyPulledItem(
       google_etag: item.etag ?? null,
       google_synced_at: new Date().toISOString(),
     };
-    // Google gave no location on this pull — leave the local place_id /
-    // location_text alone instead of wiping a place the user linked by hand
-    // (or a locally-edited location_text) on every sync.
-    if (parsed.locationText !== null) {
-      Object.assign(patch, locationPatch(parsed.locationText, placesByAddress));
-    }
+    // locationFieldPatch leaves place_id/location_text alone when Google
+    // reports no location field at all on this pull, instead of wiping a
+    // place the user linked by hand (or a locally-edited location_text) on
+    // every sync.
+    const locPatch = locationFieldPatch(item, placesByAddress);
+    if (locPatch) Object.assign(patch, locPatch);
     await applySyncedUpdate(existing.id, patch);
     await logSync('pull', conflict ? 'conflict' : 'updated', existing.id, googleId, detail);
     return;
@@ -504,6 +533,10 @@ async function applyPulledItem(
       name: parsed.name,
       event_type: 'fixed',
       duration: parsed.duration,
+      // locationPatch returns null when placesByAddress is null (the places
+      // query failed); spreading null is a no-op, so the row is inserted
+      // with place_id/location_text left at their column defaults (null)
+      // rather than guessed at from an incomplete places list.
       ...locationPatch(parsed.locationText, placesByAddress),
       google_event_id: googleId,
       google_calendar_id: calendarId,
@@ -535,7 +568,7 @@ async function runPullOnce(
   account: Account,
   accessToken: string,
   syncToken: string | undefined,
-  placesByAddress: Map<string, string>
+  placesByAddress: Map<string, string> | null
 ): Promise<'ok' | 'fullSyncRequired'> {
   const isFull = !syncToken;
   const windowStart = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
@@ -593,7 +626,7 @@ async function runPullOnce(
 async function runPull(
   account: Account,
   accessToken: string,
-  placesByAddress: Map<string, string>
+  placesByAddress: Map<string, string> | null
 ): Promise<void> {
   let syncToken = account.sync_token ?? undefined;
   // At most one retry: a full sync (no syncToken) can't itself 410.

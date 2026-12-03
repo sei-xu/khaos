@@ -286,7 +286,11 @@ export default function EventModal({
             <Select
               value={form.placeId}
               onChange={(e) =>
-                setForm({ ...form, placeId: e.target.value as Id })
+                setForm({
+                  ...form,
+                  placeId: e.target.value as Id,
+                  locationText: e.target.value ? '' : form.locationText,
+                })
               }
               className="w-full"
             >
@@ -300,12 +304,16 @@ export default function EventModal({
           </div>
           <div>
             <label className="text-nyx-400 mb-1 block text-caption font-medium">
-              Address (free text, used if no place)
+              Address (free text — exclusive with Place)
             </label>
             <TextInput
               value={form.locationText}
               onChange={(e) =>
-                setForm({ ...form, locationText: e.target.value })
+                setForm({
+                  ...form,
+                  locationText: e.target.value,
+                  placeId: e.target.value ? '' : form.placeId,
+                })
               }
             />
           </div>
