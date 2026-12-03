@@ -16,6 +16,9 @@ export interface DebouncedFieldController<T> {
   // useDebouncedField) without touching the controller's own state. See
   // useDebouncedField.ts.
   shouldAccept(): boolean;
+  // `resetTo` only seeds the controller's own draft; it is never read back
+  // (flush only commits what set() stored). Reconciling the visible value
+  // with the server is the React wrapper's job, not the controller's.
   cancel(resetTo: T): void;
 }
 
@@ -25,6 +28,8 @@ export function createDebouncedField<T>({
   delay = 500,
   onSettled,
 }: {
+  // Starting value only — it has no effect on commits (see cancel's
+  // `resetTo`); the controller does not track the server's value.
   value: T;
   // May return a promise (e.g. mutateAsync) — the in-flight count drops
   // when the commit actually settles, never from matching the server's

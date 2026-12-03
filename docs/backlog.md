@@ -2207,8 +2207,8 @@ hook compartilhado, em duas camadas:
   (setState do próprio componente, protegido por condição; `shouldAccept`
   é consulta pura, então StrictMode/render descartado não deixa nada
   fora de sincronia), de modo que o rascunho sempre converge para o valor
-  do servidor quando o campo está limpo. Como ao liquidar `inFlight` vira
-  false sem nenhuma mudança de props, o hook passa `onSettled` ao
+  do servidor quando o campo está limpo. Como ao liquidar `inFlight` chega
+  a zero sem nenhuma mudança de props, o hook passa `onSettled` ao
   controller para forçar um re-render (`useReducer` de tick) — é isso que
   faz um erro de gravação (rollback do cache de volta ao nome antigo) ou
   um rename externo de volta ao valor antigo reverterem o input em vez de
@@ -2252,6 +2252,13 @@ abertos, com o decremento clampado em zero porque `cancel()` (Escape) zera
 a contagem e os commits abandonados ainda liquidam depois. Coberto pelo
 teste novo "holds the echo while an earlier, slower commit settles under a
 newer one".
+
+**Limite do Escape (2026-12-03).** Escape só descarta o rascunho ainda não
+comitado. Passada a janela de 500 ms (ou depois de Enter/blur) o nome já foi
+— ou está sendo — gravado no Postgres, com o moment `renamed`; `cancel()`
+apenas repinta o input com o valor atual e zera a contagem, então o nome
+"descartado" reaparece quando o refetch chega. Depois do commit, só um novo
+rename reverte. Decisão do dono: documentar o limite, sem desfazer real.
 
 **Não verificado nesta sessão:** checagem manual no browser (digitar
 rápido um nome de seção/projeto e confirmar visualmente ordem das letras,

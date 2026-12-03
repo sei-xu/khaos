@@ -109,6 +109,11 @@ export function useDebouncedTextField(
 ): DebouncedTextField {
   const field = useDebouncedField(value, commit, delay);
 
+  // Escape discards only the draft that has not been committed yet. Once
+  // the debounce window has elapsed (or Enter/blur flushed), the value is
+  // already written (or being written) to the server: cancel() just
+  // repaints the input with the current value, and the "discarded" text
+  // reappears when the refetch lands. Only a new rename reverts it.
   const bind = {
     value: field.draft,
     onChange: (e: ChangeEvent<HTMLInputElement>) => field.set(e.target.value),
