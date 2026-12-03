@@ -120,4 +120,122 @@ describe('createDebouncedField', () => {
     vi.advanceTimersByTime(1000);
     expect(commit).not.toHaveBeenCalled();
   });
+
+  it('calls onSettled when the commit resolves, rejects, throws or is synchronous', async () => {
+    const onSettled = vi.fn();
+    let resolve!: () => void;
+    let reject!: (e: Error) => void;
+    const commit = vi
+      .fn<(v: string) => void | Promise<unknown>>()
+      .mockImplementationOnce(() => new Promise<void>((r) => (resolve = r)))
+      .mockImplementationOnce(
+        () => new Promise<void>((_, rej) => (reject = rej))
+      )
+      .mockImplementationOnce(() => {
+        throw new Error('boom');
+      })
+      .mockImplementationOnce(() => undefined);
+    const field = createDebouncedField({ value: 'a', commit, onSettled });
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    field.set('b');
+    field.flush();
+    expect(onSettled).not.toHaveBeenCalled(); // still in flight
+    resolve();
+    await Promise.resolve();
+    expect(onSettled).toHaveBeenCalledTimes(1);
+
+    field.set('c');
+    field.flush();
+    reject(new Error('nope'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(onSettled).toHaveBeenCalledTimes(2);
+
+    field.set('d');
+    field.flush(); // throws synchronously
+    expect(onSettled).toHaveBeenCalledTimes(3);
+
+    field.set('e');
+    field.flush(); // synchronous, no promise
+    expect(onSettled).toHaveBeenCalledTimes(4);
+    errorSpy.mockRestore();
+  });
+
+  // Mirrors the render body of useDebouncedField without React: the draft
+  // follows `value` whenever shouldAccept(), and onSettled forces a render.
+  function mountModel(serverValue: { current: string }) {
+    const state = { draft: serverValue.current };
+    const render = () => {
+      if (field.shouldAccept() && state.draft !== serverValue.current) {
+        state.draft = serverValue.current;
+      }
+    };
+    let rejectCommit!: (e: Error) => void;
+    const commit = vi.fn(
+      () => new Promise<void>((_, rej) => (rejectCommit = rej))
+    );
+    const field = createDebouncedField({
+      value: serverValue.current,
+      commit,
+      delay: 500,
+      onSettled: render,
+    });
+    return {
+      state,
+      field,
+      render,
+      commit,
+      type(text: string) {
+        field.set(text);
+        state.draft = text;
+        render();
+      },
+      fail(e: Error) {
+        rejectCommit(e);
+      },
+    };
+  }
+
+  it('type -> commit -> failure -> rollback -> settle brings the input back to the server value', async () => {
+    const server = { current: 'A' };
+    const m = mountModel(server);
+
+    m.type('B');
+    vi.advanceTimersByTime(500); // commit in flight
+    expect(m.commit).toHaveBeenCalledWith('B');
+
+    server.current = 'B'; // optimistic patch echo: rejected, in flight
+    m.render();
+    expect(m.state.draft).toBe('B');
+
+    server.current = 'A'; // onError rolls the cache back to the old value
+    m.render(); // still in flight: draft held
+    expect(m.state.draft).toBe('B');
+
+    m.fail(new Error('network'));
+    await Promise.resolve();
+    await Promise.resolve();
+    // onSettled re-evaluated the render: no prop changed, yet it converges
+    expect(m.state.draft).toBe('A');
+  });
+
+  it('an external rename back to the old value reaches the input once clean', async () => {
+    const server = { current: 'A' };
+    const m = mountModel(server);
+
+    m.type('B');
+    vi.advanceTimersByTime(500);
+    server.current = 'C'; // someone else renames meanwhile: rejected
+    m.render();
+    expect(m.state.draft).toBe('B');
+    server.current = 'A'; // and then back to the original value
+    m.render();
+    expect(m.state.draft).toBe('B');
+
+    m.fail(new Error('x'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(m.state.draft).toBe('A');
+  });
 });

@@ -23,6 +23,7 @@ export function createDebouncedField<T>({
   value,
   commit: initialCommit,
   delay = 500,
+  onSettled,
 }: {
   value: T;
   // May return a promise (e.g. mutateAsync) — inFlight clears when the
@@ -30,6 +31,12 @@ export function createDebouncedField<T>({
   // value (see shouldAccept below).
   commit: (next: T) => void | Promise<unknown>;
   delay?: number;
+  // Fires whenever a commit liquidates (resolved, rejected, threw, or was
+  // synchronous). At that instant inFlight flips to false with no prop
+  // change, so a consumer that derives state from shouldAccept() (the React
+  // hook) needs this to re-evaluate it — otherwise a rolled-back value
+  // that equals what it already had would never reach the input.
+  onSettled?: () => void;
 }): DebouncedFieldController<T> {
   let commit = initialCommit;
   let draft = value;
@@ -41,6 +48,7 @@ export function createDebouncedField<T>({
     inFlight = true;
     const settle = () => {
       inFlight = false;
+      onSettled?.();
     };
     let result: void | Promise<unknown>;
     try {

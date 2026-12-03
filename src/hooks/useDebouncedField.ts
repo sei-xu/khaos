@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useReducer, useState } from 'react';
 import type { ChangeEvent, KeyboardEvent } from 'react';
 import { createDebouncedField } from '../lib/debouncedField';
 
@@ -36,8 +36,13 @@ export function useDebouncedField<T>(
   commit: (next: T) => void | Promise<unknown>,
   delay = 500
 ): DebouncedField<T> {
+  // When a commit settles, inFlight flips to false with no change in props
+  // or state, so nothing would re-render the hook to reconcile the draft
+  // with the server's value (e.g. after a failed mutation rolled `value`
+  // back). The controller calls this on settle to force that render.
+  const [, bump] = useReducer((n: number) => n + 1, 0);
   const [controller] = useState(() =>
-    createDebouncedField({ value, commit, delay })
+    createDebouncedField({ value, commit, delay, onSettled: bump })
   );
 
   // The controller is created once, so it would otherwise keep calling the
@@ -53,20 +58,19 @@ export function useDebouncedField<T>(
   const [draft, setDraft] = useState(value);
 
   // Adjust state during render (React's documented pattern for deriving
-  // state from a prop change) rather than in an effect — an effect would
-  // fire a second, cascading render for what's really just "this value
-  // changed, update the draft to match." `shouldAccept` is a pure query —
-  // it never mutates the controller, so a render React throws away (e.g.
-  // under StrictMode or concurrent rendering) can't leave the controller's
-  // own draft out of sync with what actually got committed as state. The
-  // controller's draft is only ever mutated from set/flush/cancel below,
-  // all of which run inside handlers, never during render.
-  const [prevValue, setPrevValue] = useState(value);
-  if (value !== prevValue) {
-    if (controller.shouldAccept()) {
-      setPrevValue(value);
-      setDraft(value);
-    }
+  // state — setState of this very component, guarded by a condition so it
+  // settles after one extra pass) rather than in an effect, which would
+  // cascade a second render. The draft always converges on the server's
+  // value whenever the field is clean (no dirty draft, no commit in
+  // flight): no previous-value bookkeeping, so a rejected echo can never be
+  // "forgotten" — it is simply re-evaluated on the next render, which
+  // onSettled forces. `shouldAccept` is a pure query, so a render React
+  // discards (StrictMode, concurrent) leaves nothing out of sync; the
+  // controller's own draft is only mutated from set/flush/cancel, inside
+  // handlers. Assumes `value` has stable identity between renders (strings
+  // and numbers do), otherwise `!==` would keep re-triggering this.
+  if (controller.shouldAccept() && draft !== value) {
+    setDraft(value);
   }
 
   useEffect(() => {
