@@ -1,5 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Flag, Link2 } from 'lucide-react';
+import {
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  Link2,
+  Sun,
+  CloudSun,
+  Cloud,
+  CloudRain,
+  CloudLightning,
+  CloudSnow,
+  CloudFog,
+  type LucideIcon,
+} from 'lucide-react';
 import { addDays, format, isToday, startOfWeek } from 'date-fns';
 import { parseRange } from '../../lib/range';
 import { minutesToHuman, isOverdue } from '../../lib/dateUtils';
@@ -9,7 +22,46 @@ import { getEventLabel } from '../../lib/eventLabel';
 import { ProjectChip, TaskProgressBar } from '../common/ui';
 import { computeTaskProgress, type TaskProgress } from '../../lib/taskProgress';
 import { computeLogSegments } from '../../lib/logSegments';
+import {
+  getHoursForDate,
+  type Forecast,
+  type DayForecast,
+  type HourPoint,
+} from '../../lib/weather/forecast';
+import { wmoBucket, type WmoBucket } from '../../lib/weather/wmo';
+import { isRainProbable } from '../../lib/weather/advice';
+import WeatherRibbon from './WeatherRibbon';
 import type { Event, Task, Project, Field, TaskLog } from '../../lib/types';
+
+const WEATHER_ICON_BY_BUCKET: Record<WmoBucket, LucideIcon> = {
+  clear: Sun,
+  partly_cloudy: CloudSun,
+  cloud: Cloud,
+  fog: CloudFog,
+  rain: CloudRain,
+  storm: CloudLightning,
+  snow: CloudSnow,
+};
+
+// Hour nearest an event's start, for the per-event weather chip. Reads the
+// wall-clock hour in the user's configured timezone, same as the forecast's
+// own local-time hour keys.
+function nearestHour(hours: HourPoint[], date: Date): HourPoint | null {
+  if (!hours.length) return null;
+  const tz = getTimezone();
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: tz,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const hour = (Number(get('hour')) % 24).toString().padStart(2, '0');
+  const key = `${get('year')}-${get('month')}-${get('day')}T${hour}:00`;
+  return hours.find((h) => h.time === key) ?? hours[0];
+}
 
 const HOUR_HEIGHT = 48; // px
 const DAY_HEIGHT = HOUR_HEIGHT * 24;
@@ -84,6 +136,7 @@ interface CalendarViewProps {
   projects?: Project[];
   fields?: Field[];
   taskLogs?: TaskLog[];
+  forecast?: Forecast | null;
   onSlotClick: (date: Date) => void;
   onEventClick: (event: Event) => void;
   onMilestoneClick?: (item: DueItem) => void;
@@ -95,6 +148,7 @@ export default function CalendarView({
   projects = [],
   fields = [],
   taskLogs = [],
+  forecast = null,
   onSlotClick,
   onEventClick,
   onMilestoneClick,
@@ -173,6 +227,12 @@ export default function CalendarView({
     }
     return map;
   }, [events, days, tasksById, projectsById, fieldsById, logsByTask]);
+
+  const weatherByDay = useMemo(() => {
+    const map = new Map<string, DayForecast>();
+    for (const d of forecast?.days ?? []) map.set(d.date, d);
+    return map;
+  }, [forecast]);
 
   const dueItemsByDay = useMemo(() => {
     const map = new Map<string, DueItem[]>(
@@ -393,6 +453,10 @@ export default function CalendarView({
           <div />
           {days.map((d) => {
             const dueItems = dueItemsByDay.get(format(d, 'yyyy-MM-dd')) || [];
+            const dayWeather = weatherByDay.get(format(d, 'yyyy-MM-dd'));
+            const WeatherIcon = dayWeather
+              ? WEATHER_ICON_BY_BUCKET[wmoBucket(dayWeather.weatherCode)]
+              : null;
             return (
               <div
                 key={d.toISOString()}
@@ -406,6 +470,29 @@ export default function CalendarView({
                 >
                   {format(d, 'd')}
                 </p>
+                {WeatherIcon && dayWeather && (
+                  <p className="text-nyx-500 text-label mt-0.5 flex items-center justify-center gap-0.5">
+                    <WeatherIcon size={10} />
+                    <span>
+                      {dayWeather.tempMin != null
+                        ? Math.round(dayWeather.tempMin)
+                        : '–'}
+                      °/
+                      {dayWeather.tempMax != null
+                        ? Math.round(dayWeather.tempMax)
+                        : '–'}
+                      °
+                    </span>
+                    {(dayWeather.precipitationProbabilityMax ?? 0) > 0 && (
+                      <span className="text-pontus-400">
+                        {Math.round(
+                          dayWeather.precipitationProbabilityMax ?? 0
+                        )}
+                        %
+                      </span>
+                    )}
+                  </p>
+                )}
                 {dueItems.length > 0 && (
                   <div className="mt-0.5 flex items-center justify-center gap-1">
                     {dueItems.map((item) => (
@@ -446,6 +533,9 @@ export default function CalendarView({
             const dayKeyStr = format(day, 'yyyy-MM-dd');
             const dayEvents = eventsByDay.get(dayKeyStr) || [];
             const dayLogs = logsByDay.get(dayKeyStr) || [];
+            const dayHours = forecast
+              ? getHoursForDate(forecast, dayKeyStr)
+              : [];
             const todayColumn = isToday(day);
             return (
               <div
@@ -454,6 +544,13 @@ export default function CalendarView({
                 style={{ height: DAY_HEIGHT }}
                 className={`border-nyx-700 relative cursor-pointer border-l ${todayColumn ? 'bg-eros-500/5' : ''}`}
               >
+                {todayColumn && dayHours.length > 0 && (
+                  <WeatherRibbon
+                    hours={dayHours}
+                    hourHeight={HOUR_HEIGHT}
+                    dayHeight={DAY_HEIGHT}
+                  />
+                )}
                 {Array.from({ length: 24 }).map((_, h) => (
                   <div
                     key={h}
@@ -518,6 +615,19 @@ export default function CalendarView({
                           className="mt-0.5 shrink-0"
                         />
                       )}
+                      {ev.location &&
+                        dayHours.length > 0 &&
+                        (() => {
+                          const hour = nearestHour(dayHours, ev.start);
+                          if (!hour || hour.temperature == null) return null;
+                          return (
+                            <span className="text-nyx-400 mt-0.5 shrink-0 truncate font-mono text-[10px]">
+                              {Math.round(hour.temperature)}°
+                              {isRainProbable(hour.precipitationProbability) &&
+                                ` · ${Math.round(hour.precipitationProbability ?? 0)}%`}
+                            </span>
+                          );
+                        })()}
                     </button>
                   );
                 })}

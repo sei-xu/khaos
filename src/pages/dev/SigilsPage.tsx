@@ -111,6 +111,7 @@ const SAMPLE_EVENT_FIXED: Event = {
   google_etag: null,
   google_synced_at: null,
   sync_dirty: false,
+  location: null,
 };
 const SAMPLE_EVENT_SCHEDULED: Event = {
   ...SAMPLE_EVENT_FIXED,
