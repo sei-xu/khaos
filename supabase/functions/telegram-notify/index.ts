@@ -175,7 +175,9 @@ async function buildWeatherBlock(): Promise<string | null> {
     const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
     const dryWindows = findDryWindows(hours);
     const rainy = isRainProbable(day.precipitationProbabilityMax);
-    const apparentRange = apparentTempRange(hours);
+    // Clothing advice is for what's left of the day, not hours already
+    // past (e.g. the pre-dawn low the 08:00 digest will never see).
+    const apparentRange = apparentTempRange(hours.slice(Math.max(nowIndex, 0)));
     const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
     const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
 
@@ -225,8 +227,12 @@ async function buildWeatherBlock(): Promise<string | null> {
       const departureLabel = departure
         ? ` Janela seca para saída: ${hours[departure.startIndex].time.slice(-5)}–${hours[departure.endIndex].time.slice(-5)}.`
         : '';
+      const rainClause =
+        hour.precipitationProbability != null
+          ? `, ${hour.precipitationProbability}% de chuva`
+          : '';
       lines.push(
-        `"${ev.name}" (${ev.location}) às ${hour.time.slice(-5)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}, ${hour.precipitationProbability ?? 0}% de chuva.${departureLabel}`
+        `"${ev.name}" (${ev.location}) às ${hour.time.slice(-5)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
       );
     }
 

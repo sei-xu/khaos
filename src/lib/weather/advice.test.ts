@@ -115,6 +115,17 @@ describe('suggestDeparture', () => {
   it('returns null when there are no dry windows at all', () => {
     expect(suggestDeparture([], 5)).toBeNull();
   });
+
+  it('prefers the window that contains the target over an earlier one that ends before it', () => {
+    const windows = [
+      { startIndex: 6, endIndex: 9 },
+      { startIndex: 13, endIndex: 18 },
+    ];
+    expect(suggestDeparture(windows, 14)).toEqual({
+      startIndex: 13,
+      endIndex: 18,
+    });
+  });
 });
 
 describe('clothingBand', () => {

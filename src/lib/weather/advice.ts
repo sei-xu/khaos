@@ -56,14 +56,19 @@ export function findDryWindows(hours: HourPoint[]): DryWindow[] {
 }
 
 // Best window to leave in, given a target hour index (e.g. an event's
-// start). Prefers the dry window ending soonest before the target — leaving
-// as late as safely possible — and falls back to the closest window overall
-// (by start distance) when none ends in time.
+// start). Prefers a window that already contains the target — nothing to
+// suggest leaving earlier for — then the dry window ending soonest before
+// the target — leaving as late as safely possible — and falls back to the
+// closest window overall (by start distance) when none ends in time.
 export function suggestDeparture(
   windows: DryWindow[],
   targetIndex: number
 ): DryWindow | null {
   if (!windows.length) return null;
+  const containing = windows.find(
+    (w) => w.startIndex <= targetIndex && w.endIndex >= targetIndex
+  );
+  if (containing) return containing;
   const before = windows.filter((w) => w.endIndex <= targetIndex);
   if (before.length) {
     return before.reduce((best, w) => (w.endIndex > best.endIndex ? w : best));
