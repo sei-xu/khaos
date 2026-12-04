@@ -1,4 +1,9 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  useQuery,
+  useMutation,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { routinesApi } from '../lib/api/routines';
 import {
   defaultWindow,
@@ -32,14 +37,20 @@ const REMATERIALIZE_KEYS = [
 // runs isomorphically in the browser. Errors here (network, RLS, a CHECK
 // violation) are swallowed rather than surfaced — a save that already
 // committed must not look like it failed just because the catch-up
-// materialization didn't.
-function rematerialize() {
+// materialization didn't. The inserts here are the only write that reaches
+// `events` on this save path (trg_routine_deactivated's soft-delete runs
+// synchronously inside routinesApi.update's own `update`), so invalidate
+// ['events'] only once they land — invalidating upfront would just refetch
+// the stale pre-insert rows.
+function rematerialize(qc: QueryClient) {
   materializeRoutines(supabase, {
     ...defaultWindow(DEFAULT_ROUTINE_TIMEZONE),
     timeZone: DEFAULT_ROUTINE_TIMEZONE,
-  }).catch((error: unknown) => {
-    console.error('rematerialize after routine save failed', error);
-  });
+  })
+    .then(() => qc.invalidateQueries({ queryKey: ['events'] }))
+    .catch((error: unknown) => {
+      console.error('rematerialize after routine save failed', error);
+    });
 }
 
 export function useRoutines() {
@@ -54,7 +65,7 @@ export function useRoutineMutations() {
       mutationFn: (payload: NewRoutine) => routinesApi.create(payload),
       onSuccess: () => {
         invalidate();
-        rematerialize();
+        rematerialize(qc);
       },
     }),
     update: useMutation({
@@ -62,7 +73,7 @@ export function useRoutineMutations() {
         routinesApi.update(id, patch),
       onSuccess: (_data, { patch }) => {
         invalidate();
-        if (REMATERIALIZE_KEYS.some((key) => key in patch)) rematerialize();
+        if (REMATERIALIZE_KEYS.some((key) => key in patch)) rematerialize(qc);
       },
     }),
   };
