@@ -5,7 +5,6 @@ import {
   Plus,
   MoreVertical,
   Trash2,
-  CalendarRange,
   Info,
   ChevronDown,
   ChevronRight,
@@ -19,7 +18,7 @@ import {
   StatusPicker,
   PriorityPicker,
 } from '../common/ui';
-import TargetEditor, { TargetBadge } from '../common/TargetEditor';
+import { TargetToggle } from '../common/TargetEditor';
 import {
   useTaskMutations,
   useSectionMutations,
@@ -143,7 +142,6 @@ export default function SectionColumn({
   );
   const [newTaskName, setNewTaskName] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [targetOpen, setTargetOpen] = useState(false);
   const { bind: bindName } = useDebouncedTextField(section.name, (name) =>
     updateSection.mutateAsync({ id: section.id, patch: { name } })
   );
@@ -248,7 +246,6 @@ export default function SectionColumn({
                         ? { is_infinite: true, target: null, due: null }
                         : { is_infinite: false },
                     });
-                    if (nextInfinite) setTargetOpen(false);
                     setMenuOpen(false);
                   }}
                   className="text-nyx-400 hover:bg-nyx-700 flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-caption"
@@ -285,17 +282,13 @@ export default function SectionColumn({
               <Info size={13} />
             </span>
             {!section.is_infinite && (
-              <button
-                onClick={() => setTargetOpen((o) => !o)}
-                className="text-nyx-500 hover:text-nyx-200 flex shrink-0 items-center"
-                title={targetOpen ? 'Hide target editor' : 'Edit target'}
-              >
-                {section.target ? (
-                  <TargetBadge target={section.target as string | null} />
-                ) : (
-                  <CalendarRange size={14} />
-                )}
-              </button>
+              <TargetToggle
+                target={section.target as string | null}
+                due={section.due}
+                onChange={(v) =>
+                  updateSection.mutate({ id: section.id, patch: { target: v } })
+                }
+              />
             )}
             <StatusPicker
               value={section.status}
@@ -307,18 +300,6 @@ export default function SectionColumn({
               value={section.priority}
               onChange={(priority) =>
                 updateSection.mutate({ id: section.id, patch: { priority } })
-              }
-            />
-          </div>
-        )}
-
-        {targetOpen && !collapsed && !section.is_infinite && (
-          <div className="border-nyx-700 bg-nyx-900/50 rounded-md border p-2.5">
-            <TargetEditor
-              value={section.target as string | null}
-              due={section.due}
-              onChange={(v) =>
-                updateSection.mutate({ id: section.id, patch: { target: v } })
               }
             />
           </div>

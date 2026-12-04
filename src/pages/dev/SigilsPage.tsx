@@ -24,7 +24,10 @@ import TaskRow from '../../components/tasks/TaskRow';
 import { InlineEventPreview } from '../../components/assistant/InlineEventPreview';
 import RoutineCard from '../../components/routines/RoutineCard';
 import DueEditor from '../../components/common/DueEditor';
-import TargetEditor, { TargetBadge } from '../../components/common/TargetEditor';
+import TargetEditor, {
+  TargetBadge,
+  TargetToggle,
+} from '../../components/common/TargetEditor';
 import { minutesToHuman } from '../../lib/dateUtils';
 import { STATUSES, PRIORITIES } from '../../lib/constants';
 import { FIELDS_CONFIG, FIELD_EMOJI } from '../../lib/fieldsConfig';
@@ -805,6 +808,20 @@ export default function SigilsPage() {
             <TagSuggestion onClick={() => setTargetRange('["2026-07-10 00:00:00+00","2026-07-17 00:00:00+00")')}>
               last week
             </TagSuggestion>
+          </Swatch>
+        </Section>
+        <Section title="Target toggle" nowrap>
+          {/* Shared disclosure toggle behind both the project and section
+              header's target pill -- toggles open/closed, same panel chrome
+              either way. */}
+          <Swatch label="toggle, with target">
+            <TargetToggle
+              target={targetSimple}
+              onChange={setTargetSimple}
+            />
+          </Swatch>
+          <Swatch label="toggle, empty">
+            <TargetToggle target={null} onChange={() => {}} />
           </Swatch>
         </Section>
 
