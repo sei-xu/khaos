@@ -722,7 +722,7 @@ CREATE OR REPLACE FUNCTION "public"."trg_place_soft_delete_cleanup"() RETURNS "t
     LANGUAGE "plpgsql"
     AS $$
 begin
-  update "public"."events" set "place_id" = null where "place_id" = old.id;
+  update "public"."events" set "place_id" = null, "location_text" = old."address" where "place_id" = old.id;
   update "public"."tasks" set "place_id" = null where "place_id" = old.id;
   update "public"."travel_settings" set "home_place_id" = null where "home_place_id" = old.id;
   return new;
@@ -733,7 +733,7 @@ $$;
 ALTER FUNCTION "public"."trg_place_soft_delete_cleanup"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."trg_place_soft_delete_cleanup"() IS 'Nulls every events.place_id/tasks.place_id/travel_settings.home_place_id that pointed at a place just soft-deleted, so the dangling reference never outlives the delete.';
+COMMENT ON FUNCTION "public"."trg_place_soft_delete_cleanup"() IS 'On a place soft-delete, downgrades every events.place_id that pointed at it to location_text = that place''s address (or to no location at all when the place had none), and nulls tasks.place_id/travel_settings.home_place_id that pointed at it — the dangling reference never outlives the delete, and an address-bearing event keeps its address as free text instead of losing it.';
 
 
 

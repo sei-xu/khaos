@@ -246,7 +246,8 @@ lugar em vez de carregar endereços em texto livre.
 ### `travel_settings`
 
 Singleton (uma linha só, `id` é `boolean` fixo em `true`, mesmo truque de
-`google_calendar_account`, seedada pela migração que cria a tabela) com os
+`google_calendar_account`, seedada pela migração
+`20261203010000_travel_settings_seed.sql`) com os
 padrões de locomoção do usuário.
 
 | Coluna | Tipo | Descrição |
