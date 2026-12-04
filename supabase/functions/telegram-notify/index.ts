@@ -119,11 +119,15 @@ function localHour(date: Date): number {
 }
 
 // "HH:mm–HH:mm" for a dry window, by index into the day's hourly series.
+// The end is exclusive (start of the next hour), since each index covers a
+// full hour: [startIndex, endIndex] means dry through the end of endIndex's
+// hour, not just up to its start.
 function windowLabel(
   hours: HourPoint[],
   w: { startIndex: number; endIndex: number }
 ): string {
-  return `${hours[w.startIndex].time.slice(-5)}–${hours[w.endIndex].time.slice(-5)}`;
+  const end = hours[w.endIndex + 1]?.time.slice(-5) ?? '24:00';
+  return `${hours[w.startIndex].time.slice(-5)}–${end}`;
 }
 
 function hourKey(dateStr: string, hour: number): string {

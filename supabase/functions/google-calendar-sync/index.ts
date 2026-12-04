@@ -229,6 +229,7 @@ async function handlePushConflict(row: EventRow, calendarId: string, accessToken
   if (parsed) {
     patch.name = parsed.name;
     patch.duration = parsed.duration;
+    patch.location = parsed.location;
   }
   const detail = conflictDetail(row.name);
   await applySyncedUpdate(row.id, patch);
