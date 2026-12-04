@@ -37,7 +37,12 @@ describe('resolveWeatherLocation', () => {
       'America/Sao_Paulo',
       geocode
     );
-    expect(result).toEqual({ latitude: 1, longitude: 2, label: 'Stored' });
+    expect(result).toEqual({
+      latitude: 1,
+      longitude: 2,
+      label: 'Stored',
+      origin: 'stored',
+    });
     expect(geocode).not.toHaveBeenCalled();
   });
 
@@ -49,7 +54,12 @@ describe('resolveWeatherLocation', () => {
       'America/Sao_Paulo',
       geocode
     );
-    expect(result).toEqual({ latitude: 5, longitude: 6, label: 'Sao Paulo' });
+    expect(result).toEqual({
+      latitude: 5,
+      longitude: 6,
+      label: 'Sao Paulo',
+      origin: 'env',
+    });
     expect(geocode).not.toHaveBeenCalled();
   });
 
@@ -64,6 +74,11 @@ describe('resolveWeatherLocation', () => {
       geocode
     );
     expect(geocode).toHaveBeenCalledWith('Sao Paulo');
-    expect(result).toEqual({ latitude: 3, longitude: 4, label: 'Geo' });
+    expect(result).toEqual({
+      latitude: 3,
+      longitude: 4,
+      label: 'Geo',
+      origin: 'geocode',
+    });
   });
 });

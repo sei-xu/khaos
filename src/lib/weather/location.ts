@@ -27,17 +27,20 @@ export function cityNameFromTimezone(timezone: string): string {
   return (timezone.split('/').pop() ?? timezone).replace(/_/g, ' ');
 }
 
+export type WeatherLocationOrigin = 'stored' | 'env' | 'geocode';
+
 export async function resolveWeatherLocation(
   stored: StoredLocationRow | null,
   env: EnvLocation,
   timezone: string,
   geocode: (query: string) => Promise<GeocodeResult | null> = geocodeCity
-): Promise<WeatherLocation | null> {
+): Promise<(WeatherLocation & { origin: WeatherLocationOrigin }) | null> {
   if (stored) {
     return {
       latitude: stored.latitude,
       longitude: stored.longitude,
       label: stored.label,
+      origin: 'stored',
     };
   }
   if (env.latitude != null && env.longitude != null) {
@@ -45,9 +48,11 @@ export async function resolveWeatherLocation(
       latitude: env.latitude,
       longitude: env.longitude,
       label: cityNameFromTimezone(timezone),
+      origin: 'env',
     };
   }
-  return geocode(cityNameFromTimezone(timezone));
+  const geocoded = await geocode(cityNameFromTimezone(timezone));
+  return geocoded ? { ...geocoded, origin: 'geocode' } : null;
 }
 
 // Coordinate from an env var. `Number('')` is 0 and `Number.isFinite(0)` is

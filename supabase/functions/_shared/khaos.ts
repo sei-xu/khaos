@@ -103,16 +103,28 @@ export async function resolveLocation(): Promise<WeatherLocation | null> {
     geocodeCity
   );
   // Persist a freshly-geocoded fallback so the next call (and the browser's
-  // own picker) reads the stored row directly instead of re-geocoding.
-  if (resolved && !stored) {
-    await db
-      .from('weather_location')
-      .upsert(
-        { id: true, ...resolved, updated_at: new Date().toISOString() },
-        { onConflict: 'id' }
-      );
+  // own picker) reads the stored row directly instead of re-geocoding. Only
+  // the geocoded origin is persisted: the env-var origin must keep resolving
+  // on every call, or changing WEATHER_LAT/WEATHER_LON stops having any
+  // effect once a row exists.
+  if (resolved?.origin === 'geocode') {
+    await db.from('weather_location').upsert(
+      {
+        id: true,
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        label: resolved.label,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
   }
-  return resolved;
+  if (!resolved) return null;
+  return {
+    latitude: resolved.latitude,
+    longitude: resolved.longitude,
+    label: resolved.label,
+  };
 }
 
 const toolDeps = {

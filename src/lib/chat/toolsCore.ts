@@ -1293,7 +1293,7 @@ export async function executeTool(
           ? findDryWindows(hours).map((w) => ({
               ...w,
               startTime: hours[w.startIndex].time,
-              endTime: hours[w.endIndex].time,
+              endTime: hours[w.endIndex + 1]?.time ?? `${date}T24:00`,
             }))
           : [];
       const apparentRange = apparentTempRange(hours);
