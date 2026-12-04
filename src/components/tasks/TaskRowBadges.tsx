@@ -58,7 +58,7 @@ export default function TaskRowBadges({
                 key="estimate"
                 className={`text-nyx-600 text-caption shrink-0 font-mono ${hideClass}`}
               >
-                {minutesToHuman(estimateMinutes as number)}
+                {minutesToHuman(badge.count)}
               </span>
             );
           }
@@ -87,9 +87,7 @@ export default function TaskRowBadges({
           case 'target':
             return <TargetBadge key="target" target={target} />;
           case 'scheduled':
-            return (
-              <ScheduledBadge key="scheduled" scheduledAt={scheduledAt} />
-            );
+            return <ScheduledBadge key="scheduled" scheduledAt={scheduledAt} />;
           case 'due':
             return <DueBadge key="due" due={due} status={dueStatus} />;
           default:

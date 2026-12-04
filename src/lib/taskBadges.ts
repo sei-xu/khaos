@@ -19,7 +19,7 @@ export type BadgeKind =
 
 export interface BadgeDescriptor {
   kind: BadgeKind;
-  // Only set for seqBefore/seqAfter, the sequence-link counters.
+  // seqBefore/seqAfter: how many tasks; estimate: minutes.
   count?: number;
 }
 
@@ -69,7 +69,9 @@ function buildDescriptor(
     case 'priority':
       return data.priority ? { kind } : null;
     case 'estimate':
-      return data.estimateMinutes ? { kind } : null;
+      return data.estimateMinutes
+        ? { kind, count: data.estimateMinutes }
+        : null;
     case 'seqBefore':
       return data.seqBefore ? { kind, count: data.seqBefore } : null;
     case 'seqAfter':

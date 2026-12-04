@@ -6,8 +6,10 @@ interface TaskNameProps {
   name: string;
   status?: Status | null;
   // 1 (default): single-line truncation — dense rows. 2: up to two lines
-  // before clamping — cards/pills with vertical room to spare.
-  lines?: 1 | 2;
+  // before clamping — cards/pills with vertical room to spare. 0: no
+  // truncation or clamp at all — columns that scroll vertically, where the
+  // name should always read in full.
+  lines?: 0 | 1 | 2;
   className?: string;
 }
 
@@ -27,7 +29,8 @@ export default function TaskName({
       title={name}
       className={clsx(
         'min-w-0 flex-1',
-        lines === 1 ? 'truncate' : 'line-clamp-2',
+        lines === 1 && 'truncate',
+        lines === 2 && 'line-clamp-2',
         isCancelledName(status) && 'line-through',
         className
       )}

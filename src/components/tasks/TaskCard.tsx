@@ -17,8 +17,9 @@ interface TaskCardProps {
 
 // Shared card for the Kanban and Priority boards — was two components
 // differing only in which badge (status vs. priority) doubles as the
-// column's own grouping value. `TaskName lines={2}` gives the name real
-// room before it clamps, instead of the single-line truncation a row uses.
+// column's own grouping value. `TaskName lines={0}` keeps the name
+// unclamped — the columns already scroll vertically, so there's no reason
+// to truncate here the way a dense row does.
 export default function TaskCard({
   task,
   projectInfo,
@@ -48,7 +49,7 @@ export default function TaskCard({
       <TaskName
         name={task.name}
         status={task.status}
-        lines={2}
+        lines={0}
         className="mb-1.5 leading-snug"
       />
       <div className="flex items-center justify-between gap-2">

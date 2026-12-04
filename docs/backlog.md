@@ -61,6 +61,7 @@ work that grows out of them. Roadmap phases live in
 | [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação) | 2026-10-24 |
 | [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
 | [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
+| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
 | [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
 
 ---
@@ -2279,6 +2280,76 @@ mudança de design system própria, encosta na decisão de altura acima).
   fora do escopo (ver decisão acima).
 
 Pendente: o usuário dizer **"approved"**.
+
+**Revisão da PR #104 — quarta passada, decidida pelo dono no Telegram**:
+
+- `TaskCard.tsx` — decisão revertida: `TaskName lines={2}` (`line-clamp-2`)
+  ia na direção contrária ao objetivo do item. Antes do PR o nome no card
+  (Kanban/Priority) não truncava nunca (`<p>` sem clamp); o PR introduziu
+  um clamp de 2 linhas onde não havia truncamento algum, numa superfície em
+  que vertical é o eixo barato (as colunas já rolam). `TaskName` ganhou um
+  terceiro modo, `lines={0}` (só `min-w-0 flex-1`, sem `truncate` nem
+  `line-clamp`), e `TaskCard` passou a usá-lo — nome do card volta a
+  quebrar em quantas linhas precisar, mantendo o `title` que `TaskName` já
+  dá de graça.
+- `TaskRowBadges.tsx` — o `estimateMinutes as number` saiu: `estimate`
+  agora usa o campo `count` do `BadgeDescriptor` (o mesmo mecanismo que
+  `seqBefore`/`seqAfter` já usavam), carregado em `buildDescriptor`
+  (`taskBadges.ts`) só quando `estimateMinutes` é truthy. O renderizador
+  lê `badge.count` em vez de reler a prop bruta — o compilador volta a
+  vigiar o acoplamento entre "o descritor existe" e "o valor não é null".
+- `BacklogList.tsx`/`InlineEntityPreview.tsx`/`TaskPillBody` (Dashboard) —
+  **não tocados nesta PR.** `presentBadges`/`TaskRowBadges` só têm um
+  consumidor real (`TaskRow`); os outros quatro renderizadores continuam
+  montando seu próprio cluster de badges à mão, com ordem e `shrink-0
+  flex-wrap` próprios — exatamente o cluster que disputa largura com o
+  nome, a parte que de fato causava truncamento. Decisão do dono: manter
+  esta PR restrita ao `TaskName`, e abrir
+  [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)
+  como item próprio para migrar os quatro renderizadores — a essa migração
+  pertence também a resposta a por que `Density` hoje só tem `'row'` e por
+  que `presentBadges` tem um único chamador: não é abstração especulativa,
+  é um primeiro passo que ainda não foi completado.
+
+Pendente: o usuário dizer **"approved"**.
+
+---
+
+## Unificar o cluster de badges, não só o nome
+
+started 2026-12-04
+
+Aberto na quarta passada de revisão da PR #104
+([Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente)):
+aquela PR unificou só o **nome** da tarefa (`TaskName`, aplicado em cinco
+renderizadores), deixando o **cluster de badges** — `PriorityBadge` +
+`TargetBadge` + `DueBadge` + `ProjectChip`/`StatusBadge`, que é a parte que
+de fato disputa largura com o nome e causa o truncamento — com quatro
+implementações independentes, cada uma com sua própria ordem e seu próprio
+`shrink-0 flex-wrap`:
+
+- `BacklogRow` e `AddCandidateRow` (`src/components/tasks/BacklogList.tsx`).
+- `InlineEntityPreview` (`src/components/assistant/InlineEntityPreview.tsx`)
+  — `StatusBadge`/`PriorityBadge`/`DueBadge` soltos.
+- `TaskPillBody` (`src/pages/DashboardPage.tsx`).
+
+Só `TaskRow` usa o dono real da decisão (`presentBadges` em
+`src/lib/taskBadges.ts` + `TaskRowBadges.tsx`) — por isso `presentBadges`
+tem hoje um único chamador e o eixo `Density` (que só tem `'row'`) parece
+inerte. Isso não é sinal de excesso de abstração: é sinal de que a
+migração parou na primeira linha. Se os outros quatro renderizadores
+migrarem para `taskBadges.ts`, `Density` ganha um segundo valor real (ex.
+`'pill'`/`'preview'`) e `presentBadges` ganha chamadores de verdade; se a
+decisão for não migrar, a conclusão correta é a oposta — simplificar
+`taskBadges.ts` de volta a uma função sem o conceito de densidade. São
+saídas opostas para o mesmo sintoma, por isso o item pede decidir as duas
+juntas (migrar vs. simplificar), não uma por vez.
+
+Pendente: escolher migrar os quatro renderizadores para `taskBadges.ts`/
+`TaskRowBadges`-like, ou simplificar `taskBadges.ts` se a densidade `row`
+for a única que algum dia existirá.
+
+---
 
 ## Resolved
 
