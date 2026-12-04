@@ -95,30 +95,47 @@ const BASE_ADVICE: Record<ClothingBand, string> = {
   calor: 'Roupas leves e respiráveis — está quente.',
 };
 
-// Second-half phrasing when min and max fall in different bands and the
-// advice needs to call out the later change, e.g. "casaco de manhã, leve à
-// tarde".
+// Phrasing for the band that comes second, e.g. "casaco de manhã, leve à
+// tarde" or the reverse when a cold front arrives later in the day.
 const LATER_ADVICE: Record<ClothingBand, string> = {
   frio: 'casaco',
   ameno: 'roupa leve, sem casaco',
   calor: 'roupas leves e respiráveis',
 };
 
-// Takes the day's min and max apparent temperature (sensação térmica), not
+// Takes the hour-ordered apparent-temperature (sensação térmica) series, not
 // air temperature — a single reading (e.g. the day's max) systematically
-// understates the cold of an early departure. When min and max land in
-// different bands, the advice calls out both instead of picking just one.
+// understates the cold of an early departure. min/max alone carry no sense
+// of *when* each occurs, so whichever comes first in `hours` is treated as
+// "now", and the advice calls out the other band as "mais tarde" with the
+// matching direction (esquenta/esfria) — otherwise a cold front arriving in
+// the afternoon reads as if the day were warming up. Returns null when the
+// series has no usable readings — callers should omit the advice rather
+// than invent one.
 export function clothingAdvice(
-  minApparentTempC: number,
-  maxApparentTempC: number,
+  hours: HourPoint[],
   rainProbable: boolean
-): string {
-  const minBand = clothingBand(minApparentTempC);
-  const maxBand = clothingBand(maxApparentTempC);
-  const base =
-    minBand === maxBand
-      ? BASE_ADVICE[minBand]
-      : `${BASE_ADVICE[minBand]} Mais tarde, conforme esquenta: ${LATER_ADVICE[maxBand]}.`;
+): string | null {
+  let min: { value: number; index: number } | undefined;
+  let max: { value: number; index: number } | undefined;
+  for (let index = 0; index < hours.length; index++) {
+    const value = hours[index].apparentTemperature;
+    if (value === null) continue;
+    if (!min || value < min.value) min = { value, index };
+    if (!max || value > max.value) max = { value, index };
+  }
+  if (!min || !max) return null;
+
+  const minBand = clothingBand(min.value);
+  const maxBand = clothingBand(max.value);
+  let base: string;
+  if (minBand === maxBand) {
+    base = BASE_ADVICE[minBand];
+  } else if (min.index <= max.index) {
+    base = `${BASE_ADVICE[minBand]} Mais tarde, conforme esquenta: ${LATER_ADVICE[maxBand]}.`;
+  } else {
+    base = `${BASE_ADVICE[maxBand]} Mais tarde, conforme esfria: ${LATER_ADVICE[minBand]}.`;
+  }
   return rainProbable ? `${base} Leve guarda-chuva ou capa de chuva.` : base;
 }
 

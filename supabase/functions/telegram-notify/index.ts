@@ -32,7 +32,7 @@ import {
   TIMEZONE,
 } from '../_shared/khaos.ts';
 import { fetchForecast, getDayForecast, getHoursForDate, type HourPoint } from '../../../src/lib/weather/forecast.ts';
-import { findDryWindows, suggestDeparture, clothingAdvice, apparentTempRange, isRainProbable } from '../../../src/lib/weather/advice.ts';
+import { findDryWindows, suggestDeparture, clothingAdvice, isRainProbable } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
 
 const CRON_SECRET = Deno.env.get('KHAOS_CRON_SECRET') ?? '';
@@ -190,7 +190,7 @@ async function buildWeatherBlock(): Promise<string | null> {
     const rainy = isRainProbable(day.precipitationProbabilityMax);
     // Clothing advice is for what's left of the day, not hours already
     // past (e.g. the pre-dawn low the 08:00 digest will never see).
-    const apparentRange = apparentTempRange(hours.slice(Math.max(nowIndex, 0)));
+    const clothing = clothingAdvice(hours.slice(Math.max(nowIndex, 0)), rainy);
     const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
     const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
 
@@ -207,12 +207,12 @@ async function buildWeatherBlock(): Promise<string | null> {
       dryWindows[0].endIndex === hours.length - 1;
 
     const nowClause = nowTemp != null ? `agora ${Math.round(nowTemp)}°C, ` : '';
+    const condition = wmoLabel(day.weatherCode);
+    const conditionClause = condition ? `, ${condition}` : '';
     const lines: string[] = [
-      `Clima em ${location.label}: ${nowClause}hoje mín ${tempMinRounded ?? '?'}°C / máx ${tempMaxRounded ?? '?'}°C, ${wmoLabel(day.weatherCode)}.`,
-      apparentRange
-        ? clothingAdvice(apparentRange.min, apparentRange.max, rainy)
-        : clothingAdvice(day.tempMin ?? 20, day.tempMax ?? 20, rainy),
+      `Clima em ${location.label}: ${nowClause}hoje mín ${tempMinRounded ?? '?'}°C / máx ${tempMaxRounded ?? '?'}°C${conditionClause}.`,
     ];
+    if (clothing) lines.push(clothing);
 
     if (fullyDry) {
       lines.push('Sem previsão de chuva hoje.');

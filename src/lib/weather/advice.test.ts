@@ -139,23 +139,47 @@ describe('clothingBand', () => {
 
 describe('clothingAdvice', () => {
   it('adds a rain mention only when rain is probable', () => {
-    const dry = clothingAdvice(10, 10, false);
-    const wet = clothingAdvice(10, 10, true);
+    const hours = [hour({ apparentTemperature: 10 })];
+    const dry = clothingAdvice(hours, false);
+    const wet = clothingAdvice(hours, true);
     expect(dry).not.toMatch(/chuva/i);
     expect(wet).toMatch(/chuva/i);
   });
 
   it('gives a distinct message per band when min and max agree', () => {
-    expect(clothingAdvice(5, 5, false)).not.toBe(clothingAdvice(30, 30, false));
-    expect(clothingAdvice(20, 20, false)).not.toBe(
-      clothingAdvice(30, 30, false)
+    expect(clothingAdvice([hour({ apparentTemperature: 5 })], false)).not.toBe(
+      clothingAdvice([hour({ apparentTemperature: 30 })], false)
+    );
+    expect(clothingAdvice([hour({ apparentTemperature: 20 })], false)).not.toBe(
+      clothingAdvice([hour({ apparentTemperature: 30 })], false)
     );
   });
 
-  it('calls out both bands when min and max disagree', () => {
-    const advice = clothingAdvice(8, 16, false);
+  it('warms up: leads with the earlier (colder) band as "esquenta"', () => {
+    const hours = [
+      hour({ apparentTemperature: 8 }),
+      hour({ apparentTemperature: 16 }),
+    ];
+    const advice = clothingAdvice(hours, false);
     expect(advice).toMatch(/casaco/i);
-    expect(advice).toMatch(/mais tarde/i);
+    expect(advice).toMatch(/mais tarde, conforme esquenta/i);
+  });
+
+  it('cools down: leads with the earlier (warmer) band as "esfria"', () => {
+    const hours = [
+      hour({ apparentTemperature: 24 }),
+      hour({ apparentTemperature: 13 }),
+    ];
+    const advice = clothingAdvice(hours, false);
+    expect(advice).toMatch(/^Roupa leve, sem casaco/);
+    expect(advice).toMatch(/mais tarde, conforme esfria: casaco/i);
+  });
+
+  it('returns null when no hour has a usable apparent-temperature reading', () => {
+    expect(
+      clothingAdvice([hour({ apparentTemperature: null })], false)
+    ).toBeNull();
+    expect(clothingAdvice([], false)).toBeNull();
   });
 });
 

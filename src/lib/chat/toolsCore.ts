@@ -8,7 +8,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   findDryWindows,
   clothingAdvice,
-  apparentTempRange,
   isRainProbable,
   type DryWindow,
 } from '../weather/advice.ts';
@@ -39,6 +38,30 @@ export interface ToolDeps {
     timezone: string
   ) => Promise<Forecast>;
   timezone?: string;
+}
+
+// "YYYY-MM-DD" for right now, in the given timezone — mirrors
+// telegram-notify/index.ts's localDate() so "today" means the same day on
+// both hosts.
+function localDateInTimezone(timezone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(
+    new Date()
+  );
+}
+
+// "YYYY-MM-DDTHH:00" for the current hour, in the given timezone — the same
+// HourPoint.time shape getHoursForDate() returns, so it can be found by
+// Array#indexOf/findIndex against the forecast's own hours.
+function hourKeyInTimezone(timezone: string, dateStr: string): string {
+  const hour =
+    Number(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        hour: '2-digit',
+        hour12: false,
+      }).format(new Date())
+    ) % 24;
+  return `${dateStr}T${String(hour).padStart(2, '0')}:00`;
 }
 
 export const ALLOWED_TABLES = [
@@ -1296,14 +1319,21 @@ export async function executeTool(
               endTime: hours[w.endIndex + 1]?.time ?? `${date}T24:00`,
             }))
           : [];
-      const apparentRange = apparentTempRange(hours);
-      const clothing = apparentRange
-        ? clothingAdvice(
-            apparentRange.min,
-            apparentRange.max,
-            isRainProbable(day?.precipitationProbabilityMax)
-          )
-        : null;
+      // When `date` is today (in the host's timezone), clothing advice is
+      // for what's left of the day, not hours already past — same recorte
+      // as the digest block (telegram-notify/index.ts's buildWeatherBlock),
+      // so a question asked today doesn't get told "casaco" because of a
+      // 05:00 low that's already over.
+      let clothingHours = hours;
+      if (hours.length && date === localDateInTimezone(timezone)) {
+        const nowKey = hourKeyInTimezone(timezone, date);
+        const nowIndex = hours.findIndex((h) => h.time === nowKey);
+        if (nowIndex >= 0) clothingHours = hours.slice(nowIndex);
+      }
+      const clothing = clothingAdvice(
+        clothingHours,
+        isRainProbable(day?.precipitationProbabilityMax)
+      );
 
       return {
         location,

@@ -50,6 +50,11 @@ export function wmoBucket(code: number | null | undefined): WmoBucket {
   return BUCKET_BY_CODE[code] ?? 'cloud';
 }
 
-export function wmoLabel(code: number | null | undefined): string {
+// null/undefined means "no reading", not "cloudy" — unlike wmoBucket(),
+// which still needs a bucket to pick an icon, this is prose shown directly
+// to the user, so a missing code returns null and callers omit the
+// condition rather than assert one that wasn't reported.
+export function wmoLabel(code: number | null | undefined): string | null {
+  if (code == null) return null;
   return LABEL_BY_BUCKET[wmoBucket(code)];
 }

@@ -26,4 +26,9 @@ describe('wmoLabel', () => {
     expect(wmoLabel(61)).toBe('Chuva');
     expect(wmoLabel(95)).toBe('Tempestade');
   });
+
+  it('returns null for a missing code instead of inventing "Nublado"', () => {
+    expect(wmoLabel(null)).toBeNull();
+    expect(wmoLabel(undefined)).toBeNull();
+  });
 });
