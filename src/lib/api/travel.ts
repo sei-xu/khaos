@@ -14,27 +14,19 @@ export interface TravelSettingsInput {
   geolocationCheckinOptIn?: boolean;
 }
 
-const DEFAULTS: TravelSettings = {
-  id: true,
-  home_place_id: null,
-  default_transport_mode: 'drive',
-  default_arrive_early_minutes: 10,
-  rain_probability_threshold: 50,
-  geolocation_checkin_opt_in: false,
-};
-
 export const travelSettingsApi = {
-  // Singleton row (id = true), same pattern as google_calendar_status(): if
-  // nobody has ever saved settings, there's no row yet, so get() returns the
-  // in-app defaults rather than null — the UI always has something to show.
+  // Singleton row (id = true), seeded by migration 20261203010000 so it
+  // always exists — the column `default`s are the only source of truth for
+  // an unconfigured setting, not a hand-maintained TS copy of them, so the
+  // chat's query_rows over this table sees the same thing the UI shows.
   async get(): Promise<TravelSettings> {
     const { data, error } = await supabase
       .from('travel_settings')
       .select('*')
       .eq('id', true)
-      .maybeSingle();
+      .single();
     if (error) throw error;
-    return data ?? DEFAULTS;
+    return data;
   },
 
   async update(patch: TravelSettingsInput): Promise<TravelSettings> {

@@ -14,12 +14,14 @@ import {
   TRANSPORT_MODE_LABELS,
 } from '../lib/constants';
 import type { PlaceKind, TransportMode } from '../lib/types';
+import { resolveNumericDraft } from '../lib/numericSettingDraft';
 
 // Local draft for a numeric settings field: typing only updates state, the
 // mutation fires on blur. Keeps the field in sync with the server value
 // while untouched, but stops following it once the user starts editing, so
 // a mid-edit refetch can't clobber what they're typing (TaskDetailModal's
-// draft pattern, src/components/tasks/TaskDetailModal.tsx:433).
+// draft pattern, src/components/tasks/TaskDetailModal.tsx:433). The clamp/
+// commit decision itself is resolveNumericDraft (src/lib/numericSettingDraft.ts).
 function useNumericSettingDraft(value: number, clamp: (n: number) => number) {
   const [draft, setDraft] = useState(String(value));
   const dirtyRef = useRef(false);
@@ -35,17 +37,14 @@ function useNumericSettingDraft(value: number, clamp: (n: number) => number) {
 
   function flush(commit: (n: number) => void) {
     dirtyRef.current = false;
-    const next = clamp(Number(draft) || 0);
+    const { next, shouldCommit } = resolveNumericDraft(draft, clamp, value);
     // Snap the field to what is actually going to be stored: clamping (or a
     // draft that doesn't parse) makes `next` differ from what was typed, and
     // when the clamped value already equals `value` nothing is written, so
     // no refetch comes along to resync the input — it would otherwise keep
     // displaying a number the database never had.
     setDraft(String(next));
-    // Skip the mutation when the draft resolves back to the already-
-    // committed value — a blur with no real edit (tabbing through, or
-    // typing then undoing by hand) must not round-trip to Postgres.
-    if (next !== value) commit(next);
+    if (shouldCommit) commit(next);
   }
 
   return { draft, onChange, flush };

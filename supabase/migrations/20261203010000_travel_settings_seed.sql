@@ -1,0 +1,17 @@
+-- Review finding on PR #103 (src/lib/api/travel.ts): travelSettingsApi.get()
+-- fell back to an in-app DEFAULTS constant whenever the singleton row didn't
+-- exist yet, which happens until someone actually saves a setting — and
+-- useNumericSettingDraft's flush() skips the mutation when the resolved
+-- value already equals what's displayed, so confirming a default without
+-- changing it never creates the row either. That left two sources of truth
+-- for the same numbers: the UI showing DEFAULTS (a hand-maintained TS copy
+-- of each column's own `default`), and the chat's query_rows over
+-- travel_settings (added to ALLOWED_TABLES in this same PR) seeing zero
+-- rows and concluding there is no travel configuration at all.
+--
+-- Seeding the row here — the same pattern as any other singleton — makes
+-- the column defaults the only source of truth: get() can drop DEFAULTS
+-- entirely and just select the row, and the chat sees exactly what the UI
+-- shows from the moment this migration runs, not from the moment someone
+-- first edits a setting.
+insert into "public"."travel_settings" ("id") values (true) on conflict do nothing;

@@ -222,18 +222,19 @@ async function loadPlacesByAddress(): Promise<Map<string, string> | null> {
 
 // --- push (Khaos -> Google) ---------------------------------------------
 
-function toGoogleEventBody(row: EventRow): Record<string, unknown> {
+function toGoogleEventBody(row: EventRow, opts: { forPatch: boolean }): Record<string, unknown> {
   const range = parseRange(row.duration);
   if (!range) throw new Error(`event ${row.id} has no bounded duration`);
   const location = row.place?.address ?? row.place?.name ?? row.location_text ?? null;
   return {
     summary: row.name,
-    // Omitted (never sent as '') when there's nothing to say: this body is
-    // also used for a PATCH, and an explicit '' would clear whatever
-    // location the Google side already has — the dangerous half of the
-    // already-accepted asymmetry (clearing a place in Khaos never zeros
-    // Google's side; this keeps the push direction from doing the same).
-    ...(location !== null ? { location } : {}),
+    // On a PATCH (row already has a google_event_id), an absent location has
+    // to be sent as '' or Google keeps whatever it already has — clearing a
+    // place in Khaos would otherwise never make it across. The If-Match etag
+    // on that PATCH guarantees nobody touched the Google side since our last
+    // sync, so this can't stomp a concurrent edit. A POST (new event) has
+    // nothing on the Google side yet, so it still omits the key entirely.
+    ...(location !== null ? { location } : opts.forPatch ? { location: '' } : {}),
     start: { dateTime: range.start.toISOString() },
     end: { dateTime: range.end.toISOString() },
     extendedProperties: { private: { khaos_event_id: row.id } },
@@ -312,7 +313,7 @@ async function pushOne(
 
   let body: Record<string, unknown>;
   try {
-    body = toGoogleEventBody(row);
+    body = toGoogleEventBody(row, { forPatch: Boolean(row.google_event_id) });
   } catch (err) {
     await logSync('push', 'error', row.id, row.google_event_id, String(err));
     await patchEvent(row.id, { sync_dirty: false });
