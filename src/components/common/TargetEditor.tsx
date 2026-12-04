@@ -539,10 +539,13 @@ const defaultPanelClassName =
 // Project header and section header each show a target pill that expands
 // into a TargetEditor panel below -- same toggle button, same panel chrome,
 // same open/closed state shape. Owns that disclosure state itself so both
-// call sites stay in sync without each re-deriving it. Both hosts render
-// this inline among other flex-wrap pickers in a `gap-2` row, which already
-// spaces the panel from the pickers above it (gap-2 is a row-gap too), so
-// the panel needs no spacing of its own beyond `order-last`.
+// call sites stay in sync without each re-deriving it. In the section header
+// this only renders while `!collapsed`, so collapsing the section unmounts
+// it and resets `open` to false -- collapsing a section intentionally closes
+// its target panel too, so it reopens clean. Both hosts render this inline
+// among other flex-wrap pickers in a `gap-2` row, which already spaces the
+// panel from the pickers above it (gap-2 is a row-gap too), so the panel
+// needs no spacing of its own beyond `order-last`.
 export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
   const [open, setOpen] = useState(false);
 
