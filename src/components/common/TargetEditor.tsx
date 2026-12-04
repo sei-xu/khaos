@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { CalendarRange, Plus, Target, X } from 'lucide-react';
 import clsx from 'clsx';
 import { TextInput, TimeToggle } from './ui';
@@ -548,6 +548,7 @@ const defaultPanelClassName =
 // needs no spacing of its own beyond `order-last`.
 export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
   const [open, setOpen] = useState(false);
+  const panelId = useId();
 
   return (
     <>
@@ -556,6 +557,8 @@ export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
         onClick={() => setOpen((o) => !o)}
         className="text-nyx-500 hover:text-nyx-200 flex shrink-0 items-center"
         title={open ? 'Hide target editor' : 'Edit target'}
+        aria-expanded={open}
+        aria-controls={panelId}
       >
         {target ? (
           <TargetBadge target={target} />
@@ -564,7 +567,10 @@ export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
         )}
       </button>
       {open && (
-        <div className={clsx('order-last', defaultPanelClassName)}>
+        <div
+          id={panelId}
+          className={clsx('order-last', defaultPanelClassName)}
+        >
           <TargetEditor value={target} due={due} onChange={onChange} />
         </div>
       )}

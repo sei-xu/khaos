@@ -2312,7 +2312,8 @@ Também corrigido, para coerência: o botão "Delete project" navegava para
 destino do "concluir".
 
 Verificado: `npm run typecheck`, `npm run lint` (zero warnings) e
-`npm run test` (suíte completa, incluindo o teste novo). Verificação manual
+`npm run test` (suíte completa, sem teste novo — a mudança é de UI e de
+navegação). Verificação manual
 no browser (trocar cada status, mudar status por outro caminho com a
 página aberta, editar due com/sem hora, abrir/fechar Target, largura
 mobile) não foi possível nesta sessão por rodar sem acesso a browser — fica

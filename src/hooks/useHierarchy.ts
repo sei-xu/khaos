@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   useQuery,
   useMutation,
@@ -39,6 +40,13 @@ import type {
 
 export function useFields() {
   return useQuery({ queryKey: ['fields'], queryFn: fieldsApi.list });
+}
+
+// Shared Map lookup for the fields list — avoids re-deriving the same
+// id -> Field map in every call site that needs to resolve a field_id.
+export function useFieldsById() {
+  const { data: fields = [] } = useFields();
+  return useMemo(() => new Map(fields.map((f) => [f.id, f])), [fields]);
 }
 
 export function useProjects() {

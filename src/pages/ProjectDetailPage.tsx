@@ -35,7 +35,7 @@ import {
   useOrderedSectionIds,
   useProjectMutations,
   useSectionMutations,
-  useFields,
+  useFieldsById,
 } from '../hooks/useHierarchy';
 import {
   EmptyState,
@@ -161,7 +161,7 @@ export default function ProjectDetailPage() {
   const { data: sections = [] } = useSections();
   const { data: tasks = [] } = useTasks();
   const { data: sectionEdges = [] } = useSectionsSequence();
-  const { data: fields = [] } = useFields();
+  const fieldsById = useFieldsById();
   const { update: updateProject, remove: removeProject } =
     useProjectMutations();
   const { create: createSection, reorder: reorderSections } =
@@ -211,10 +211,6 @@ export default function ProjectDetailPage() {
   const sectionsById = useMemo(
     () => new Map(sections.map((s) => [s.id, s])),
     [sections]
-  );
-  const fieldsById = useMemo(
-    () => new Map(fields.map((f) => [f.id, f])),
-    [fields]
   );
   const currentFieldName = project?.field_id
     ? (fieldsById.get(project.field_id)?.name ?? null)
