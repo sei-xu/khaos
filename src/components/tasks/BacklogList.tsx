@@ -102,11 +102,15 @@ function BacklogRow({
       </span>
       <button
         onClick={() => onOpen(task)}
-        title={blocked ? 'Blocked — waiting on another task' : undefined}
         className="flex min-w-0 flex-1 items-center gap-1 text-left"
       >
         <StatusBadge status={task.status} />
-        <TaskName name={task.name} status={task.status} className="text-nyx-100 text-body" />
+        <TaskName
+          name={task.name}
+          status={task.status}
+          className="text-nyx-100 text-body"
+          title={blocked ? 'Blocked — waiting on another task' : task.name}
+        />
         <span className="flex shrink-0 flex-wrap items-center gap-1">
           <PriorityBadge priority={task.priority} />
           <TargetBadge target={task.target as string | null} />

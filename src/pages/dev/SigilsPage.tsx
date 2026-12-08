@@ -510,8 +510,8 @@ export default function SigilsPage() {
               The other task-name renderers unified on{' '}
               <code className="text-eros-400">TaskName</code> (
               <code className="text-eros-400">src/components/tasks/TaskName.tsx</code>
-              ) — a Kanban/Priority card (two-line clamp instead of a single
-              truncated line, since the card has vertical room to spare), a
+              ) — a Kanban/Priority card (no clamp at all, since the column
+              scrolls vertically and the next card just moves down), a
               Dashboard pill, and the chat/confirmation inline chip.
             </p>
             <Section title="Unified forms">
