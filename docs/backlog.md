@@ -64,6 +64,7 @@ work that grows out of them. Roadmap phases live in
 | [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
 | [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
 | [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
+| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
 
 ---
 
@@ -2465,6 +2466,66 @@ juntas (migrar vs. simplificar), não uma por vez.
 Pendente: escolher migrar os quatro renderizadores para `taskBadges.ts`/
 `TaskRowBadges`-like, ou simplificar `taskBadges.ts` se a densidade `row`
 for a única que algum dia existirá.
+
+---
+
+## Página de projeto — badges de status/prioridade e redirect ao concluir
+
+started 2026-12-01
+
+Pedido do usuário: aplicar ao cabeçalho do projeto a mesma linguagem visual
+de badge/picker já usada em tarefa e seção, e redirecionar o usuário para a
+lista de projetos quando um projeto é concluído.
+
+Investigação: o app já tinha essa linguagem consolidada em
+`components/common/ui.tsx` (`StatusBadge`/`StatusPicker`,
+`PriorityBadge`/`PriorityPicker`, `DueBadge`/`DueEditor`, `FieldBadge`,
+`TargetBadge`/`TargetEditor`) e já a usava em `TaskDetailModal` e
+`SectionColumn`. O único lugar fora do padrão era o cabeçalho de
+`ProjectDetailPage.tsx`: dois `<Select>` nativos para status/prioridade, um
+`<input type="date">` cru para o due, nenhum `FieldBadge`, e um bloco de
+Target sempre aberto em vez do botão colapsável usado na seção. Não havia
+componente faltando — era só adotar os já existentes.
+
+O que mudou no cabeçalho, em `ProjectDetailPage.tsx`: `StatusPicker` e
+`PriorityPicker` no lugar dos `<Select>`; `DueEditor` no lugar do
+`<input type="date">` (ganha o pill tintado por overdue, toggle de hora,
+convenção 23:59); `FieldBadge size="md"` ao lado do nome, resolvido via
+`useFieldsById()` + `project.field_id`, igual ao padrão de
+`TaskDetailModal`/`CommandPalette`; e o Target passou a abrir/fechar como em
+`SectionColumn` (botão com `TargetBadge` ou ícone `CalendarRange`, painel
+abaixo).
+
+Fora do cabeçalho, as passadas de revisão puxaram quatro mudanças
+compartilhadas: o toggle de Target virou um componente só, `TargetToggle` em
+`components/common/TargetEditor.tsx` (dono do próprio estado aberto/fechado),
+adotado tanto aqui quanto em `SectionColumn.tsx`, que perdeu sua cópia do
+botão e do painel; o lookup `id -> Field` virou o hook `useFieldsById()` em
+`hooks/useHierarchy.ts`; `FieldBadge` ganhou `shrink-0 whitespace-nowrap` em
+`ui.tsx`, porque como irmão de um input `flex-1 min-w-0` o pill `md` era
+esmagado; e o `TargetToggle` foi registrado na galeria de componentes
+(`pages/dev/SigilsPage.tsx`), ao lado de `TargetEditor`/`TargetBadge`.
+
+Concluir o projeto (`status` → `done`) agora redireciona para `/projects`,
+via `onSuccess` do `StatusPicker.onChange` — amarrado à interação do
+usuário, não a um `useEffect` sobre `project.status`, para que uma mudança
+de status vinda do assistente/Telegram/outro dispositivo com a página
+aberta não arranque o usuário dela. A checagem (`status === 'done'`) ficou
+inline no próprio `onSuccess`, sem módulo/teste dedicado — revisão apontou
+que era uma igualdade simples sem ramo, então não justificava a extração.
+Também corrigido, para coerência: o botão "Delete project" navegava para
+`/tasks` depois de apagar o projeto — agora navega para `/projects`, mesmo
+destino do "concluir".
+
+Verificado: `npm run typecheck`, `npm run lint` (zero warnings) e
+`npm run test` (suíte completa, sem teste novo — a mudança é de UI e de
+navegação). Verificação manual
+no browser (trocar cada status, mudar status por outro caminho com a
+página aberta, editar due com/sem hora, abrir/fechar Target, largura
+mobile) não foi possível nesta sessão por rodar sem acesso a browser — fica
+pendente para quem revisar o PR.
+
+Pendente: o usuário dizer **"approved"**.
 
 ---
 
