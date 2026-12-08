@@ -557,6 +557,7 @@ export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
         onClick={() => setOpen((o) => !o)}
         className="text-nyx-500 hover:text-nyx-200 flex shrink-0 items-center"
         title={open ? 'Hide target editor' : 'Edit target'}
+        aria-label={open ? 'Hide target editor' : 'Edit target'}
         aria-expanded={open}
         aria-controls={panelId}
       >
