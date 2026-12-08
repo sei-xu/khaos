@@ -30,6 +30,7 @@ import {
 } from '../../lib/weather/forecast';
 import { wmoBucket, type WmoBucket } from '../../lib/weather/wmo';
 import { isRainProbable } from '../../lib/weather/advice';
+import { localHourKey } from '../../lib/weather/localTime';
 import WeatherRibbon from './WeatherRibbon';
 import type { Event, Task, Project, Field, TaskLog } from '../../lib/types';
 
@@ -48,18 +49,7 @@ const WEATHER_ICON_BY_BUCKET: Record<WmoBucket, LucideIcon> = {
 // own local-time hour keys.
 function nearestHour(hours: HourPoint[], date: Date): HourPoint | null {
   if (!hours.length) return null;
-  const tz = getTimezone();
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hour12: false,
-  }).formatToParts(date);
-  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
-  const hour = (Number(get('hour')) % 24).toString().padStart(2, '0');
-  const key = `${get('year')}-${get('month')}-${get('day')}T${hour}:00`;
+  const key = localHourKey(date, getTimezone());
   return hours.find((h) => h.time === key) ?? hours[0];
 }
 

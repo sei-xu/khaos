@@ -18,6 +18,7 @@ import {
 } from '../weather/forecast.ts';
 import { wmoLabel } from '../weather/wmo.ts';
 import type { WeatherLocation } from '../weather/location.ts';
+import { localDateKey, localHourKey } from '../weather/localTime.ts';
 
 // Everything the tool executor needs from its host, injected rather than
 // imported: the browser app supplies its anon-key client (src/lib/chat/tools.ts)
@@ -38,30 +39,6 @@ export interface ToolDeps {
     timezone: string
   ) => Promise<Forecast>;
   timezone?: string;
-}
-
-// "YYYY-MM-DD" for right now, in the given timezone — mirrors
-// telegram-notify/index.ts's localDate() so "today" means the same day on
-// both hosts.
-function localDateInTimezone(timezone: string): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(
-    new Date()
-  );
-}
-
-// "YYYY-MM-DDTHH:00" for the current hour, in the given timezone — the same
-// HourPoint.time shape getHoursForDate() returns, so it can be found by
-// Array#indexOf/findIndex against the forecast's own hours.
-function hourKeyInTimezone(timezone: string, dateStr: string): string {
-  const hour =
-    Number(
-      new Intl.DateTimeFormat('en-US', {
-        timeZone: timezone,
-        hour: '2-digit',
-        hour12: false,
-      }).format(new Date())
-    ) % 24;
-  return `${dateStr}T${String(hour).padStart(2, '0')}:00`;
 }
 
 export const ALLOWED_TABLES = [
@@ -1325,8 +1302,8 @@ export async function executeTool(
       // so a question asked today doesn't get told "casaco" because of a
       // 05:00 low that's already over.
       let clothingHours = hours;
-      if (hours.length && date === localDateInTimezone(timezone)) {
-        const nowKey = hourKeyInTimezone(timezone, date);
+      if (hours.length && date === localDateKey(new Date(), timezone)) {
+        const nowKey = localHourKey(new Date(), timezone);
         const nowIndex = hours.findIndex((h) => h.time === nowKey);
         if (nowIndex >= 0) clothingHours = hours.slice(nowIndex);
       }

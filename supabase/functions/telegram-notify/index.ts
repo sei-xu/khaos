@@ -34,6 +34,7 @@ import {
 import { fetchForecast, getDayForecast, getHoursForDate, type HourPoint } from '../../../src/lib/weather/forecast.ts';
 import { findDryWindows, suggestDeparture, clothingAdvice, isRainProbable } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
+import { localDateKey, localHourKey } from '../../../src/lib/weather/localTime.ts';
 
 const CRON_SECRET = Deno.env.get('KHAOS_CRON_SECRET') ?? '';
 const REMINDER_LEAD_MINUTES = Number(
@@ -91,10 +92,7 @@ async function claim(
 // --- digest ----------------------------------------------------------------
 
 function localDate(): string {
-  // en-CA formats as YYYY-MM-DD, in the configured timezone.
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(
-    new Date()
-  );
+  return localDateKey(new Date(), TIMEZONE);
 }
 
 // --- weather block -----------------------------------------------------
@@ -106,18 +104,6 @@ function localDate(): string {
 // never a failed/delayed digest (the task digest is the point of the
 // message).
 
-function localHour(date: Date): number {
-  return (
-    Number(
-      new Intl.DateTimeFormat('en-US', {
-        timeZone: TIMEZONE,
-        hour: '2-digit',
-        hour12: false,
-      }).format(date)
-    ) % 24
-  );
-}
-
 // "HH:mm–HH:mm" for a dry window, by index into the day's hourly series.
 // The end is exclusive (start of the next hour), since each index covers a
 // full hour: [startIndex, endIndex] means dry through the end of endIndex's
@@ -128,10 +114,6 @@ function windowLabel(
 ): string {
   const end = hours[w.endIndex + 1]?.time.slice(-5) ?? '24:00';
   return `${hours[w.startIndex].time.slice(-5)}–${end}`;
-}
-
-function hourKey(dateStr: string, hour: number): string {
-  return `${dateStr}T${String(hour).padStart(2, '0')}:00`;
 }
 
 interface ExternalEventRow {
@@ -165,8 +147,7 @@ async function todaysExternalEvents(today: string): Promise<ExternalEventRow[]> 
     if (!ev.location?.trim()) return false;
     const start = parseRangeLower(ev.duration);
     if (!start) return false;
-    const key = new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(start);
-    return key === today;
+    return localDateKey(start, TIMEZONE) === today;
   });
 }
 
@@ -181,9 +162,7 @@ async function buildWeatherBlock(): Promise<string | null> {
     const hours = getHoursForDate(forecast, today);
     if (!day || !hours.length) return null;
 
-    // Hoisted out of the predicate: localHour() builds an Intl formatter,
-    // and inside findIndex it would build one per hour scanned.
-    const nowKey = hourKey(today, localHour(new Date()));
+    const nowKey = localHourKey(new Date(), TIMEZONE);
     const nowIndex = hours.findIndex((h) => h.time === nowKey);
     const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
     const dryWindows = findDryWindows(hours);
@@ -231,7 +210,7 @@ async function buildWeatherBlock(): Promise<string | null> {
     for (const ev of events) {
       const start = parseRangeLower(ev.duration);
       if (!start) continue;
-      const startKey = hourKey(today, localHour(start));
+      const startKey = localHourKey(start, TIMEZONE);
       const idx = hours.findIndex((h) => h.time === startKey);
       if (idx < 0) continue;
       const hour = hours[idx];
