@@ -674,13 +674,14 @@ interface ScheduledBadgeProps {
   // already passed (still scheduled in the sense that it happened, but
   // reads differently than "coming up").
   scheduledAt?: string | Date | null;
+  className?: string;
 }
 
 // Indicates the task has a 'scheduled' calendar event tied to it — Gaia
 // (settled/upcoming) when the slot is still ahead, muted Nyx when it's
 // already passed. Chrome-less like DueBadge, but now carries the actual
 // time instead of being icon-only.
-export function ScheduledBadge({ scheduledAt }: ScheduledBadgeProps) {
+export function ScheduledBadge({ scheduledAt, className }: ScheduledBadgeProps) {
   if (!scheduledAt) return null;
   const parts = formatDueCompact(scheduledAt);
   if (!parts) return null;
@@ -691,7 +692,8 @@ export function ScheduledBadge({ scheduledAt }: ScheduledBadgeProps) {
       title={isPast ? 'Agendada (passada)' : 'Já agendada'}
       className={clsx(
         'inline-flex shrink-0 items-center gap-1 font-mono text-caption tracking-tight',
-        isPast ? 'text-nyx-500' : 'text-gaia-500'
+        isPast ? 'text-nyx-500' : 'text-gaia-500',
+        className
       )}
     >
       <CalendarClock size={12} className="shrink-0" />
