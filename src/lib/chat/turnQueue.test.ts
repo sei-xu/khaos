@@ -93,22 +93,4 @@ describe('TurnQueue', () => {
 
     expect(order).toEqual(['A', 'B', 'C']);
   });
-
-  it('exposes size and pendingIds for UI "queued" markers', async () => {
-    const queue = new TurnQueue<string>();
-    queue.enqueue('a', 'A');
-    queue.enqueue('b', 'B');
-    expect(queue.size).toBe(2);
-    expect(queue.pendingIds).toEqual(['a', 'b']);
-
-    const gate = deferred<void>();
-    const drainPromise = queue.drain(async () => {
-      await gate.promise;
-    });
-    // First item has been shifted out for running; only 'b' remains pending.
-    await Promise.resolve();
-    expect(queue.pendingIds).toEqual(['b']);
-    gate.resolve();
-    await drainPromise;
-  });
 });

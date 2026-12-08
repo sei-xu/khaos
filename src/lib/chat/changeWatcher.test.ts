@@ -25,9 +25,9 @@ function moment(overrides: Partial<MomentRow> = {}): MomentRow {
 
 describe('isNudgeWorthy', () => {
   it('treats status -> done/cancelled as worthy', () => {
-    expect(isNudgeWorthy(moment({ moment_type: 'status', value: 'done' }))).toBe(
-      true
-    );
+    expect(
+      isNudgeWorthy(moment({ moment_type: 'status', value: 'done' }))
+    ).toBe(true);
     expect(
       isNudgeWorthy(moment({ moment_type: 'status', value: 'cancelled' }))
     ).toBe(true);
@@ -37,9 +37,9 @@ describe('isNudgeWorthy', () => {
     expect(
       isNudgeWorthy(moment({ moment_type: 'status', value: 'in_progress' }))
     ).toBe(false);
-    expect(isNudgeWorthy(moment({ moment_type: 'status', value: 'todo' }))).toBe(
-      false
-    );
+    expect(
+      isNudgeWorthy(moment({ moment_type: 'status', value: 'todo' }))
+    ).toBe(false);
   });
 
   it('treats created/today/backlog/deleted as always worthy', () => {
@@ -245,5 +245,31 @@ describe('formatDbChangePrefix', () => {
     ]);
     expect(text).toContain(`${'x'.repeat(40)}…`);
     expect(text).not.toContain(longName);
+  });
+
+  it('renders a backlog exit (rank -> null) as backlog_out, not backlog', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'backlog',
+        value: null,
+        previous_value: '12',
+        task_id: 'task-5',
+      }),
+    ]);
+    expect(text).toContain('backlog_out');
+    expect(text).not.toMatch(/: backlog /);
+  });
+
+  it('still renders a backlog entry (null -> rank) as backlog', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'backlog',
+        value: '12',
+        previous_value: null,
+        task_id: 'task-6',
+      }),
+    ]);
+    expect(text).toContain(': backlog ');
+    expect(text).not.toContain('backlog_out');
   });
 });

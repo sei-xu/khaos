@@ -5,8 +5,7 @@
 // Function (Deno) can share it. This file just injects the app's own Supabase
 // client and schema-search function, and re-exports everything the rest of the
 // app imported from here before the split, so call sites are unchanged.
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '../database.types';
+import { createKhaosClient } from '../supabaseClient';
 import { searchSchema } from './schemaSearch';
 import { executeTool as coreExecuteTool } from './toolsCore';
 
@@ -16,15 +15,14 @@ import { executeTool as coreExecuteTool } from './toolsCore';
 // alongside this change) can stamp authored_by correctly on the INSERT
 // itself instead of racing a later UPDATE. Every write this module makes is
 // the assistant acting on a tool call, so the header is global to this
-// client rather than per-call.
-const assistantDb = createClient<Database>(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY,
-  {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    global: { headers: { 'x-khaos-author': 'assistant' } },
-  }
-);
+// client rather than per-call. A distinct `auth.storageKey` keeps it from
+// sharing supabase-js's default storage key with the app's main client
+// (supabaseClient.ts) — otherwise supabase-js logs "Multiple GoTrueClient
+// instances detected in the same browser context".
+const assistantDb = createKhaosClient({
+  auth: { storageKey: 'khaos-assistant' },
+  global: { headers: { 'x-khaos-author': 'assistant' } },
+});
 
 export function executeTool(
   rawName: string,

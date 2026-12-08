@@ -32,7 +32,10 @@ export type EntityResolver = (
 ) => Promise<ResolvedEntity | null>;
 
 export function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
 }
 
 // Returns null when the entity genuinely can't resolve to a route — a
@@ -71,8 +74,12 @@ export async function renderTelegramMessage(
     }
     if (segment.type === 'confirm') {
       // Pulled out of the running text entirely — it becomes the
-      // inline_keyboard, not inline HTML.
-      options = segment.options;
+      // inline_keyboard, not inline HTML. Accumulated rather than
+      // overwritten: a reply can carry more than one [[confirm: ...]] token,
+      // and overwriting silently dropped every option but the last one's
+      // (see the app side, ChatPanel.tsx, which renders one button group per
+      // confirm segment instead).
+      options = [...options, ...segment.options];
       continue;
     }
     // entity

@@ -21,14 +21,6 @@ export class TurnQueue<T> {
     this.items.push({ id, payload });
   }
 
-  get size(): number {
-    return this.items.length;
-  }
-
-  get pendingIds(): string[] {
-    return this.items.map((item) => item.id);
-  }
-
   get isDraining(): boolean {
     return this.draining;
   }
@@ -36,10 +28,11 @@ export class TurnQueue<T> {
   // Serially awaits `run` for each item in FIFO order, including items
   // enqueued after drain() started (the loop re-checks this.items on every
   // iteration instead of snapshotting it). Re-entrant: if a drain is
-  // already in progress, this call is a no-op and returns once that drain
-  // empties the queue — callers can call drain() after every enqueue
-  // without worrying about running two loops at once. A rejected `run`
-  // is swallowed so one failing turn doesn't halt the rest.
+  // already in progress, this call is a no-op that resolves immediately —
+  // it does NOT wait for that other drain to empty the queue — callers can
+  // call drain() after every enqueue without worrying about running two
+  // loops at once. A rejected `run` is swallowed so one failing turn
+  // doesn't halt the rest.
   async drain(run: (payload: T) => Promise<void>): Promise<void> {
     if (this.draining) return;
     this.draining = true;

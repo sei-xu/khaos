@@ -17,10 +17,10 @@ describe('renderTelegramMessage', () => {
       if (type === 'task' && id === 'aaaaaaaa') return { name: 'Write report' };
       return null;
     };
-    const { text } = await renderTelegramMessage(
-      'Created. [[task:aaaaaaaa]]',
-      { appUrl: 'https://khaos.example', resolveEntity }
-    );
+    const { text } = await renderTelegramMessage('Created. [[task:aaaaaaaa]]', {
+      appUrl: 'https://khaos.example',
+      resolveEntity,
+    });
     expect(text).toBe(
       'Created. <a href="https://khaos.example/tasks?taskId=aaaaaaaa">Write report</a>'
     );
@@ -38,7 +38,10 @@ describe('renderTelegramMessage', () => {
   });
 
   it('builds a section URL from the resolved project id, not a /sections route', async () => {
-    const resolveEntity = async () => ({ name: 'Chapter 1', projectId: 'dddddddd' });
+    const resolveEntity = async () => ({
+      name: 'Chapter 1',
+      projectId: 'dddddddd',
+    });
     const { text } = await renderTelegramMessage('[[section:cccccccc]]', {
       appUrl: 'https://khaos.example',
       resolveEntity,
@@ -71,19 +74,19 @@ describe('renderTelegramMessage', () => {
 
   it('strips a token whose id does not resolve, same as the pre-existing stripTokens fallback', async () => {
     const resolveEntity = async () => null;
-    const { text } = await renderTelegramMessage(
-      'See [[task:aaaaaaaa]] now',
-      { appUrl: 'https://khaos.example', resolveEntity }
-    );
+    const { text } = await renderTelegramMessage('See [[task:aaaaaaaa]] now', {
+      appUrl: 'https://khaos.example',
+      resolveEntity,
+    });
     expect(text).toBe('See  now');
   });
 
   it('degrades to the entity name as plain text when no KHAOS_APP_URL is configured, rather than dropping it', async () => {
     const resolveEntity = async () => ({ name: 'Write report' });
-    const { text } = await renderTelegramMessage(
-      'See [[task:aaaaaaaa]] now',
-      { appUrl: null, resolveEntity }
-    );
+    const { text } = await renderTelegramMessage('See [[task:aaaaaaaa]] now', {
+      appUrl: null,
+      resolveEntity,
+    });
     expect(text).toBe('See Write report now');
     expect(text).not.toContain('<a href');
   });
@@ -104,6 +107,14 @@ describe('renderTelegramMessage', () => {
     );
     expect(text).toBe('Confirm?');
     expect(options).toEqual(['Criar', 'Cancelar']);
+  });
+
+  it('accumulates options from more than one confirm token instead of dropping the earlier ones', async () => {
+    const { options } = await renderTelegramMessage(
+      'Pick one: [[confirm: A | B]] or [[confirm: C]]',
+      { appUrl: null, resolveEntity: async () => null }
+    );
+    expect(options).toEqual(['A', 'B', 'C']);
   });
 });
 
@@ -129,7 +140,9 @@ describe('buildInlineKeyboard', () => {
       'Short',
       tooLong,
     ]);
-    expect(inline_keyboard).toEqual([[{ text: 'Short', callback_data: 'c:Short' }]]);
+    expect(inline_keyboard).toEqual([
+      [{ text: 'Short', callback_data: 'c:Short' }],
+    ]);
     expect(textFallbackOptions).toEqual([tooLong]);
   });
 });

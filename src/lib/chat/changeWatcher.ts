@@ -140,9 +140,19 @@ export function formatDbChangePrefix(rows: MomentRow[]): string {
     const previousValue =
       r.previous_value != null ? sanitizeMomentText(r.previous_value) : null;
     const transition =
-      previousValue != null ? `${previousValue}->${value}` : value ?? '';
+      previousValue != null ? `${previousValue}->${value}` : (value ?? '');
     const suffix = transition ? ` (${transition})` : '';
-    return `${entityType} ${entityId}: ${r.moment_type}${suffix} [${r.authored_by}]`;
+    // trg_moment_backlog (schema.sql) fires on either edge of the backlog
+    // rank crossing NULL — entering the backlog (value set) and leaving it
+    // (value null). Those are opposite events, so give the leaving case its
+    // own moment type instead of letting the client guess from a null
+    // value: 'backlog' always means "added", 'backlog_out' always means
+    // "removed".
+    const momentType =
+      r.moment_type === 'backlog' && r.value == null
+        ? 'backlog_out'
+        : r.moment_type;
+    return `${entityType} ${entityId}: ${momentType}${suffix} [${r.authored_by}]`;
   });
   return `[DB Change: ${lines.join('; ')}]`;
 }
