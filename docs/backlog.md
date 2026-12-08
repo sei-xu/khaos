@@ -2294,6 +2294,26 @@ ter sido possível nesta sessão: `npm run db:push` contra o projeto real
 que batem; e o fluxo real de push/pull do `location` contra um evento do
 Google de verdade.
 
+**Passada de revisão (achados do PR #103, decididos pelo dono via
+Telegram):** `EventModal.handleSubmit` mandava `arrive_early_minutes` sem
+clamp — o `min={0}` do input não bloqueia digitação, o submit não passa
+pela validação nativa do form, e o check `events_arrive_early_minutes_non_negative`
+do banco rejeitava o write com 400 sem que o modal mostrasse erro nenhum
+(fechava só no `onSuccess`): usuário digitava negativo, clicava Save, nada
+acontecia visivelmente e o evento inteiro não salvava. Corrigido clampando
+no payload (`Math.max(0, Number(...))`), igual ao que `PlacesPage` já faz
+para os campos de `travel_settings`. Também: quando `loadPlacesByAddress()`
+falhava, a linha pull-criada ficava sem `place_id`/`location_text`
+permanentemente — nada reconcilia depois (`location` ausente no pull
+seguinte não altera nada, e o Google *tinha* mandado um `location`), e a
+primeira edição de nome/horário desse evento dispara um PATCH que manda
+`location: ""` ao Google, apagando o endereço de verdade por causa de uma
+falha transitória de uma query anterior. Corrigido abortando `runSync`
+inteiro quando `loadPlacesByAddress()` retorna `null` (`if (!placesByAddress) return;`
+em `runSync`) — nenhum sync roda com informação parcial de lugar; o custo é
+que uma falha transitória nessa query também pausa o sync de nome/horário
+até o próximo ciclo.
+
 ## Resolved
 
 | title                                                                                                    | started    | resolved   |

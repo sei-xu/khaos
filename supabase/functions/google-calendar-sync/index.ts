@@ -623,6 +623,12 @@ async function runSync(): Promise<void> {
   }
 
   const placesByAddress = await loadPlacesByAddress();
+  // A failed places query must not run push/pull with partial location data:
+  // that null would otherwise flow into every write path (insert, PATCH,
+  // location reconciliation), and a later edit could blank out a location
+  // Google already has (PATCH sends location: "" for a null). Skip this
+  // cycle entirely and let the next one retry once the query recovers.
+  if (!placesByAddress) return;
   await runPush(account, accessToken, placesByAddress);
   await runPull(account, accessToken, placesByAddress);
 }
