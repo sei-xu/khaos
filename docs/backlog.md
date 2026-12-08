@@ -61,6 +61,10 @@ work that grows out of them. Roadmap phases live in
 | [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação) | 2026-10-24 |
 | [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
 | [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
+| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
+| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
+| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
+| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
 | [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário) | 2026-11-18 |
 
 ---
@@ -1861,6 +1865,15 @@ segmento (`Backspace`) já zera o valor corretamente e deve continuar assim.
 Convém checar se o editor de target (mesmo tipo de campo) tem o mesmo
 sintoma.
 
+**Nota de ligação (2026-11-17):** mesma família de bug que
+[Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação)
+(persistir valor parcial a cada tecla) — lá eram inputs de texto
+totalmente controlados pelo servidor, aqui é um `<input type="date">`
+reinterpretando dígito a dígito. A correção lá (rascunho local +
+debounce) não se aplica direto aqui porque o problema não é round-trip
+lento, é o próprio `<input type="date">` normalizando um valor ainda
+incompleto; este item segue com direção própria.
+
 ---
 
 ## Assistente detecta mudanças no banco e sugere próxima ação
@@ -2157,6 +2170,364 @@ Pendente: o usuário dizer **"approved"**. Não verificado: o fluxo real do
 Ḫprj bumpando um PR do khaos depois desta mudança (só confere no próximo
 PR gerenciado).
 
+## Editar nome da seção: input salva a cada toque e embaralha a digitação
+
+started 2026-11-17
+
+Pedido do usuário: "editar nome da seção é um input que salva a cada toque e
+acaba misturando as letras durante a digitação".
+
+**Causa raiz.** O input do nome da seção (`SectionColumn.tsx`) e o do nome
+do projeto (`ProjectDetailPage.tsx`) eram totalmente controlados pelo
+servidor: `value={section.name}` / `value={project.name}`, com
+`onChange` disparando `updateSection.mutate`/`updateProject.mutate` a cada
+tecla. Cada mutation faz `invalidateQueries(['sections'])` (ou `['projects']`),
+que refaz o fetch e reescreve o `value` do input com o que o servidor
+devolveu; como o round-trip é mais lento que a digitação, o React
+re-renderiza entre duas teclas com o nome antigo/parcial e o caret salta
+para o fim — as letras saem embaralhadas/revertidas. Agravantes: cada tecla
+era um `UPDATE` no Postgres, e o trigger `moment_renamed_sections`
+(`20261024010000_moments_full_coverage.sql`) grava um moment `renamed` por
+tecla (confirmado: o trigger só tem a guarda `old.name is distinct from
+new.name`, que bloqueia updates sem mudança real, não updates parciais
+tecla-a-tecla — digitar "Planejamento" ainda geraria ~12 moments),
+poluindo o feed e o `changeWatcher` do assistente.
+
+**O que mudou.** `useDebouncedField` (antes privado dentro de
+`TaskDetailModal.tsx`, usado só no nome/estimate da task) foi promovido a
+hook compartilhado, em duas camadas:
+
+- `src/lib/debouncedField.ts` — controller puro `createDebouncedField({ value, commit, delay, onSettled })`,
+  sem React: `set`/`flush`/`shouldAccept`/`cancel` (mais `setCommit`, que
+  re-aponta o commit para a closure do render atual). O eco do servidor é
+  ignorado enquanto há rascunho sujo **ou** commit em voo
+  (`shouldAccept()` = `!dirty && inFlight === 0`) e aceito assim que o
+  commit liquida; `inFlight` é uma **contagem** de commits abertos (não um
+  flag) e só decresce quando a promise do `commit` (`mutateAsync`) resolve,
+  rejeita ou o commit lança — nunca por comparar o valor devolvido.
+  `onSettled` avisa o consumidor nesse instante.
+- `src/hooks/useDebouncedField.ts` — wrapper React fino. Não guarda
+  "valor anterior": no render, `if (controller.shouldAccept() && draft !== value) setDraft(value)`
+  (setState do próprio componente, protegido por condição; `shouldAccept`
+  é consulta pura, então StrictMode/render descartado não deixa nada
+  fora de sincronia), de modo que o rascunho sempre converge para o valor
+  do servidor quando o campo está limpo. Como ao liquidar `inFlight` chega
+  a zero sem nenhuma mudança de props, o hook passa `onSettled` ao
+  controller para forçar um re-render (`useReducer` de tick) — é isso que
+  faz um erro de gravação (rollback do cache de volta ao nome antigo) ou
+  um rename externo de volta ao valor antigo reverterem o input em vez de
+  deixá-lo mostrando um nome nunca salvo. Flush automático no unmount;
+  `useDebouncedTextField` acrescenta o `bind` (`value`/`onChange`/`onBlur`/`onKeyDown`)
+  só para campos de texto.
+
+`TaskDetailModal` passou a importar o hook compartilhado. `SectionColumn` e
+o novo `ProjectNameField` (montado com `key={project.id}`, para trocar de
+projeto na rota remontar o campo em vez de reaproveitar o controller)
+usam rascunho local + `onBlur` para flush + Enter (commit imediato) +
+Escape (descarta o rascunho, volta ao nome do servidor); `TasksPage` e
+`DashboardPage` montam o `TaskDetailModal` com `key={openTask.id}` pelo
+mesmo motivo. `useSectionMutations().update` e `useProjectMutations().update`
+(`src/hooks/useHierarchy.ts`, via `optimisticListPatch`) ganharam
+`onMutate` otimista (grava o patch no cache antes do round-trip, com
+rollback em `onError`) — além de fechar o bug, deixa status/priority/target
+da seção e status/priority do projeto instantâneos também.
+
+**Testes.** `src/lib/debouncedField.test.ts` (vitest, `vi.useFakeTimers`,
+sem jsdom; o repo não tem `renderHook`/testing-library, então não há teste
+do hook em si) cobre: commit só após a janela de silêncio; debounce
+reiniciado a cada `set`; `flush` comitando na hora e cancelando o timer;
+`flush` sem edição suja não comitando nada; `shouldAccept` verdadeiro com
+o campo limpo, falso enquanto sujo ou em voo, e verdadeiro de novo quando o
+commit liquida; commit pela última callback registrada (`setCommit`);
+`cancel` descartando sem comitar; `onSettled` disparando em resolve, reject,
+throw síncrono e commit síncrono; e, com um modelo do corpo de render do
+hook, o ciclo digitar → commit → falha → rollback → assentar (o input volta
+ao valor do servidor), o rename externo de volta ao valor antigo e dois
+commits sobrepostos (ver a nota de revisão abaixo).
+
+**Nota de revisão (2026-12-03).** `inFlight` era um booleano, então um
+commit lento aberto enquanto um segundo já havia partido (blur/Enter ou
+timer disparando antes do round-trip anterior liquidar) zerava o flag ao
+liquidar e declarava o campo limpo com o commit mais novo ainda em voo — o
+refetch do commit antigo então reescrevia o input com o nome stale,
+reintroduzindo exatamente o snap-back que este item corrige (transitório:
+o refetch do commit novo corrigia depois). Virou contagem de commits
+abertos, com o decremento clampado em zero porque `cancel()` (Escape) zera
+a contagem e os commits abandonados ainda liquidam depois. Coberto pelo
+teste novo "holds the echo while an earlier, slower commit settles under a
+newer one".
+
+**Limite do Escape (2026-12-03).** Escape só descarta o rascunho ainda não
+comitado. Passada a janela de 500 ms (ou depois de Enter/blur) o nome já foi
+— ou está sendo — gravado no Postgres, com o moment `renamed`; `cancel()`
+apenas repinta o input com o valor atual e zera a contagem, então o nome
+"descartado" reaparece quando o refetch chega. Depois do commit, só um novo
+rename reverte. Decisão do dono: documentar o limite, sem desfazer real.
+
+**Não verificado nesta sessão:** checagem manual no browser (digitar
+rápido um nome de seção/projeto e confirmar visualmente ordem das letras,
+um único `UPDATE` e um único moment `renamed`) — esta sessão roda sem
+Supabase de desenvolvimento conectado; a lógica foi confirmada por leitura
+de código e pelos testes do controller.
+
+Ligado a [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito) —
+mesma família (persistir valor parcial a cada tecla), mas em
+`<input type="date">`; aquele item segue com direção própria e fica fora
+deste escopo.
+
+---
+
+## Task module — título truncado e unificação do componente
+
+started 2026-11-26
+
+Item de trabalho do usuário: revisar o módulo de task para otimizar a
+leitura do título das tarefas, quase sempre truncado, e unificar a aplicação
+do componente pelo app inteiro (`user_request`).
+
+**Causa-raiz do truncamento** — cinco fatores no mesmo lugar
+(`TaskRow.tsx`): o cluster de badges era `shrink-0` com `flex-wrap`, o que
+nunca quebra linha de verdade (a largura usada do container é sempre
+`>= max-content`), então o cluster inteiro saía da linha antes do nome
+receber qualquer espaço; a troca empilhar/inline usava um breakpoint de
+**viewport** (`md:`) enquanto cada instância vive em containers de larguras
+completamente diferentes (TaskList largo, SectionColumn estreito, preview do
+chat em `max-w-xs`/320px, colunas de Kanban/Priority em `w-64`/256px — o
+mesmo descasamento já registrado no item resolvido "375px
+name-truncation bug"); nenhum tooltip existia nos lugares que truncavam
+(TaskRow, BacklogRow, AddCandidateRow, cards do Kanban/Priority,
+InlineEntityPreview, SequenceChip); o nome ficava sempre em uma linha mesmo
+onde havia espaço vertical de sobra (cards, pills); e o `StatusBadge`
+gastava ~48–55px na frente do nome.
+
+**Fragmentação** — sete renderizadores de nome de tarefa escritos
+independentemente (TaskRow, BacklogRow, AddCandidateRow, os cards de
+Kanban e Priority — praticamente duplicados —, `TaskPillBody` do Dashboard,
+`InlineEntityPreview`/`SequenceChip`), cada um reescolhendo seus próprios
+badges, suas próprias classes de truncamento e sem tooltip. Por isso uma
+correção feita num lugar não se propagava.
+
+**O que foi feito nesta PR** (refatoração de UI, sem mudança de schema):
+
+- `src/lib/taskBadges.ts` — lógica pura (testada, sem jsdom) que decide
+  quais badges um render de tarefa mostra (hoje só a densidade `row`, a
+  única com consumidor) e documenta, em `DISCARD_ORDER`, a ordem em que
+  eles deveriam ceder espaço ao nome sob pressão de largura: estimate e os
+  dois contadores de sequência primeiro, depois scheduled, depois target;
+  status/priority/due até o fim. O modelo de largura em JS que escolhia o
+  corte (`pickBadgesForWidth`) foi removido no commit 72a26e4: ninguém o
+  chamava, porque o descarte real é CSS (ver abaixo) — `DISCARD_ORDER`
+  ficou como documentação dessa ordem, não como código que roda. Também
+  carrega `isCancelledName` (decisão de line-through).
+- `src/components/tasks/TaskName.tsx` — único renderizador de nome de
+  tarefa do app: sempre `title={name}` (tooltip), `lines={1|2}`
+  (truncate vs. line-clamp-2), line-through para `cancelled`.
+- `src/components/tasks/TaskRowBadges.tsx` + `TaskRow.tsx` — mapeia
+  `taskBadges.ts` para os badges reais; `TaskRow` passa a ser
+  `@container` com `@md:flex-row` (Tailwind v4 container queries nativas,
+  nenhuma dependência nova) em vez do breakpoint de viewport antigo, e o
+  cluster de badges vira `min-w-0 shrink` com um piso `min-w-[20ch]` no
+  bloco do nome — o déficit de largura agora sai dos badges, não do nome.
+  O descarte real é feito via classes de container-query literais em
+  `taskRowBadgeVisibility.ts` (Tailwind precisa ver a classe como texto no
+  código-fonte para incluir no build; não dá pra gerar o breakpoint a
+  partir de um número calculado em JS). Na forma em que o PR está, só o
+  `estimate` se esconde — entre `@md` e `@lg` —; os demais badges
+  renderizam em qualquer largura, e abaixo de `@md` o cluster usa
+  `flex-wrap` porque a linha empilha e não há disputa com o nome.
+- `src/components/tasks/TaskCard.tsx` — unifica os cards de `KanbanBoard`
+  e `PriorityBoard` (`secondary: 'status' | 'priority'` cobre a única
+  diferença real), usando `TaskName lines={2}`.
+- `EntityChip.tsx`/`InlineEntityPreview.tsx` (chat) — removido o
+  `max-w-xs` do botão (devolve ~90px ao nome, o lugar onde o truncamento
+  era pior) e troca o rótulo textual "task"/"project" pelos mesmos ícones
+  do nav (`ListTodo`/`FolderKanban`).
+- `BacklogRow`, `AddCandidateRow`, `TaskPillBody` (Dashboard) e
+  `SequenceChip` (TaskDetailModal) passaram a usar `TaskName` — ganham
+  tooltip de graça e perdem a regra de truncamento divergente própria. O
+  input de nome editável no header do modal **não** foi trocado — é um
+  campo de edição, não um render truncado, e já está em largura total.
+- `SigilsPage.tsx` — escada de larguras do `TaskRow` (256/320/390/480/
+  560/780px, as larguras reais dos containers do app) sobre o task "full"
+  de stress, mais swatches das formas unificadas (`TaskCard`, a pill do
+  Dashboard via `TaskPillBody` — exportado de `DashboardPage`; o shell da
+  pill (`pillClassName`) segue privado, então o swatch reescreve essas
+  classes à mão —, o chip inline do chat).
+
+**Testes**: `src/lib/taskBadges.test.ts` (TDD — escrito antes da
+implementação), cobrindo hoje: nenhum badge para campos nulos/zero; ordem
+canônica de badges presentes; contagem nos badges de sequência;
+`cancelled` produz line-through. Os testes do modelo de largura (ordem de
+descarte sob largura decrescente, piso do nome) saíram junto com
+`pickBadgesForWidth` no commit 72a26e4. `taskRowBadgeVisibility.test.ts`
+fixa que `priority`/`due` não têm classe condicional. Sem teste de DOM (o
+repo não tem jsdom/@testing-library, e CLAUDE.md pede para não inventar
+onde não havia). `npm run typecheck`, `npm run lint` (zero warnings),
+`npm run test` (suíte completa, 27 testes) e `npm run build` passam.
+**Não verificado interativamente num browser** — esta sessão correu em background sem
+acesso de clique; a verificação manual nos 390/768/1440px e na escada do
+Sigils listada no plano original fica pendente para quem revisar o PR (o
+app roda limpo no `vite dev`, sem erro de console na carga inicial do
+HTML).
+
+**Decisões deliberadamente não resolvidas aqui** (do item
+[Components — entity chips](#components--entity-chips)): normalização de
+altura dos chips, e o primitivo `Chip` compartilhado. Também não criada
+uma variante icon-only do `StatusBadge` (ponto 9 do plano original — é
+mudança de design system própria, encosta na decisão de altura acima).
+
+**Revisão da PR #104 — três achados, decididos pelo dono no Telegram**:
+
+- `taskRowBadgeVisibility.ts` — o comentário do bloco citava `@lg` como
+  64rem; na escala de container do Tailwind v4, `@lg` é 32rem (64rem é
+  `@5xl`). Comportamento mantido (já era o correto: o estimate só some
+  entre 448px e 512px de largura do container, não no desktop padrão);
+  o comentário agora registra essa faixa em pixels para não reincidir no
+  mesmo erro de escala.
+- `TaskRowBadges.tsx` — `TargetBadge`/`ScheduledBadge` ganharam uma prop
+  `className` só para receber `hideClass`, que para eles é sempre string
+  vazia (`HIDE_UNTIL_CONTAINER` só tem entrada pra `estimate`). Mantidas
+  as props `className` nos dois badges compartilhados como API deliberada
+  (são componentes de UI genéricos, e a prop é padrão no resto do repo),
+  mas paramos de passar `hideClass` pra eles; a leitura do mapa moveu pro
+  `case 'estimate'`.
+- `EntityChip.tsx` — o `max-w-xs` também saiu do ramo de evento
+  (`InlineEventPreview`), que a PR não precisava tocar. Mantido assim de
+  propósito: o chip de evento no chat passa a ser full-width igual aos
+  chips de task/project, em vez de ficar fixo em 20rem — os três tipos de
+  chip ficam coerentes. Normalização de altura/chip-primitivo continua
+  fora do escopo (ver decisão acima).
+
+Pendente: o usuário dizer **"approved"**.
+
+**Revisão da PR #104 — quarta passada, decidida pelo dono no Telegram**:
+
+- `TaskCard.tsx` — decisão revertida: `TaskName lines={2}` (`line-clamp-2`)
+  ia na direção contrária ao objetivo do item. Antes do PR o nome no card
+  (Kanban/Priority) não truncava nunca (`<p>` sem clamp); o PR introduziu
+  um clamp de 2 linhas onde não havia truncamento algum, numa superfície em
+  que vertical é o eixo barato (as colunas já rolam). `TaskName` ganhou um
+  terceiro modo, `lines={0}` (só `min-w-0 flex-1`, sem `truncate` nem
+  `line-clamp`), e `TaskCard` passou a usá-lo — nome do card volta a
+  quebrar em quantas linhas precisar, mantendo o `title` que `TaskName` já
+  dá de graça.
+- `TaskRowBadges.tsx` — o `estimateMinutes as number` saiu: `estimate`
+  agora usa o campo `count` do `BadgeDescriptor` (o mesmo mecanismo que
+  `seqBefore`/`seqAfter` já usavam), carregado em `buildDescriptor`
+  (`taskBadges.ts`) só quando `estimateMinutes` é truthy. O renderizador
+  lê `badge.count` em vez de reler a prop bruta — o compilador volta a
+  vigiar o acoplamento entre "o descritor existe" e "o valor não é null".
+- `BacklogList.tsx`/`InlineEntityPreview.tsx`/`TaskPillBody` (Dashboard) —
+  **não tocados nesta PR.** `presentBadges`/`TaskRowBadges` só têm um
+  consumidor real (`TaskRow`); os outros quatro renderizadores continuam
+  montando seu próprio cluster de badges à mão, com ordem e `shrink-0
+  flex-wrap` próprios — exatamente o cluster que disputa largura com o
+  nome, a parte que de fato causava truncamento. Decisão do dono: manter
+  esta PR restrita ao `TaskName`, e abrir
+  [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)
+  como item próprio para migrar os quatro renderizadores — a essa migração
+  pertence também a resposta a por que `Density` hoje só tem `'row'` e por
+  que `presentBadges` tem um único chamador: não é abstração especulativa,
+  é um primeiro passo que ainda não foi completado.
+
+Pendente: o usuário dizer **"approved"**.
+
+---
+
+## Unificar o cluster de badges, não só o nome
+
+started 2026-12-04
+
+Aberto na quarta passada de revisão da PR #104
+([Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente)):
+aquela PR unificou só o **nome** da tarefa (`TaskName`, aplicado em cinco
+renderizadores), deixando o **cluster de badges** — `PriorityBadge` +
+`TargetBadge` + `DueBadge` + `ProjectChip`/`StatusBadge`, que é a parte que
+de fato disputa largura com o nome e causa o truncamento — com quatro
+implementações independentes, cada uma com sua própria ordem e seu próprio
+`shrink-0 flex-wrap`:
+
+- `BacklogRow` e `AddCandidateRow` (`src/components/tasks/BacklogList.tsx`).
+- `InlineEntityPreview` (`src/components/assistant/InlineEntityPreview.tsx`)
+  — `StatusBadge`/`PriorityBadge`/`DueBadge` soltos.
+- `TaskPillBody` (`src/pages/DashboardPage.tsx`).
+
+Só `TaskRow` usa o dono real da decisão (`presentBadges` em
+`src/lib/taskBadges.ts` + `TaskRowBadges.tsx`) — por isso `presentBadges`
+tem hoje um único chamador e o eixo `Density` (que só tem `'row'`) parece
+inerte. Isso não é sinal de excesso de abstração: é sinal de que a
+migração parou na primeira linha. Se os outros quatro renderizadores
+migrarem para `taskBadges.ts`, `Density` ganha um segundo valor real (ex.
+`'pill'`/`'preview'`) e `presentBadges` ganha chamadores de verdade; se a
+decisão for não migrar, a conclusão correta é a oposta — simplificar
+`taskBadges.ts` de volta a uma função sem o conceito de densidade. São
+saídas opostas para o mesmo sintoma, por isso o item pede decidir as duas
+juntas (migrar vs. simplificar), não uma por vez.
+
+Pendente: escolher migrar os quatro renderizadores para `taskBadges.ts`/
+`TaskRowBadges`-like, ou simplificar `taskBadges.ts` se a densidade `row`
+for a única que algum dia existirá.
+
+---
+
+## Página de projeto — badges de status/prioridade e redirect ao concluir
+
+started 2026-12-01
+
+Pedido do usuário: aplicar ao cabeçalho do projeto a mesma linguagem visual
+de badge/picker já usada em tarefa e seção, e redirecionar o usuário para a
+lista de projetos quando um projeto é concluído.
+
+Investigação: o app já tinha essa linguagem consolidada em
+`components/common/ui.tsx` (`StatusBadge`/`StatusPicker`,
+`PriorityBadge`/`PriorityPicker`, `DueBadge`/`DueEditor`, `FieldBadge`,
+`TargetBadge`/`TargetEditor`) e já a usava em `TaskDetailModal` e
+`SectionColumn`. O único lugar fora do padrão era o cabeçalho de
+`ProjectDetailPage.tsx`: dois `<Select>` nativos para status/prioridade, um
+`<input type="date">` cru para o due, nenhum `FieldBadge`, e um bloco de
+Target sempre aberto em vez do botão colapsável usado na seção. Não havia
+componente faltando — era só adotar os já existentes.
+
+O que mudou no cabeçalho, em `ProjectDetailPage.tsx`: `StatusPicker` e
+`PriorityPicker` no lugar dos `<Select>`; `DueEditor` no lugar do
+`<input type="date">` (ganha o pill tintado por overdue, toggle de hora,
+convenção 23:59); `FieldBadge size="md"` ao lado do nome, resolvido via
+`useFieldsById()` + `project.field_id`, igual ao padrão de
+`TaskDetailModal`/`CommandPalette`; e o Target passou a abrir/fechar como em
+`SectionColumn` (botão com `TargetBadge` ou ícone `CalendarRange`, painel
+abaixo).
+
+Fora do cabeçalho, as passadas de revisão puxaram quatro mudanças
+compartilhadas: o toggle de Target virou um componente só, `TargetToggle` em
+`components/common/TargetEditor.tsx` (dono do próprio estado aberto/fechado),
+adotado tanto aqui quanto em `SectionColumn.tsx`, que perdeu sua cópia do
+botão e do painel; o lookup `id -> Field` virou o hook `useFieldsById()` em
+`hooks/useHierarchy.ts`; `FieldBadge` ganhou `shrink-0 whitespace-nowrap` em
+`ui.tsx`, porque como irmão de um input `flex-1 min-w-0` o pill `md` era
+esmagado; e o `TargetToggle` foi registrado na galeria de componentes
+(`pages/dev/SigilsPage.tsx`), ao lado de `TargetEditor`/`TargetBadge`.
+
+Concluir o projeto (`status` → `done`) agora redireciona para `/projects`,
+via `onSuccess` do `StatusPicker.onChange` — amarrado à interação do
+usuário, não a um `useEffect` sobre `project.status`, para que uma mudança
+de status vinda do assistente/Telegram/outro dispositivo com a página
+aberta não arranque o usuário dela. A checagem (`status === 'done'`) ficou
+inline no próprio `onSuccess`, sem módulo/teste dedicado — revisão apontou
+que era uma igualdade simples sem ramo, então não justificava a extração.
+Também corrigido, para coerência: o botão "Delete project" navegava para
+`/tasks` depois de apagar o projeto — agora navega para `/projects`, mesmo
+destino do "concluir".
+
+Verificado: `npm run typecheck`, `npm run lint` (zero warnings) e
+`npm run test` (suíte completa, sem teste novo — a mudança é de UI e de
+navegação). Verificação manual
+no browser (trocar cada status, mudar status por outro caminho com a
+página aberta, editar due com/sem hora, abrir/fechar Target, largura
+mobile) não foi possível nesta sessão por rodar sem acesso a browser — fica
+pendente para quem revisar o PR.
+
+Pendente: o usuário dizer **"approved"**.
+
 ---
 
 ## Clima: temperatura, chuva e roupa no digest e no calendário
@@ -2236,6 +2607,8 @@ projeto remoto, o SVG do ribbon num navegador real, o texto do digest real
 no Telegram, e o sync de `location` ida e volta com o Google.
 
 Pendente: o dono dizer **"approved"**.
+
+---
 
 ## Resolved
 
