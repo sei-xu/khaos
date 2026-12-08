@@ -87,10 +87,20 @@ export function EntityChip({ entityType, id }: EntityChipProps) {
         </span>
       );
     }
+    // Sections have no standalone route — they live inside their project's
+    // page, so a parent-less section (sections.project_id is nullable) has
+    // nowhere to navigate to: show the card without making it a link rather
+    // than send the user to /projects/null. Same rule the Telegram renderer
+    // applies in entityPath() (supabase/functions/_shared/telegramRender.ts).
+    if (!section.project_id) {
+      return (
+        <div className="my-1 block w-full max-w-xs">
+          <InlineEntityPreview entityType="section" data={section} />
+        </div>
+      );
+    }
     return (
       <button
-        // Sections have no standalone route — they live inside their
-        // project's page.
         onClick={() => navigate(`/projects/${section.project_id}`)}
         className="my-1 block w-full max-w-xs text-left"
       >
