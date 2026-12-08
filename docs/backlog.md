@@ -2292,13 +2292,24 @@ Investigação: o app já tinha essa linguagem consolidada em
 Target sempre aberto em vez do botão colapsável usado na seção. Não havia
 componente faltando — era só adotar os já existentes.
 
-O que mudou, só em `ProjectDetailPage.tsx`: `StatusPicker` e `PriorityPicker`
-no lugar dos `<Select>`; `DueEditor` no lugar do `<input type="date">`
-(ganha o pill tintado por overdue, toggle de hora, convenção 23:59);
-`FieldBadge size="md"` ao lado do nome, resolvido via `useFields()` +
-`project.field_id`, igual ao padrão de `TaskDetailModal`/`CommandPalette`; e
-o Target passou a abrir/fechar como em `SectionColumn` (botão com
-`TargetBadge` ou ícone `CalendarRange`, painel abaixo).
+O que mudou no cabeçalho, em `ProjectDetailPage.tsx`: `StatusPicker` e
+`PriorityPicker` no lugar dos `<Select>`; `DueEditor` no lugar do
+`<input type="date">` (ganha o pill tintado por overdue, toggle de hora,
+convenção 23:59); `FieldBadge size="md"` ao lado do nome, resolvido via
+`useFieldsById()` + `project.field_id`, igual ao padrão de
+`TaskDetailModal`/`CommandPalette`; e o Target passou a abrir/fechar como em
+`SectionColumn` (botão com `TargetBadge` ou ícone `CalendarRange`, painel
+abaixo).
+
+Fora do cabeçalho, as passadas de revisão puxaram quatro mudanças
+compartilhadas: o toggle de Target virou um componente só, `TargetToggle` em
+`components/common/TargetEditor.tsx` (dono do próprio estado aberto/fechado),
+adotado tanto aqui quanto em `SectionColumn.tsx`, que perdeu sua cópia do
+botão e do painel; o lookup `id -> Field` virou o hook `useFieldsById()` em
+`hooks/useHierarchy.ts`; `FieldBadge` ganhou `shrink-0 whitespace-nowrap` em
+`ui.tsx`, porque como irmão de um input `flex-1 min-w-0` o pill `md` era
+esmagado; e o `TargetToggle` foi registrado na galeria de componentes
+(`pages/dev/SigilsPage.tsx`), ao lado de `TargetEditor`/`TargetBadge`.
 
 Concluir o projeto (`status` → `done`) agora redireciona para `/projects`,
 via `onSuccess` do `StatusPicker.onChange` — amarrado à interação do
