@@ -27,6 +27,7 @@ import ActiveTimerWidget from '../timeTracking/ActiveTimerWidget';
 import QuickAddBar from '../tasks/QuickAddBar';
 import CommandPalette from './CommandPalette';
 import TimezonePicker from '../common/TimezonePicker';
+import WeatherLocationPicker from '../common/WeatherLocationPicker';
 import ChatPanel from '../assistant/ChatPanel';
 import KhaosIcon from '../common/KhaosIcon'; // Certifique-se de que o caminho relativo está correto
 import { StatusBadge, ProjectChip, FieldBadge } from '../common/ui';
@@ -404,6 +405,7 @@ function AppShellLayout() {
               <ActiveTimerWidget />
             </div>
             <TimezonePicker />
+            <WeatherLocationPicker />
           </header>
 
           <main className="flex-1 overflow-y-auto pb-16 md:pb-0">

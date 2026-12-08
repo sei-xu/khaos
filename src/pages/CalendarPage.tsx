@@ -6,6 +6,7 @@ import { useEvents } from '../hooks/useEvents';
 import { useTasks, useProjects, useFields } from '../hooks/useHierarchy';
 import { useAllTaskLogs } from '../hooks/useTimeTracking';
 import { useGoogleCalendarStatus } from '../hooks/useGoogleCalendarStatus';
+import { useWeatherForecast } from '../hooks/useWeatherLocation';
 import { Button } from '../components/common/ui';
 import CalendarView, { type DueItem } from '../components/calendar/CalendarView';
 import EventModal from '../components/calendar/EventModal';
@@ -46,6 +47,7 @@ export default function CalendarPage() {
   const { data: projects = [] } = useProjects() as { data: Project[] };
   const { data: fields = [] } = useFields() as { data: Field[] };
   const { data: taskLogs = [] } = useAllTaskLogs() as { data: TaskLog[] };
+  const { data: forecast } = useWeatherForecast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [editingEvent, setEditingEvent] = useState<Event | null>(null);
   const [creatingAt, setCreatingAt] = useState<Date | null>(null);
@@ -107,6 +109,7 @@ export default function CalendarPage() {
         projects={projects}
         fields={fields}
         taskLogs={taskLogs}
+        forecast={forecast}
         onSlotClick={setCreatingAt}
         onEventClick={setEditingEvent}
         onMilestoneClick={handleMilestoneClick}

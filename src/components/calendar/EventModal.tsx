@@ -22,6 +22,7 @@ interface EventFormState {
   end: string;
   taskId: Id | '';
   projectId: Id | '';
+  location: string;
 }
 
 function parseStart(rangeStr?: string | null): Date {
@@ -64,6 +65,7 @@ export default function EventModal({
     ),
     taskId: (event?.task_id as Id) || '',
     projectId: (event?.project_id as Id) || '',
+    location: event?.location || '',
   }));
 
   // A "scheduled" (plan) event linked to a task doesn't need its own title —
@@ -88,6 +90,7 @@ export default function EventModal({
       end: form.end ? new Date(form.end) : null,
       taskId: form.taskId || null,
       projectId: form.projectId || null,
+      location: form.location.trim() || null,
     };
     if (event) {
       update.mutate({ id: event.id, patch: payload }, { onSuccess: onClose });
@@ -150,6 +153,16 @@ export default function EventModal({
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder={isTitleOptional ? linkedTask?.name : undefined}
             autoFocus
+          />
+        </div>
+        <div>
+          <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            Location (optional)
+          </label>
+          <TextInput
+            value={form.location}
+            onChange={(e) => setForm({ ...form, location: e.target.value })}
+            placeholder="Address or place — marks this event as external for weather"
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
