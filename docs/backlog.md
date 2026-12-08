@@ -62,6 +62,8 @@ work that grows out of them. Roadmap phases live in
 | [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
 | [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
 | [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
+| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
+| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
 
 ---
 
@@ -2270,6 +2272,199 @@ Ligado a [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due
 mesma família (persistir valor parcial a cada tecla), mas em
 `<input type="date">`; aquele item segue com direção própria e fica fora
 deste escopo.
+
+---
+
+## Task module — título truncado e unificação do componente
+
+started 2026-11-26
+
+Item de trabalho do usuário: revisar o módulo de task para otimizar a
+leitura do título das tarefas, quase sempre truncado, e unificar a aplicação
+do componente pelo app inteiro (`user_request`).
+
+**Causa-raiz do truncamento** — cinco fatores no mesmo lugar
+(`TaskRow.tsx`): o cluster de badges era `shrink-0` com `flex-wrap`, o que
+nunca quebra linha de verdade (a largura usada do container é sempre
+`>= max-content`), então o cluster inteiro saía da linha antes do nome
+receber qualquer espaço; a troca empilhar/inline usava um breakpoint de
+**viewport** (`md:`) enquanto cada instância vive em containers de larguras
+completamente diferentes (TaskList largo, SectionColumn estreito, preview do
+chat em `max-w-xs`/320px, colunas de Kanban/Priority em `w-64`/256px — o
+mesmo descasamento já registrado no item resolvido "375px
+name-truncation bug"); nenhum tooltip existia nos lugares que truncavam
+(TaskRow, BacklogRow, AddCandidateRow, cards do Kanban/Priority,
+InlineEntityPreview, SequenceChip); o nome ficava sempre em uma linha mesmo
+onde havia espaço vertical de sobra (cards, pills); e o `StatusBadge`
+gastava ~48–55px na frente do nome.
+
+**Fragmentação** — sete renderizadores de nome de tarefa escritos
+independentemente (TaskRow, BacklogRow, AddCandidateRow, os cards de
+Kanban e Priority — praticamente duplicados —, `TaskPillBody` do Dashboard,
+`InlineEntityPreview`/`SequenceChip`), cada um reescolhendo seus próprios
+badges, suas próprias classes de truncamento e sem tooltip. Por isso uma
+correção feita num lugar não se propagava.
+
+**O que foi feito nesta PR** (refatoração de UI, sem mudança de schema):
+
+- `src/lib/taskBadges.ts` — lógica pura (testada, sem jsdom) que decide
+  quais badges um render de tarefa mostra (hoje só a densidade `row`, a
+  única com consumidor) e documenta, em `DISCARD_ORDER`, a ordem em que
+  eles deveriam ceder espaço ao nome sob pressão de largura: estimate e os
+  dois contadores de sequência primeiro, depois scheduled, depois target;
+  status/priority/due até o fim. O modelo de largura em JS que escolhia o
+  corte (`pickBadgesForWidth`) foi removido no commit 72a26e4: ninguém o
+  chamava, porque o descarte real é CSS (ver abaixo) — `DISCARD_ORDER`
+  ficou como documentação dessa ordem, não como código que roda. Também
+  carrega `isCancelledName` (decisão de line-through).
+- `src/components/tasks/TaskName.tsx` — único renderizador de nome de
+  tarefa do app: sempre `title={name}` (tooltip), `lines={1|2}`
+  (truncate vs. line-clamp-2), line-through para `cancelled`.
+- `src/components/tasks/TaskRowBadges.tsx` + `TaskRow.tsx` — mapeia
+  `taskBadges.ts` para os badges reais; `TaskRow` passa a ser
+  `@container` com `@md:flex-row` (Tailwind v4 container queries nativas,
+  nenhuma dependência nova) em vez do breakpoint de viewport antigo, e o
+  cluster de badges vira `min-w-0 shrink` com um piso `min-w-[20ch]` no
+  bloco do nome — o déficit de largura agora sai dos badges, não do nome.
+  O descarte real é feito via classes de container-query literais em
+  `taskRowBadgeVisibility.ts` (Tailwind precisa ver a classe como texto no
+  código-fonte para incluir no build; não dá pra gerar o breakpoint a
+  partir de um número calculado em JS). Na forma em que o PR está, só o
+  `estimate` se esconde — entre `@md` e `@lg` —; os demais badges
+  renderizam em qualquer largura, e abaixo de `@md` o cluster usa
+  `flex-wrap` porque a linha empilha e não há disputa com o nome.
+- `src/components/tasks/TaskCard.tsx` — unifica os cards de `KanbanBoard`
+  e `PriorityBoard` (`secondary: 'status' | 'priority'` cobre a única
+  diferença real), usando `TaskName lines={2}`.
+- `EntityChip.tsx`/`InlineEntityPreview.tsx` (chat) — removido o
+  `max-w-xs` do botão (devolve ~90px ao nome, o lugar onde o truncamento
+  era pior) e troca o rótulo textual "task"/"project" pelos mesmos ícones
+  do nav (`ListTodo`/`FolderKanban`).
+- `BacklogRow`, `AddCandidateRow`, `TaskPillBody` (Dashboard) e
+  `SequenceChip` (TaskDetailModal) passaram a usar `TaskName` — ganham
+  tooltip de graça e perdem a regra de truncamento divergente própria. O
+  input de nome editável no header do modal **não** foi trocado — é um
+  campo de edição, não um render truncado, e já está em largura total.
+- `SigilsPage.tsx` — escada de larguras do `TaskRow` (256/320/390/480/
+  560/780px, as larguras reais dos containers do app) sobre o task "full"
+  de stress, mais swatches das formas unificadas (`TaskCard`, a pill do
+  Dashboard via `TaskPillBody` — exportado de `DashboardPage`; o shell da
+  pill (`pillClassName`) segue privado, então o swatch reescreve essas
+  classes à mão —, o chip inline do chat).
+
+**Testes**: `src/lib/taskBadges.test.ts` (TDD — escrito antes da
+implementação), cobrindo hoje: nenhum badge para campos nulos/zero; ordem
+canônica de badges presentes; contagem nos badges de sequência;
+`cancelled` produz line-through. Os testes do modelo de largura (ordem de
+descarte sob largura decrescente, piso do nome) saíram junto com
+`pickBadgesForWidth` no commit 72a26e4. `taskRowBadgeVisibility.test.ts`
+fixa que `priority`/`due` não têm classe condicional. Sem teste de DOM (o
+repo não tem jsdom/@testing-library, e CLAUDE.md pede para não inventar
+onde não havia). `npm run typecheck`, `npm run lint` (zero warnings),
+`npm run test` (suíte completa, 27 testes) e `npm run build` passam.
+**Não verificado interativamente num browser** — esta sessão correu em background sem
+acesso de clique; a verificação manual nos 390/768/1440px e na escada do
+Sigils listada no plano original fica pendente para quem revisar o PR (o
+app roda limpo no `vite dev`, sem erro de console na carga inicial do
+HTML).
+
+**Decisões deliberadamente não resolvidas aqui** (do item
+[Components — entity chips](#components--entity-chips)): normalização de
+altura dos chips, e o primitivo `Chip` compartilhado. Também não criada
+uma variante icon-only do `StatusBadge` (ponto 9 do plano original — é
+mudança de design system própria, encosta na decisão de altura acima).
+
+**Revisão da PR #104 — três achados, decididos pelo dono no Telegram**:
+
+- `taskRowBadgeVisibility.ts` — o comentário do bloco citava `@lg` como
+  64rem; na escala de container do Tailwind v4, `@lg` é 32rem (64rem é
+  `@5xl`). Comportamento mantido (já era o correto: o estimate só some
+  entre 448px e 512px de largura do container, não no desktop padrão);
+  o comentário agora registra essa faixa em pixels para não reincidir no
+  mesmo erro de escala.
+- `TaskRowBadges.tsx` — `TargetBadge`/`ScheduledBadge` ganharam uma prop
+  `className` só para receber `hideClass`, que para eles é sempre string
+  vazia (`HIDE_UNTIL_CONTAINER` só tem entrada pra `estimate`). Mantidas
+  as props `className` nos dois badges compartilhados como API deliberada
+  (são componentes de UI genéricos, e a prop é padrão no resto do repo),
+  mas paramos de passar `hideClass` pra eles; a leitura do mapa moveu pro
+  `case 'estimate'`.
+- `EntityChip.tsx` — o `max-w-xs` também saiu do ramo de evento
+  (`InlineEventPreview`), que a PR não precisava tocar. Mantido assim de
+  propósito: o chip de evento no chat passa a ser full-width igual aos
+  chips de task/project, em vez de ficar fixo em 20rem — os três tipos de
+  chip ficam coerentes. Normalização de altura/chip-primitivo continua
+  fora do escopo (ver decisão acima).
+
+Pendente: o usuário dizer **"approved"**.
+
+**Revisão da PR #104 — quarta passada, decidida pelo dono no Telegram**:
+
+- `TaskCard.tsx` — decisão revertida: `TaskName lines={2}` (`line-clamp-2`)
+  ia na direção contrária ao objetivo do item. Antes do PR o nome no card
+  (Kanban/Priority) não truncava nunca (`<p>` sem clamp); o PR introduziu
+  um clamp de 2 linhas onde não havia truncamento algum, numa superfície em
+  que vertical é o eixo barato (as colunas já rolam). `TaskName` ganhou um
+  terceiro modo, `lines={0}` (só `min-w-0 flex-1`, sem `truncate` nem
+  `line-clamp`), e `TaskCard` passou a usá-lo — nome do card volta a
+  quebrar em quantas linhas precisar, mantendo o `title` que `TaskName` já
+  dá de graça.
+- `TaskRowBadges.tsx` — o `estimateMinutes as number` saiu: `estimate`
+  agora usa o campo `count` do `BadgeDescriptor` (o mesmo mecanismo que
+  `seqBefore`/`seqAfter` já usavam), carregado em `buildDescriptor`
+  (`taskBadges.ts`) só quando `estimateMinutes` é truthy. O renderizador
+  lê `badge.count` em vez de reler a prop bruta — o compilador volta a
+  vigiar o acoplamento entre "o descritor existe" e "o valor não é null".
+- `BacklogList.tsx`/`InlineEntityPreview.tsx`/`TaskPillBody` (Dashboard) —
+  **não tocados nesta PR.** `presentBadges`/`TaskRowBadges` só têm um
+  consumidor real (`TaskRow`); os outros quatro renderizadores continuam
+  montando seu próprio cluster de badges à mão, com ordem e `shrink-0
+  flex-wrap` próprios — exatamente o cluster que disputa largura com o
+  nome, a parte que de fato causava truncamento. Decisão do dono: manter
+  esta PR restrita ao `TaskName`, e abrir
+  [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)
+  como item próprio para migrar os quatro renderizadores — a essa migração
+  pertence também a resposta a por que `Density` hoje só tem `'row'` e por
+  que `presentBadges` tem um único chamador: não é abstração especulativa,
+  é um primeiro passo que ainda não foi completado.
+
+Pendente: o usuário dizer **"approved"**.
+
+---
+
+## Unificar o cluster de badges, não só o nome
+
+started 2026-12-04
+
+Aberto na quarta passada de revisão da PR #104
+([Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente)):
+aquela PR unificou só o **nome** da tarefa (`TaskName`, aplicado em cinco
+renderizadores), deixando o **cluster de badges** — `PriorityBadge` +
+`TargetBadge` + `DueBadge` + `ProjectChip`/`StatusBadge`, que é a parte que
+de fato disputa largura com o nome e causa o truncamento — com quatro
+implementações independentes, cada uma com sua própria ordem e seu próprio
+`shrink-0 flex-wrap`:
+
+- `BacklogRow` e `AddCandidateRow` (`src/components/tasks/BacklogList.tsx`).
+- `InlineEntityPreview` (`src/components/assistant/InlineEntityPreview.tsx`)
+  — `StatusBadge`/`PriorityBadge`/`DueBadge` soltos.
+- `TaskPillBody` (`src/pages/DashboardPage.tsx`).
+
+Só `TaskRow` usa o dono real da decisão (`presentBadges` em
+`src/lib/taskBadges.ts` + `TaskRowBadges.tsx`) — por isso `presentBadges`
+tem hoje um único chamador e o eixo `Density` (que só tem `'row'`) parece
+inerte. Isso não é sinal de excesso de abstração: é sinal de que a
+migração parou na primeira linha. Se os outros quatro renderizadores
+migrarem para `taskBadges.ts`, `Density` ganha um segundo valor real (ex.
+`'pill'`/`'preview'`) e `presentBadges` ganha chamadores de verdade; se a
+decisão for não migrar, a conclusão correta é a oposta — simplificar
+`taskBadges.ts` de volta a uma função sem o conceito de densidade. São
+saídas opostas para o mesmo sintoma, por isso o item pede decidir as duas
+juntas (migrar vs. simplificar), não uma por vez.
+
+Pendente: escolher migrar os quatro renderizadores para `taskBadges.ts`/
+`TaskRowBadges`-like, ou simplificar `taskBadges.ts` se a densidade `row`
+for a única que algum dia existirá.
 
 ---
 
