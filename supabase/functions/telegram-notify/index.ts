@@ -187,10 +187,13 @@ async function buildWeatherBlock(): Promise<string | null> {
     const nowIndex = hours.findIndex((h) => h.time === nowKey);
     const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
     const dryWindows = findDryWindows(hours);
-    const rainy = isRainProbable(day.precipitationProbabilityMax);
     // Clothing advice is for what's left of the day, not hours already
-    // past (e.g. the pre-dawn low the 08:00 digest will never see).
-    const clothing = clothingAdvice(hours.slice(Math.max(nowIndex, 0)), rainy);
+    // past (e.g. the pre-dawn low the 08:00 digest will never see) — and so
+    // is the rain flag feeding it, or a chuvisco at 04:00 with 0% chance the
+    // rest of the day still triggers "leve guarda-chuva" at 08:00.
+    const visibleHours = hours.slice(Math.max(nowIndex, 0));
+    const rainy = visibleHours.some((h) => isRainProbable(h.precipitationProbability));
+    const clothing = clothingAdvice(visibleHours, rainy);
     const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
     const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
 
@@ -241,7 +244,7 @@ async function buildWeatherBlock(): Promise<string | null> {
           ? `, ${hour.precipitationProbability}% de chuva`
           : '';
       lines.push(
-        `"${ev.name}" (${ev.location}) às ${hour.time.slice(-5)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
+        `"${ev.name}" (${ev.location}) às ${formatTime(start)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
       );
     }
 

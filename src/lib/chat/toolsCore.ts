@@ -1332,7 +1332,7 @@ export async function executeTool(
       }
       const clothing = clothingAdvice(
         clothingHours,
-        isRainProbable(day?.precipitationProbabilityMax)
+        clothingHours.some((h) => isRainProbable(h.precipitationProbability))
       );
 
       return {
