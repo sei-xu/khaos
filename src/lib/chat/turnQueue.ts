@@ -8,21 +8,12 @@
 // "run one turn" function by the caller, so it stays free of React/Supabase
 // and is unit-testable with a fake run().
 
-interface QueueItem<T> {
-  id: string;
-  payload: T;
-}
-
 export class TurnQueue<T> {
-  private items: QueueItem<T>[] = [];
+  private items: T[] = [];
   private draining = false;
 
-  enqueue(id: string, payload: T): void {
-    this.items.push({ id, payload });
-  }
-
-  get isDraining(): boolean {
-    return this.draining;
+  enqueue(payload: T): void {
+    this.items.push(payload);
   }
 
   // Serially awaits `run` for each item in FIFO order, including items
@@ -39,9 +30,9 @@ export class TurnQueue<T> {
     try {
       while (this.items.length > 0) {
         const next = this.items.shift();
-        if (!next) break;
+        if (next === undefined) break;
         try {
-          await run(next.payload);
+          await run(next);
         } catch {
           // run() owns reporting its own errors; the queue's job is just
           // to keep draining the rest.

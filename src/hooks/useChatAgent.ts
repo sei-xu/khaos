@@ -115,10 +115,11 @@ export function useChatAgent() {
         messagesRef.current = updatedHistory;
         setMessages(updatedHistory);
         // Awaited so a turn isn't "finished" until it's persisted: this
-        // keeps isSending — which doubles as useDbChangeFeed's "a turn is
-        // in flight" suppression — true across the write, and guarantees a
-        // remount's loadHistory() (AppShell unmounts on /dev/vortex/*) sees
-        // the turn instead of the history as it stood before it.
+        // keeps isSending true across the write — so the next queued turn
+        // doesn't start while this one is still being saved — and
+        // guarantees a remount's loadHistory() (AppShell unmounts on
+        // /dev/vortex/*) sees the turn instead of the history as it stood
+        // before it.
         await saveHistory(updatedHistory);
         return updatedHistory;
       } catch (err) {
@@ -163,8 +164,7 @@ export function useChatAgent() {
 
   const enqueueTurn = useCallback(
     (item: QueuedChatTurn) => {
-      const id = `turn-${++turnCounterRef.current}`;
-      queueRef.current.enqueue(id, item);
+      queueRef.current.enqueue(item);
       void queueRef.current.drain(runQueuedTurn);
     },
     [runQueuedTurn]

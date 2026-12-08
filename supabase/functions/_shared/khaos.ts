@@ -36,8 +36,8 @@ export const MODEL_NAME = Deno.env.get('LLM_MODEL') ?? 'claude-sonnet-5';
 export const TIMEZONE = Deno.env.get('TELEGRAM_TIMEZONE') ?? 'America/Sao_Paulo';
 // Base URL of the deployed app, used to turn [[task:uuid]] etc. tokens into
 // real Telegram links (see renderForTelegram below). Unset means the bot
-// can't know a valid app URL — renderTelegramMessage degrades to stripping
-// tokens rather than emit a broken link.
+// can't know a valid app URL — renderTelegramMessage then degrades each
+// token to the entity's plain name rather than emit a broken link.
 const KHAOS_APP_URL = (Deno.env.get('KHAOS_APP_URL') ?? '').replace(/\/$/, '') || null;
 
 const MAX_TOOL_ROUNDS = 6;
@@ -291,9 +291,10 @@ async function resolveEntityForTelegram(
   return { name: row.name, projectId: row.project_id };
 }
 
-// Resolves every [[type:uuid]] token into an <a href> link (or strips it if
-// KHAOS_APP_URL isn't configured / the id doesn't resolve) and pulls a
-// trailing [[confirm: ...]] token out into an inline_keyboard — see
+// Resolves every [[type:uuid]] token into an <a href> link (or into the
+// entity's plain name if KHAOS_APP_URL isn't configured, or strips it if the
+// id doesn't resolve) and pulls a [[confirm: ...]] token out into an
+// inline_keyboard — see
 // telegramRender.ts. Exported so telegram-bot and telegram-notify don't each
 // re-wire resolveEntityForTelegram + KHAOS_APP_URL themselves.
 export async function renderForTelegram(text: string): Promise<{

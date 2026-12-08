@@ -15,9 +15,9 @@ describe('TurnQueue', () => {
   it('drains in FIFO order', async () => {
     const queue = new TurnQueue<string>();
     const order: string[] = [];
-    queue.enqueue('a', 'A');
-    queue.enqueue('b', 'B');
-    queue.enqueue('c', 'C');
+    queue.enqueue('A');
+    queue.enqueue('B');
+    queue.enqueue('C');
 
     await queue.drain(async (payload) => {
       order.push(payload);
@@ -38,13 +38,13 @@ describe('TurnQueue', () => {
     const order: string[] = [];
     const first = deferred<void>();
 
-    queue.enqueue('a', 'A');
+    queue.enqueue('A');
     const drainPromise = queue.drain(async (payload) => {
       order.push(payload);
       if (payload === 'A') {
         // While the first item is still running, more arrive.
-        queue.enqueue('b', 'B');
-        queue.enqueue('c', 'C');
+        queue.enqueue('B');
+        queue.enqueue('C');
         await first.promise;
       }
     });
@@ -62,8 +62,8 @@ describe('TurnQueue', () => {
     const queue = new TurnQueue<string>();
     let concurrent = 0;
     let maxConcurrent = 0;
-    queue.enqueue('a', 'A');
-    queue.enqueue('b', 'B');
+    queue.enqueue('A');
+    queue.enqueue('B');
 
     const run = async () => {
       concurrent++;
@@ -82,9 +82,9 @@ describe('TurnQueue', () => {
   it('a failing turn does not stop the rest of the queue from draining', async () => {
     const queue = new TurnQueue<string>();
     const order: string[] = [];
-    queue.enqueue('a', 'A');
-    queue.enqueue('b', 'B');
-    queue.enqueue('c', 'C');
+    queue.enqueue('A');
+    queue.enqueue('B');
+    queue.enqueue('C');
 
     await queue.drain(async (payload) => {
       order.push(payload);
