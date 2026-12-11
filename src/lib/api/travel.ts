@@ -15,18 +15,29 @@ export interface TravelSettingsInput {
 }
 
 export const travelSettingsApi = {
-  // Singleton row (id = true), seeded by migration 20261203010000 so it
-  // always exists — the column `default`s are the only source of truth for
-  // an unconfigured setting, not a hand-maintained TS copy of them, so the
-  // chat's query_rows over this table sees the same thing the UI shows.
+  // Singleton row (id = true). Migration 20261203010000 seeds it, but that
+  // seed is an optimization, not a precondition: a schema-only restore (no
+  // data), or a `delete_rows` through the assistant's own ALLOWED_TABLES
+  // entry for this table, can leave it missing, and the column `default`s
+  // are the only source of truth for an unconfigured setting — not a
+  // hand-maintained TS copy of them — so recreating it here (rather than
+  // falling back to a TS default) keeps the DB the one source of truth the
+  // chat's query_rows over this table also sees.
   async get(): Promise<TravelSettings> {
     const { data, error } = await supabase
       .from('travel_settings')
       .select('*')
       .eq('id', true)
-      .single();
+      .maybeSingle();
     if (error) throw error;
-    return data;
+    if (data) return data;
+    return unwrap(
+      await supabase
+        .from('travel_settings')
+        .upsert({ id: true })
+        .select()
+        .single()
+    );
   },
 
   async update(patch: TravelSettingsInput): Promise<TravelSettings> {

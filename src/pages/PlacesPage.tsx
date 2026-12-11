@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Plus, Trash2, MapPin } from 'lucide-react';
 import { usePlaces, usePlaceMutations } from '../hooks/usePlaces';
 import {
@@ -15,39 +15,25 @@ import {
 } from '../lib/constants';
 import type { PlaceKind, TransportMode } from '../lib/types';
 import { resolveNumericDraft } from '../lib/numericSettingDraft';
+import { useDebouncedField } from '../hooks/useDebouncedField';
 
-// Local draft for a numeric settings field: typing only updates state, the
-// mutation fires on blur. Keeps the field in sync with the server value
-// while untouched, but stops following it once the user starts editing, so
-// a mid-edit refetch can't clobber what they're typing (TaskDetailModal's
-// draft pattern, src/components/tasks/TaskDetailModal.tsx:433). The clamp/
-// commit decision itself is resolveNumericDraft (src/lib/numericSettingDraft.ts).
-function useNumericSettingDraft(value: number, clamp: (n: number) => number) {
-  const [draft, setDraft] = useState(String(value));
-  const dirtyRef = useRef(false);
-
-  useEffect(() => {
-    if (!dirtyRef.current) setDraft(String(value));
-  }, [value]);
-
-  function onChange(next: string) {
-    dirtyRef.current = true;
-    setDraft(next);
-  }
-
-  function flush(commit: (n: number) => void) {
-    dirtyRef.current = false;
-    const { next, shouldCommit } = resolveNumericDraft(draft, clamp, value);
-    // Snap the field to what is actually going to be stored: clamping (or a
-    // draft that doesn't parse) makes `next` differ from what was typed, and
-    // when the clamped value already equals `value` nothing is written, so
-    // no refetch comes along to resync the input — it would otherwise keep
-    // displaying a number the database never had.
-    setDraft(String(next));
-    if (shouldCommit) commit(next);
-  }
-
-  return { draft, onChange, flush };
+// Local draft for a numeric settings field, built on useDebouncedField (the
+// repo's own fix for the "rejected echo" bug a hand-rolled dirty flag can't
+// resolve — see useDebouncedField.ts and src/lib/debouncedField.ts). The
+// draft stays a string; resolveNumericDraft (src/lib/numericSettingDraft.ts)
+// is still the pure clamp/commit decision, applied inside the wrapped commit
+// so the hook's own reconciliation (including rolling back a failed
+// mutation) takes care of snapping the field back to the server's value.
+function useNumericSettingDraft(
+  value: number,
+  clamp: (n: number) => number,
+  commit: (n: number) => void | Promise<unknown>
+) {
+  const { draft, set, flush } = useDebouncedField(String(value), (next) => {
+    const resolved = resolveNumericDraft(next, clamp, value);
+    if (resolved.shouldCommit) return commit(resolved.next);
+  });
+  return { draft, onChange: set, flush };
 }
 
 export default function PlacesPage() {
@@ -62,14 +48,16 @@ export default function PlacesPage() {
 
   const arriveEarlyDraft = useNumericSettingDraft(
     settings?.default_arrive_early_minutes ?? 0,
-    (n) => Math.max(0, n)
+    (n) => Math.max(0, n),
+    (n) => updateSettings.mutateAsync({ defaultArriveEarlyMinutes: n })
   );
   // 0-100 is the travel_settings_rain_probability_threshold_range check —
   // clamping here keeps an out-of-range keystroke from becoming a rejected
   // write whose error nothing surfaces.
   const rainThresholdDraft = useNumericSettingDraft(
     settings?.rain_probability_threshold ?? 0,
-    (n) => Math.min(100, Math.max(0, n))
+    (n) => Math.min(100, Math.max(0, n)),
+    (n) => updateSettings.mutateAsync({ rainProbabilityThreshold: n })
   );
 
   function handleSubmit(e: React.FormEvent) {
@@ -210,11 +198,7 @@ export default function PlacesPage() {
               min={0}
               value={arriveEarlyDraft.draft}
               onChange={(e) => arriveEarlyDraft.onChange(e.target.value)}
-              onBlur={() =>
-                arriveEarlyDraft.flush((n) =>
-                  updateSettings.mutate({ defaultArriveEarlyMinutes: n })
-                )
-              }
+              onBlur={arriveEarlyDraft.flush}
             />
           </div>
           <div>
@@ -227,11 +211,7 @@ export default function PlacesPage() {
               max={100}
               value={rainThresholdDraft.draft}
               onChange={(e) => rainThresholdDraft.onChange(e.target.value)}
-              onBlur={() =>
-                rainThresholdDraft.flush((n) =>
-                  updateSettings.mutate({ rainProbabilityThreshold: n })
-                )
-              }
+              onBlur={rainThresholdDraft.flush}
             />
           </div>
           <div className="flex items-end pb-2">

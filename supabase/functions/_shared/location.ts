@@ -41,16 +41,10 @@ export function buildPlacesByAddress(data: PlaceRow[]): Map<string, string> {
 // between them from a piece of location text, so push conflicts and pull
 // both produce the same shape instead of push conflicts leaving a place_id
 // that disagrees with a freshly-written location_text.
-//
-// Returns null when placesByAddress itself is null (the places query
-// failed) — callers must then leave place_id/location_text untouched rather
-// than resolve against an empty map, which would read as "no place matched"
-// and silently unlink every pulled event's place.
 export function locationPatch(
   locationText: string | null,
-  placesByAddress: Map<string, string> | null
-): { place_id: string | null; location_text: string | null } | null {
-  if (!placesByAddress) return null;
+  placesByAddress: Map<string, string>
+): { place_id: string | null; location_text: string | null } {
   const placeId = locationText?.trim()
     ? (placesByAddress.get(locationText.trim().toLowerCase()) ?? null)
     : null;
@@ -66,9 +60,55 @@ export function locationPatch(
 // that locationPatch's match-by-text alone can't distinguish from "unset".
 export function locationFieldPatch(
   item: LocationSource,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): { place_id: string | null; location_text: string | null } | null {
   if (item.location === undefined) return null;
   if (item.location === '') return { place_id: null, location_text: null };
   return locationPatch(item.location, placesByAddress);
+}
+
+// The place an event is currently linked to, as read back alongside the
+// row (applyPulledItem's existing-row branch, handlePushConflict).
+export interface CurrentPlace {
+  address: string | null;
+  name: string;
+}
+
+// locationPatch resolves ambiguous keys (two places that normalize to the
+// same address, or the same name) by "last one wins" in buildPlacesByAddress
+// — deliberately, since rejecting the key instead would read as "no place
+// matched" and unlink every event tied to either place on every sync. That
+// last-one-wins pick can disagree with the place the event is *already*
+// linked to, and our own push round-trips location text back through pull
+// (toGoogleEventBody -> Google -> here), so resolving blindly can re-point
+// place_id away from a link the user made, with no edit on either side.
+//
+// This guards exactly that: when the incoming text still normalizes to the
+// place already linked (by its address, or its name when address is blank),
+// the link is left untouched instead of being run through the ambiguous
+// map at all. The map only gets to decide when the current link doesn't
+// already explain the text — i.e. it genuinely changed.
+export function locationPatchForExisting(
+  locationText: string | null,
+  placesByAddress: Map<string, string>,
+  current: CurrentPlace | null
+): { place_id: string | null; location_text: string | null } | null {
+  if (current && locationText?.trim()) {
+    const currentKey = (
+      current.address?.trim() || current.name.trim()
+    ).toLowerCase();
+    if (currentKey === locationText.trim().toLowerCase()) return null;
+  }
+  return locationPatch(locationText, placesByAddress);
+}
+
+// locationFieldPatch's existing-row counterpart — see locationPatchForExisting.
+export function locationFieldPatchForExisting(
+  item: LocationSource,
+  placesByAddress: Map<string, string>,
+  current: CurrentPlace | null
+): { place_id: string | null; location_text: string | null } | null {
+  if (item.location === undefined) return null;
+  if (item.location === '') return { place_id: null, location_text: null };
+  return locationPatchForExisting(item.location, placesByAddress, current);
 }

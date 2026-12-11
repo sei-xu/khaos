@@ -31,7 +31,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { parseRange, rangeLiteral } from '../_shared/range.ts';
-import { buildPlacesByAddress, locationFieldPatch, locationPatch } from '../_shared/location.ts';
+import { buildPlacesByAddress, locationFieldPatchForExisting, locationPatch } from '../_shared/location.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -245,7 +245,7 @@ async function handlePushConflict(
   row: EventRow,
   calendarId: string,
   accessToken: string,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): Promise<void> {
   if (!row.google_event_id) return;
   const res = await googleFetch(
@@ -266,10 +266,13 @@ async function handlePushConflict(
   if (parsed) {
     patch.name = parsed.name;
     patch.duration = parsed.duration;
-    // locationFieldPatch leaves place_id/location_text untouched when
-    // Google reports no location field at all on this refetch — same rule
-    // applyPulledItem's existing-row branch follows, below.
-    const locPatch = locationFieldPatch(current, placesByAddress);
+    // locationFieldPatchForExisting leaves place_id/location_text untouched
+    // when Google reports no location field at all on this refetch, and
+    // also when the refetched text still normalizes to the place this row
+    // is already linked to — see its comment in _shared/location.ts for why
+    // resolving blindly through the (possibly ambiguous) address/name map
+    // can re-point place_id with no edit on either side.
+    const locPatch = locationFieldPatchForExisting(current, placesByAddress, row.place);
     if (locPatch) Object.assign(patch, locPatch);
   }
   const detail = conflictDetail(row.name);
@@ -281,7 +284,7 @@ async function pushOne(
   row: EventRow,
   account: Account,
   accessToken: string,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): Promise<void> {
   const calendarId = row.google_calendar_id ?? account.calendar_id;
   const needsDelete = row.deleted_at !== null || row.event_type !== 'fixed';
@@ -370,7 +373,7 @@ async function pushOne(
 async function runPush(
   account: Account,
   accessToken: string,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): Promise<void> {
   const { data, error } = await db
     .from('events')
@@ -423,12 +426,12 @@ async function applyPulledItem(
   item: GoogleEventItem,
   calendarId: string,
   windowStart: Date,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): Promise<void> {
   const googleId = item.id;
   const { data: existing, error } = await db
     .from('events')
-    .select('id,name,sync_dirty,google_etag')
+    .select('id,name,sync_dirty,google_etag,place:places(address,name)')
     .eq('google_calendar_id', calendarId)
     .eq('google_event_id', googleId)
     .maybeSingle();
@@ -473,11 +476,15 @@ async function applyPulledItem(
       google_etag: item.etag ?? null,
       google_synced_at: new Date().toISOString(),
     };
-    // locationFieldPatch leaves place_id/location_text alone when Google
-    // reports no location field at all on this pull, instead of wiping a
-    // place the user linked by hand (or a locally-edited location_text) on
-    // every sync.
-    const locPatch = locationFieldPatch(item, placesByAddress);
+    // locationFieldPatchForExisting leaves place_id/location_text alone
+    // when Google reports no location field at all on this pull (instead of
+    // wiping a place the user linked by hand, or a locally-edited
+    // location_text, on every sync), and also when the pulled text still
+    // normalizes to the place already linked — see its comment in
+    // _shared/location.ts for why resolving blindly through the (possibly
+    // ambiguous) address/name map can re-point place_id with no edit on
+    // either side, e.g. on the echo of our own push round-tripping back.
+    const locPatch = locationFieldPatchForExisting(item, placesByAddress, existing.place ?? null);
     if (locPatch) Object.assign(patch, locPatch);
     await applySyncedUpdate(existing.id, patch);
     await logSync('pull', conflict ? 'conflict' : 'updated', existing.id, googleId, detail);
@@ -496,10 +503,6 @@ async function applyPulledItem(
       name: parsed.name,
       event_type: 'fixed',
       duration: parsed.duration,
-      // locationPatch returns null when placesByAddress is null (the places
-      // query failed); spreading null is a no-op, so the row is inserted
-      // with place_id/location_text left at their column defaults (null)
-      // rather than guessed at from an incomplete places list.
       ...locationPatch(parsed.locationText, placesByAddress),
       google_event_id: googleId,
       google_calendar_id: calendarId,
@@ -531,7 +534,7 @@ async function runPullOnce(
   account: Account,
   accessToken: string,
   syncToken: string | undefined,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): Promise<'ok' | 'fullSyncRequired'> {
   const isFull = !syncToken;
   const windowStart = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
@@ -589,7 +592,7 @@ async function runPullOnce(
 async function runPull(
   account: Account,
   accessToken: string,
-  placesByAddress: Map<string, string> | null
+  placesByAddress: Map<string, string>
 ): Promise<void> {
   let syncToken = account.sync_token ?? undefined;
   // At most one retry: a full sync (no syncToken) can't itself 410.

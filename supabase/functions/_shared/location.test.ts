@@ -26,10 +26,6 @@ describe('buildPlacesByAddress', () => {
 });
 
 describe('locationPatch', () => {
-  it('leaves place_id/location_text untouched when the places map is null', () => {
-    expect(locationPatch('Av. Paulista 1000', null)).toBeNull();
-  });
-
   it('matches by address', () => {
     const map = buildPlacesByAddress([
       { id: 'a', address: 'Av. Paulista 1000', name: 'Office' },
@@ -75,12 +71,6 @@ describe('locationFieldPatch', () => {
       place_id: null,
       location_text: null,
     });
-  });
-
-  it('leaves everything untouched when the places map itself is null', () => {
-    expect(
-      locationFieldPatch({ location: 'Av. Paulista 1000' }, null)
-    ).toBeNull();
   });
 
   it('matches by address', () => {
