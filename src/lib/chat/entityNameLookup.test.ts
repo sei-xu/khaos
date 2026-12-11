@@ -15,6 +15,7 @@ function moment(overrides: Partial<MomentRow>): MomentRow {
     section_id: null,
     project_id: null,
     routine_id: null,
+    event_id: null,
     ...overrides,
   };
 }
@@ -50,6 +51,7 @@ describe('entityTableFor', () => {
     expect(entityTableFor(moment({ section_id: 's1' }))).toBe('sections');
     expect(entityTableFor(moment({ project_id: 'p1' }))).toBe('projects');
     expect(entityTableFor(moment({ routine_id: 'r1' }))).toBe('routines');
+    expect(entityTableFor(moment({ event_id: 'e1' }))).toBe('events');
   });
 
   it('is null when no entity column is set', () => {

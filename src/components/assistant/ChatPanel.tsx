@@ -161,7 +161,9 @@ function ActivityLine({ items }: { items: DbChangeItem[] }) {
                 />
               </div>
             ) : (
-              <span className="truncate">{item.entityId}</span>
+              <span className="truncate">
+                {item.entityName ?? item.entityId}
+              </span>
             )}
           </div>
         );

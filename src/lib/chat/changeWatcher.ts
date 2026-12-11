@@ -14,6 +14,7 @@ export interface MomentRow {
   section_id: string | null;
   project_id: string | null;
   routine_id: string | null;
+  event_id: string | null;
   // Not a moments column — attached by useDbChangeFeed.ts (a follow-up
   // query against the entity's own table, unfiltered by status/deleted_at)
   // before formatDbChangePrefix runs, so the prefix — and ActivityLine's
@@ -165,9 +166,16 @@ export function formatDbChangePrefix(rows: MomentRow[]): string {
           ? 'project'
           : r.routine_id
             ? 'routine'
-            : 'unknown';
+            : r.event_id
+              ? 'event'
+              : 'unknown';
     const entityId =
-      r.task_id ?? r.section_id ?? r.project_id ?? r.routine_id ?? 'unknown';
+      r.task_id ??
+      r.section_id ??
+      r.project_id ??
+      r.routine_id ??
+      r.event_id ??
+      'unknown';
     const name =
       r.entity_name != null ? sanitizeMomentText(r.entity_name) : null;
     const namePart = name ? ` "${name}"` : '';
