@@ -18,9 +18,18 @@ import { executeTool as coreExecuteTool } from './toolsCore';
 // client rather than per-call. A distinct `auth.storageKey` keeps it from
 // sharing supabase-js's default storage key with the app's main client
 // (supabaseClient.ts) — otherwise supabase-js logs "Multiple GoTrueClient
-// instances detected in the same browser context".
+// instances detected in the same browser context". The rest of the auth
+// machinery is switched off because this client only exists to carry the
+// header: with it on, it keeps a token-refresh timer alive for a session it
+// never has, and would race the main client to consume an auth callback out
+// of the URL the day a login exists.
 const assistantDb = createKhaosClient({
-  auth: { storageKey: 'khaos-assistant' },
+  auth: {
+    storageKey: 'khaos-assistant',
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
   global: { headers: { 'x-khaos-author': 'assistant' } },
 });
 
