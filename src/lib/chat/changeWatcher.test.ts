@@ -19,15 +19,16 @@ function moment(overrides: Partial<MomentRow> = {}): MomentRow {
     section_id: null,
     project_id: null,
     routine_id: null,
+    event_id: null,
     ...overrides,
   };
 }
 
 describe('isNudgeWorthy', () => {
   it('treats status -> done/cancelled as worthy', () => {
-    expect(isNudgeWorthy(moment({ moment_type: 'status', value: 'done' }))).toBe(
-      true
-    );
+    expect(
+      isNudgeWorthy(moment({ moment_type: 'status', value: 'done' }))
+    ).toBe(true);
     expect(
       isNudgeWorthy(moment({ moment_type: 'status', value: 'cancelled' }))
     ).toBe(true);
@@ -37,15 +38,29 @@ describe('isNudgeWorthy', () => {
     expect(
       isNudgeWorthy(moment({ moment_type: 'status', value: 'in_progress' }))
     ).toBe(false);
-    expect(isNudgeWorthy(moment({ moment_type: 'status', value: 'todo' }))).toBe(
-      false
-    );
+    expect(
+      isNudgeWorthy(moment({ moment_type: 'status', value: 'todo' }))
+    ).toBe(false);
   });
 
   it('treats created/today/backlog/deleted as always worthy', () => {
     for (const moment_type of ['created', 'today', 'backlog', 'deleted']) {
       expect(isNudgeWorthy(moment({ moment_type, value: null }))).toBe(true);
     }
+  });
+
+  it('treats a backlog exit (rank -> null) as worthy too, not just a backlog entry', () => {
+    // Previously this was worthy only by accident — isNudgeWorthy ran on
+    // the raw 'backlog' moment_type regardless of which edge it was. Now
+    // it goes through normalizeMomentType, same as formatDbChangePrefix,
+    // and 'backlog_out' is an explicit member of
+    // MOMENT_TYPES_ALWAYS_WORTH_A_NUDGE rather than an accident of the gate
+    // running before the translation.
+    expect(
+      isNudgeWorthy(
+        moment({ moment_type: 'backlog', value: null, previous_value: '12' })
+      )
+    ).toBe(true);
   });
 
   it('does not treat due/estimate/priority/renamed/moved/item/note as worthy', () => {
@@ -216,5 +231,112 @@ describe('formatDbChangePrefix', () => {
     ]);
     expect(text).toContain('task task-2');
     expect(text).toContain('created');
+  });
+
+  it('strips ;()[] from a free-text value so turnPrefix.ts can parse the line back', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'renamed',
+        value: '(login); [fix]',
+        previous_value: null,
+        task_id: 'task-3',
+      }),
+    ]);
+    expect(text).toContain('login fix');
+    expect(text).not.toContain('(login)');
+    expect(text).not.toContain('login);');
+    expect(text).not.toContain('[fix]');
+  });
+
+  it('truncates a long free-text value instead of letting one item blow up the prefix', () => {
+    const longName = 'x'.repeat(100);
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'renamed',
+        value: longName,
+        previous_value: null,
+        task_id: 'task-4',
+      }),
+    ]);
+    expect(text).toContain(`${'x'.repeat(40)}…`);
+    expect(text).not.toContain(longName);
+  });
+
+  it('renders a backlog exit (rank -> null) as backlog_out, not backlog', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'backlog',
+        value: null,
+        previous_value: '12',
+        task_id: 'task-5',
+      }),
+    ]);
+    expect(text).toContain('backlog_out');
+    expect(text).not.toMatch(/: backlog /);
+  });
+
+  it('still renders a backlog entry (null -> rank) as backlog', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'backlog',
+        value: '12',
+        previous_value: null,
+        task_id: 'task-6',
+      }),
+    ]);
+    expect(text).toContain(': backlog ');
+    expect(text).not.toContain('backlog_out');
+  });
+
+  it('suppresses the redundant "->null" on a backlog exit, keeping just the prior rank', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'backlog',
+        value: null,
+        previous_value: '12',
+        task_id: 'task-7',
+      }),
+    ]);
+    expect(text).toContain('backlog_out (12)');
+    expect(text).not.toContain('->null');
+  });
+
+  it('carries the entity name alongside the id, quoted, when attached', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'deleted',
+        value: null,
+        previous_value: null,
+        task_id: 'task-8',
+        entity_name: 'Write report',
+      }),
+    ]);
+    expect(text).toContain('task task-8 "Write report": deleted');
+  });
+
+  it('omits the name segment entirely when no name was attached', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'deleted',
+        value: null,
+        previous_value: null,
+        task_id: 'task-9',
+      }),
+    ]);
+    expect(text).toContain('task task-9: deleted');
+    expect(text).not.toContain('"');
+  });
+
+  it('sanitizes quotes out of a free-text entity name', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'deleted',
+        value: null,
+        previous_value: null,
+        task_id: 'task-10',
+        entity_name: 'Say "hi"',
+      }),
+    ]);
+    expect(text).toContain('"Say hi"');
   });
 });

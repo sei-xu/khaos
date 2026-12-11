@@ -21,7 +21,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { MomentRow } from './changeWatcher';
 
 const MOMENT_COLUMNS =
-  'id, moment_type, value, previous_value, authored_by, created_at, task_id, section_id, project_id, routine_id';
+  'id, moment_type, value, previous_value, authored_by, created_at, task_id, section_id, project_id, routine_id, event_id';
 
 // How long to wait for the Realtime channel to reach SUBSCRIBED before
 // falling back to polling — Realtime may simply not be enabled on the

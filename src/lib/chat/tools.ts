@@ -5,15 +5,39 @@
 // Function (Deno) can share it. This file just injects the app's own Supabase
 // client and schema-search function, and re-exports everything the rest of the
 // app imported from here before the split, so call sites are unchanged.
-import { supabase } from '../supabaseClient';
+import { createKhaosClient } from '../supabaseClient';
 import { searchSchema } from './schemaSearch';
 import { executeTool as coreExecuteTool } from './toolsCore';
+
+// A separate client instance (same project, same anon key — the app has no
+// auth session to desync) that tags every request with
+// `x-khaos-author: assistant`, so insert_moment() (see the migration
+// alongside this change) can stamp authored_by correctly on the INSERT
+// itself instead of racing a later UPDATE. Every write this module makes is
+// the assistant acting on a tool call, so the header is global to this
+// client rather than per-call. A distinct `auth.storageKey` keeps it from
+// sharing supabase-js's default storage key with the app's main client
+// (supabaseClient.ts) — otherwise supabase-js logs "Multiple GoTrueClient
+// instances detected in the same browser context". The rest of the auth
+// machinery is switched off because this client only exists to carry the
+// header: with it on, it keeps a token-refresh timer alive for a session it
+// never has, and would race the main client to consume an auth callback out
+// of the URL the day a login exists.
+const assistantDb = createKhaosClient({
+  auth: {
+    storageKey: 'khaos-assistant',
+    persistSession: false,
+    autoRefreshToken: false,
+    detectSessionInUrl: false,
+  },
+  global: { headers: { 'x-khaos-author': 'assistant' } },
+});
 
 export function executeTool(
   rawName: string,
   args: Record<string, unknown>
 ): Promise<unknown> {
-  return coreExecuteTool({ db: supabase, searchSchema }, rawName, args);
+  return coreExecuteTool({ db: assistantDb, searchSchema }, rawName, args);
 }
 
 export {
