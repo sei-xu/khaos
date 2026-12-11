@@ -36,6 +36,24 @@ interface EntityChipProps {
   fallbackLabel?: string | null;
 }
 
+// Shared italic placeholder for all four EntityChip branches (task, project,
+// section, event) when the entity misses the React Query cache.
+function UnavailableChip({
+  entityType,
+  fallbackLabel,
+}: {
+  entityType: ChatEntityType;
+  fallbackLabel?: string | null;
+}) {
+  return (
+    <span className="text-nyx-600 text-caption my-1 block italic">
+      {fallbackLabel
+        ? `"${fallbackLabel}" (${entityType} unavailable)`
+        : `(${entityType} unavailable)`}
+    </span>
+  );
+}
+
 // Resolves a [[task:id]] / [[project:id]] / [[event:id]] token against
 // whatever's already in the React Query cache (all loaded app-wide) and
 // renders it as a clickable, formatted chip instead of raw text.
@@ -52,9 +70,7 @@ export function EntityChip({ entityType, id, fallbackLabel }: EntityChipProps) {
     const event = events.find((e) => e.id === id);
     if (!event) {
       return (
-        <span className="text-nyx-600 text-caption my-1 block italic">
-          (event unavailable)
-        </span>
+        <UnavailableChip entityType="event" fallbackLabel={fallbackLabel} />
       );
     }
     const task = event.task_id
@@ -93,11 +109,7 @@ export function EntityChip({ entityType, id, fallbackLabel }: EntityChipProps) {
     const section = sections.find((s) => s.id === id);
     if (!section) {
       return (
-        <span className="text-nyx-600 text-caption my-1 block italic">
-          {fallbackLabel
-            ? `"${fallbackLabel}" (section unavailable)`
-            : '(section unavailable)'}
-        </span>
+        <UnavailableChip entityType="section" fallbackLabel={fallbackLabel} />
       );
     }
     // Sections have no standalone route — they live inside their project's
@@ -129,11 +141,7 @@ export function EntityChip({ entityType, id, fallbackLabel }: EntityChipProps) {
 
   if (!data) {
     return (
-      <span className="text-nyx-600 text-caption my-1 block italic">
-        {fallbackLabel
-          ? `"${fallbackLabel}" (${entityType} unavailable)`
-          : `(${entityType} unavailable)`}
-      </span>
+      <UnavailableChip entityType={entityType} fallbackLabel={fallbackLabel} />
     );
   }
 

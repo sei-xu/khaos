@@ -25,7 +25,7 @@ export function InlineEntityPreview({
 }: InlineEntityPreviewProps) {
   const name = (data.name as string) || 'Untitled';
   const status = (data.status as Status) ?? 'planning';
-  const priority = (data.priority as Priority) ?? 'medium';
+  const priority = (data.priority as Priority | null) ?? null;
   const due = (data.due as string | null) ?? null;
   // Sections have no nav link of their own, hence no icon: they keep the label.
   const Icon = entityType === 'section' ? null : ENTITY_ICON[entityType];
