@@ -17,6 +17,7 @@ export type TurnPrefixType =
   | 'ui-context'
   | 'session-bootstrap'
   | 'db-change'
+  | 'digest'
   | 'plain';
 
 export interface ClassifiedTurn {
@@ -39,12 +40,22 @@ const PREFIX_NAMES: Array<{ name: string; type: TurnPrefixType }> = [
   { name: 'UI Context', type: 'ui-context' },
   { name: 'Session Bootstrap', type: 'session-bootstrap' },
   { name: 'DB Change', type: 'db-change' },
+  // telegram-notify/index.ts's DIGEST_INSTRUCTION — the morning cron job's
+  // ~40-line briefing instruction, persisted as a user-role turn in the
+  // same shared chat_history the app reads. Before this was recognized
+  // here, it fell through to `rest` whole and rendered as a raw user
+  // bubble every morning around 08:00 (nothing else strips it; it isn't
+  // stacked with any other prefix the way DB Change batches are).
+  { name: 'Morning Digest', type: 'digest' },
 ];
 
 // Given text starting at an opening "[", returns the index just past the
 // matching closing "]" (tracking nested brackets), or null if the text
 // never balances back to depth 0.
-function findMatchingBracketEnd(text: string, openIndex: number): number | null {
+function findMatchingBracketEnd(
+  text: string,
+  openIndex: number
+): number | null {
   let depth = 0;
   for (let i = openIndex; i < text.length; i++) {
     if (text[i] === '[') depth++;
@@ -91,14 +102,25 @@ export function classifyTurnPrefix(text: string): ClassifiedTurn {
 export interface DbChangeItem {
   entityType: string;
   entityId: string;
+  // The entity's name at the time of the moment, carried in the prefix
+  // itself (changeWatcher.ts's formatDbChangePrefix) — used by ActivityLine
+  // (ChatPanel.tsx) when EntityChip can't resolve the entity from its
+  // React Query caches. Those caches are filtered lists (done/cancelled
+  // projects, deleted_at IS NULL tasks/sections) that exclude the entity
+  // in exactly the cases that make a moment worth a nudge in the first
+  // place (a 'status' moment landing on done/cancelled, or a 'deleted'
+  // moment) — so without this, the activity line read "completed (project
+  // unavailable)" for the one case it exists to describe.
+  entityName: string | null;
   momentType: string;
   transition: string | null;
   authoredBy: string;
 }
 
 // Mirrors formatDbChangePrefix's line shape (changeWatcher.ts):
-// "<entityType> <entityId>: <momentType>(<transition>)? [<authoredBy>]"
-const ITEM_RE = /^(\w+) (\S+): (\w+)(?: \(([^)]*)\))? \[(\w+)\]$/;
+// "<entityType> <entityId> "<entityName>"?: <momentType>(<transition>)? [<authoredBy>]"
+const ITEM_RE =
+  /^(\w+) (\S+)(?: "([^"]*)")?: (\w+)(?: \(([^)]*)\))? \[(\w+)\]$/;
 
 export function parseDbChangeItems(body: string): DbChangeItem[] {
   return body
@@ -108,11 +130,19 @@ export function parseDbChangeItems(body: string): DbChangeItem[] {
     .map((part): DbChangeItem | null => {
       const match = ITEM_RE.exec(part);
       if (!match) return null;
-      const [, entityType, entityId, momentType, transition, authoredBy] =
-        match;
+      const [
+        ,
+        entityType,
+        entityId,
+        entityName,
+        momentType,
+        transition,
+        authoredBy,
+      ] = match;
       return {
         entityType,
         entityId,
+        entityName: entityName ?? null,
         momentType,
         transition: transition ?? null,
         authoredBy,

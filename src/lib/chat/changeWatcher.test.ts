@@ -48,6 +48,20 @@ describe('isNudgeWorthy', () => {
     }
   });
 
+  it('treats a backlog exit (rank -> null) as worthy too, not just a backlog entry', () => {
+    // Previously this was worthy only by accident — isNudgeWorthy ran on
+    // the raw 'backlog' moment_type regardless of which edge it was. Now
+    // it goes through normalizeMomentType, same as formatDbChangePrefix,
+    // and 'backlog_out' is an explicit member of
+    // MOMENT_TYPES_ALWAYS_WORTH_A_NUDGE rather than an accident of the gate
+    // running before the translation.
+    expect(
+      isNudgeWorthy(
+        moment({ moment_type: 'backlog', value: null, previous_value: '12' })
+      )
+    ).toBe(true);
+  });
+
   it('does not treat due/estimate/priority/renamed/moved/item/note as worthy', () => {
     for (const moment_type of [
       'due',
@@ -271,5 +285,57 @@ describe('formatDbChangePrefix', () => {
     ]);
     expect(text).toContain(': backlog ');
     expect(text).not.toContain('backlog_out');
+  });
+
+  it('suppresses the redundant "->null" on a backlog exit, keeping just the prior rank', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'backlog',
+        value: null,
+        previous_value: '12',
+        task_id: 'task-7',
+      }),
+    ]);
+    expect(text).toContain('backlog_out (12)');
+    expect(text).not.toContain('->null');
+  });
+
+  it('carries the entity name alongside the id, quoted, when attached', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'deleted',
+        value: null,
+        previous_value: null,
+        task_id: 'task-8',
+        entity_name: 'Write report',
+      }),
+    ]);
+    expect(text).toContain('task task-8 "Write report": deleted');
+  });
+
+  it('omits the name segment entirely when no name was attached', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'deleted',
+        value: null,
+        previous_value: null,
+        task_id: 'task-9',
+      }),
+    ]);
+    expect(text).toContain('task task-9: deleted');
+    expect(text).not.toContain('"');
+  });
+
+  it('sanitizes quotes out of a free-text entity name', () => {
+    const text = formatDbChangePrefix([
+      moment({
+        moment_type: 'deleted',
+        value: null,
+        previous_value: null,
+        task_id: 'task-10',
+        entity_name: 'Say "hi"',
+      }),
+    ]);
+    expect(text).toContain('"Say hi"');
   });
 });

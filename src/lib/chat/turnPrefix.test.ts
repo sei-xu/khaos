@@ -22,7 +22,8 @@ describe('classifyTurnPrefix', () => {
   });
 
   it('recognizes [Temporal Context: ...]', () => {
-    const text = '[Temporal Context: current_time is 2026-01-01, timezone is UTC]\nhi';
+    const text =
+      '[Temporal Context: current_time is 2026-01-01, timezone is UTC]\nhi';
     const result = classifyTurnPrefix(text);
     expect(result.type).toBe('temporal-context');
     expect(result.rest).toBe('hi');
@@ -42,6 +43,14 @@ describe('classifyTurnPrefix', () => {
     expect(result.rest).toBe('');
   });
 
+  it('recognizes [Morning Digest: ...] (telegram-notify/index.ts DIGEST_INSTRUCTION)', () => {
+    const text =
+      '[Morning Digest: automated cron job, around 08:00 local time. Query the database [[confirm: Roll forward | Skip]] end]';
+    const result = classifyTurnPrefix(text);
+    expect(result.type).toBe('digest');
+    expect(result.rest).toBe('');
+  });
+
   it('preserves real user text that follows a prefix', () => {
     const text =
       '[Temporal Context: current_time is 2026-01-01, timezone is UTC]\n[UI Context: user is currently looking at task abc]\nwhat is overdue?';
@@ -57,7 +66,8 @@ describe('classifyTurnPrefix', () => {
   });
 
   it('a DB Change batch stacked with a real user message strips only the prefix', () => {
-    const text = '[DB Change: task a: created (Foo) [user]]\nactually, mark it done too';
+    const text =
+      '[DB Change: task a: created (Foo) [user]]\nactually, mark it done too';
     const result = classifyTurnPrefix(text);
     expect(result.type).toBe('db-change');
     expect(result.rest).toBe('actually, mark it done too');
@@ -73,6 +83,7 @@ describe('parseDbChangeItems', () => {
       {
         entityType: 'task',
         entityId: 'a1',
+        entityName: null,
         momentType: 'status',
         transition: 'todo->done',
         authoredBy: 'user',
@@ -80,6 +91,7 @@ describe('parseDbChangeItems', () => {
       {
         entityType: 'project',
         entityId: 'p1',
+        entityName: null,
         momentType: 'created',
         transition: 'Foo',
         authoredBy: 'user',
@@ -93,6 +105,25 @@ describe('parseDbChangeItems', () => {
       {
         entityType: 'task',
         entityId: 'a1',
+        entityName: null,
+        momentType: 'deleted',
+        transition: null,
+        authoredBy: 'user',
+      },
+    ]);
+  });
+
+  it('REGRESSION: reads the entity name carried alongside a deleted/completed entity', () => {
+    // changeWatcher.ts's formatDbChangePrefix carries the entity's name in
+    // the line precisely because EntityChip's caches won't have it for a
+    // 'deleted' or done/cancelled 'status' moment (see ChatPanel.tsx's
+    // ActivityLine) — this is the parse side of that.
+    const items = parseDbChangeItems('task a1 "Write report": deleted [user]');
+    expect(items).toEqual([
+      {
+        entityType: 'task',
+        entityId: 'a1',
+        entityName: 'Write report',
         momentType: 'deleted',
         transition: null,
         authoredBy: 'user',

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { subscribeToMomentFeed } from '../lib/chat/momentFeed';
+import { attachEntityNames } from '../lib/chat/entityNameLookup';
 import {
   ChangeBuffer,
   canNudge,
@@ -100,7 +101,9 @@ export function useDbChangeFeed(params: {
         ...nudgeTimestampsRef.current.filter((t) => t > now - 60 * 60 * 1000),
         now,
       ];
-      onNudgeRef.current(formatDbChangePrefix(batch.rows));
+      const namedRows = await attachEntityNames(supabase, batch.rows);
+      if (cancelled) return;
+      onNudgeRef.current(formatDbChangePrefix(namedRows));
     }, FLUSH_CHECK_INTERVAL_MS);
 
     return () => {

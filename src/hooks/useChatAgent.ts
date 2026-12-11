@@ -76,11 +76,29 @@ export function useChatAgent() {
   const turnCounterRef = useRef(0);
   // Which confirmation buttons have already been clicked — shared across
   // every mounted ChatPanel (desktop rail, mobile sheet, /assistant route)
-  // since they're all views over this one agent, and reset on clearHistory:
-  // message ids are positional (`${role}-${index}`, see uiMessages below),
-  // so after a clear the history restarts from index 0 and a stale id like
-  // "assistant-5" would otherwise come back already marked confirmed in a
-  // brand-new conversation.
+  // since they're all views over this one agent, and reset on clearHistory
+  // as a belt-and-suspenders (a fresh conversation has no uids left to
+  // collide with anyway).
+  //
+  // Message ids used to be positional (`${role}-${index}`), which broke on
+  // two separate paths, not just clearHistory: runTurn (lib/chat/agent.ts)
+  // calls trimHistory and returns that *same, shortened* array as the new
+  // history, so once a conversation passes MAX_HISTORY_MESSAGES, every turn
+  // shifts older messages out and the latest assistant message keeps
+  // landing on the same index (e.g. "assistant-13") — clicking its confirm
+  // button marks that index confirmed, and the next assistant reply at the
+  // same index is born pre-disabled. msgCounterRef below gives every
+  // AgentMessage a monotonic uid at the point it's created, so neither
+  // trimming nor clearing can make two different messages collide on one
+  // id.
+  const msgCounterRef = useRef(0);
+  const assignUids = useCallback(
+    (msgs: AgentMessage[]): AgentMessage[] =>
+      msgs.map((m) =>
+        m.uid ? m : { ...m, uid: `m-${++msgCounterRef.current}` }
+      ),
+    []
+  );
   const [confirmedMessageIds, setConfirmedMessageIds] = useState<Set<string>>(
     new Set()
   );
@@ -97,7 +115,11 @@ export function useChatAgent() {
       setIsSending(true);
       if (!silent) setAssistantProcessing(true);
 
-      const newUserAgentMessage: AgentMessage = { role: 'user', content };
+      const newUserAgentMessage: AgentMessage = {
+        role: 'user',
+        content,
+        uid: `m-${++msgCounterRef.current}`,
+      };
       // messagesRef is updated by hand here, not only by the render below
       // it: the queue (turnQueue.ts) starts the next turn in the microtask
       // right after this one resolves, and that turn reads messagesRef to
@@ -111,7 +133,12 @@ export function useChatAgent() {
       setMessages((prev) => [...prev, newUserAgentMessage]);
 
       try {
-        const { updatedHistory } = await runTurn(historyWithUser);
+        const { updatedHistory: rawUpdatedHistory } =
+          await runTurn(historyWithUser);
+        // runTurn's assistant/tool_result messages are freshly pushed
+        // there, with no uid yet — assignUids gives each of them one
+        // without touching the ones historyWithUser already carried.
+        const updatedHistory = assignUids(rawUpdatedHistory);
         messagesRef.current = updatedHistory;
         setMessages(updatedHistory);
         // Awaited so a turn isn't "finished" until it's persisted: this
@@ -133,6 +160,7 @@ export function useChatAgent() {
             role: 'assistant',
             content: `Something went wrong: ${(err as Error).message}`,
             isError: true,
+            uid: `m-${++msgCounterRef.current}`,
           },
         ]);
         return null;
@@ -141,7 +169,7 @@ export function useChatAgent() {
         if (!silent) setAssistantProcessing(false);
       }
     },
-    [setAssistantProcessing]
+    [setAssistantProcessing, assignUids]
   );
 
   // Runs one queued turn: clears its "queued" bubble (if any) right as it
@@ -186,7 +214,10 @@ export function useChatAgent() {
         : '';
       const timeCtx = `[Temporal Context: current_time is ${new Date().toISOString()}, timezone is ${getTimezone()}]\n`;
       const pendingId = `pending-${++turnCounterRef.current}`;
-      setPendingUserTexts((prev) => [...prev, { id: pendingId, text: trimmed }]);
+      setPendingUserTexts((prev) => [
+        ...prev,
+        { id: pendingId, text: trimmed },
+      ]);
       enqueueTurn({
         content: `${timeCtx}${activeCtx}${trimmed}`,
         pendingId,
@@ -218,7 +249,9 @@ export function useChatAgent() {
 
     loadHistory().then((history) => {
       if (cancelled) return;
-      setMessages(history);
+      const withUids = assignUids(history);
+      messagesRef.current = withUids;
+      setMessages(withUids);
       setIsLoaded(true);
 
       if (history.length > 0) return;
@@ -304,7 +337,7 @@ export function useChatAgent() {
         }
       }
       return {
-        id: `${m.role}-${index}`,
+        id: m.uid ?? `${m.role}-${index}`,
         role,
         text,
         isError: m.isError,
@@ -322,12 +355,14 @@ export function useChatAgent() {
         Boolean(text)
     );
 
-  const pendingMessages: ChatMessage[] = pendingUserTexts.map(({ id, text }) => ({
-    id,
-    role: 'user',
-    text,
-    pending: true,
-  }));
+  const pendingMessages: ChatMessage[] = pendingUserTexts.map(
+    ({ id, text }) => ({
+      id,
+      role: 'user',
+      text,
+      pending: true,
+    })
+  );
 
   return {
     messages: [...uiMessages, ...pendingMessages],

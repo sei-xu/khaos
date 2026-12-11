@@ -38,11 +38,11 @@ const REMINDER_LEAD_MINUTES = Number(
 );
 const STALE_REVIEW_DAYS = Number(Deno.env.get('STALE_REVIEW_DAYS') ?? '3');
 
-const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter(
-  (n) => Number.isFinite(n)
+const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter((n) =>
+  Number.isFinite(n)
 );
 
-const DIGEST_INSTRUCTION = `[Morning Digest job — automated, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
+const DIGEST_INSTRUCTION = `[Morning Digest: automated cron job, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
 
 Query the database for the current state and report only what matters. Cover, when present:
 - overdue: tasks whose due date is in the past and whose status is not done or cancelled
@@ -155,7 +155,10 @@ async function runReminders(): Promise<void> {
     // Only remind for windows that haven't started yet (starting within lead).
     if (start < now || start > leadEnd) continue;
 
-    const mins = Math.max(0, Math.round((start.getTime() - now.getTime()) / 60_000));
+    const mins = Math.max(
+      0,
+      Math.round((start.getTime() - now.getTime()) / 60_000)
+    );
     const text = `Reminder: "${ev.name}" starts at ${formatTime(start)} (in ${mins} min).`;
 
     for (const chatId of CHAT_IDS) {

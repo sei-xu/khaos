@@ -14,6 +14,14 @@ export interface MomentRow {
   section_id: string | null;
   project_id: string | null;
   routine_id: string | null;
+  // Not a moments column — attached by useDbChangeFeed.ts (a follow-up
+  // query against the entity's own table, unfiltered by status/deleted_at)
+  // before formatDbChangePrefix runs, so the prefix — and ActivityLine's
+  // fallback when EntityChip can't resolve the entity — can name the
+  // entity even when it's a 'deleted' moment or a 'status' moment landing
+  // on done/cancelled. Absent (undefined) until that attachment happens;
+  // null means the lookup ran and found nothing.
+  entity_name?: string | null;
 }
 
 // Deterministic gate, run before any model call: only these moment shapes
@@ -23,20 +31,42 @@ export interface MomentRow {
 // renamed/moved/item/note and the rest are informative in the prefix but
 // don't by themselves justify spending a model call.
 const STATUS_VALUES_WORTH_A_NUDGE = new Set(['done', 'cancelled']);
+// 'backlog_out' (see normalizeMomentType) is included deliberately, on the
+// same footing as 'backlog': leaving the backlog is as much a user-visible
+// move as entering it, worth the same nudge. This used to happen only by
+// accident — isNudgeWorthy ran on the raw 'backlog' moment_type regardless
+// of which edge it was — this makes it an explicit choice instead, now that
+// formatDbChangePrefix and isNudgeWorthy share the same normalized type via
+// normalizeMomentType below.
 const MOMENT_TYPES_ALWAYS_WORTH_A_NUDGE = new Set([
   'created',
   'today',
   'backlog',
+  'backlog_out',
   'deleted',
 ]);
 
-export function isNudgeWorthy(
+// trg_moment_backlog (schema.sql) fires on either edge of the backlog rank
+// crossing NULL — entering the backlog (value set) and leaving it (value
+// null). Those are opposite events, so this gives the leaving case its own
+// synthetic type instead of letting a caller guess from a null value:
+// 'backlog' always means "added", 'backlog_out' always means "removed".
+// Shared by formatDbChangePrefix and isNudgeWorthy so the two can't drift
+// out of sync on which edge is which, or on whether 'backlog_out' is
+// nudge-worthy.
+export function normalizeMomentType(
   moment: Pick<MomentRow, 'moment_type' | 'value'>
-): boolean {
+): string {
+  return moment.moment_type === 'backlog' && moment.value == null
+    ? 'backlog_out'
+    : moment.moment_type;
+}
+
+export function isNudgeWorthy(moment: MomentRow): boolean {
   if (moment.moment_type === 'status') {
     return STATUS_VALUES_WORTH_A_NUDGE.has(moment.value ?? '');
   }
-  return MOMENT_TYPES_ALWAYS_WORTH_A_NUDGE.has(moment.moment_type);
+  return MOMENT_TYPES_ALWAYS_WORTH_A_NUDGE.has(normalizeMomentType(moment));
 }
 
 // Accumulates moments between flushes. A "marked done" in the UI cascades
@@ -102,18 +132,19 @@ export function canNudge(params: {
 }
 
 // formatDbChangePrefix interpolates free-form moment text (a task/section
-// name, a note body, ...) into "(...)" segments that turnPrefix.ts's
-// ITEM_RE/findMatchingBracketEnd rely on being free of ';', '(', ')', '[' and
-// ']' — any of those in the value breaks the parse (an unmatched line is
-// dropped silently; an unmatched '[' or ']' can derail the whole prefix, see
-// turnPrefix.test.ts). Stripping them here, at the source, is simpler than an
-// escape/unescape round trip and loses nothing meaningful for a one-line
+// name, a note body, ...) into "(...)" segments and now also a quoted
+// "<name>" segment, both of which turnPrefix.ts's ITEM_RE/
+// findMatchingBracketEnd rely on being free of ';', '(', ')', '[', ']' and
+// '"' — any of those breaks the parse (an unmatched line is dropped
+// silently; an unmatched '[' or ']' can derail the whole prefix, see
+// turnPrefix.test.ts). Stripping them here, at the source, is simpler than
+// an escape/unescape round trip and loses nothing meaningful for a one-line
 // activity summary; also cap length so one long rename can't blow up the
 // prefix.
 const MOMENT_TEXT_MAX_LENGTH = 40;
 
 function sanitizeMomentText(text: string): string {
-  const stripped = text.replace(/[;()[\]]/g, '');
+  const stripped = text.replace(/[;()[\]"]/g, '');
   return stripped.length > MOMENT_TEXT_MAX_LENGTH
     ? `${stripped.slice(0, MOMENT_TEXT_MAX_LENGTH)}…`
     : stripped;
@@ -121,8 +152,9 @@ function sanitizeMomentText(text: string): string {
 
 // Renders the compact batch summary that becomes the [DB Change: ...]
 // prefix on the hidden turn (see useChatAgent.ts / prompts.ts). One line per
-// moment: entity type + id, moment type, previous->new (or just the value
-// when there's no previous_value), and who authored it.
+// moment: entity type + id, optionally its name (see MomentRow.entity_name),
+// moment type, previous->new (or just the value when there's no
+// previous_value), and who authored it.
 export function formatDbChangePrefix(rows: MomentRow[]): string {
   const lines = rows.map((r) => {
     const entityType = r.task_id
@@ -136,23 +168,26 @@ export function formatDbChangePrefix(rows: MomentRow[]): string {
             : 'unknown';
     const entityId =
       r.task_id ?? r.section_id ?? r.project_id ?? r.routine_id ?? 'unknown';
+    const name =
+      r.entity_name != null ? sanitizeMomentText(r.entity_name) : null;
+    const namePart = name ? ` "${name}"` : '';
     const value = r.value != null ? sanitizeMomentText(r.value) : null;
     const previousValue =
       r.previous_value != null ? sanitizeMomentText(r.previous_value) : null;
+    const momentType = normalizeMomentType(r);
+    // backlog_out's underlying row has value === null (that's what makes it
+    // backlog_out, see normalizeMomentType) and previous_value === the rank
+    // it's leaving — rendering that as "<rank>->null" would be redundant
+    // with the moment type itself already saying "removed"; just the prior
+    // rank is the useful half.
     const transition =
-      previousValue != null ? `${previousValue}->${value}` : (value ?? '');
+      momentType === 'backlog_out'
+        ? (previousValue ?? '')
+        : previousValue != null
+          ? `${previousValue}->${value}`
+          : (value ?? '');
     const suffix = transition ? ` (${transition})` : '';
-    // trg_moment_backlog (schema.sql) fires on either edge of the backlog
-    // rank crossing NULL — entering the backlog (value set) and leaving it
-    // (value null). Those are opposite events, so give the leaving case its
-    // own moment type instead of letting the client guess from a null
-    // value: 'backlog' always means "added", 'backlog_out' always means
-    // "removed".
-    const momentType =
-      r.moment_type === 'backlog' && r.value == null
-        ? 'backlog_out'
-        : r.moment_type;
-    return `${entityType} ${entityId}: ${momentType}${suffix} [${r.authored_by}]`;
+    return `${entityType} ${entityId}${namePart}: ${momentType}${suffix} [${r.authored_by}]`;
   });
   return `[DB Change: ${lines.join('; ')}]`;
 }

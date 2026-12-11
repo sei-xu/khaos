@@ -154,7 +154,11 @@ function ActivityLine({ items }: { items: DbChangeItem[] }) {
             <span className="shrink-0">{phrase}</span>
             {entityType ? (
               <div className="min-w-0 flex-1">
-                <EntityChip entityType={entityType} id={item.entityId} />
+                <EntityChip
+                  entityType={entityType}
+                  id={item.entityId}
+                  fallbackLabel={item.entityName}
+                />
               </div>
             ) : (
               <span className="truncate">{item.entityId}</span>
@@ -177,11 +181,12 @@ function MessageBubble({
 }) {
   const isUser = message.role === 'user';
 
-  if (message.kind === 'activity') {
-    return <ActivityLine items={message.activityItems ?? []} />;
-  }
-
-  return (
+  // A text bubble, same as the plain-message rendering below — pulled out
+  // so an activity turn that also carries real user text (see
+  // turnPrefix.test.ts's "stacked with a real user message" case) can show
+  // both: the formatted activity line, then this bubble underneath it,
+  // instead of the bubble being dropped entirely.
+  const bubble = message.text && (
     <div className={clsx('flex gap-2', isUser && 'flex-row-reverse')}>
       {isUser ? (
         <div className="bg-nyx-700 text-nyx-200 flex h-7 w-7 shrink-0 items-center justify-center rounded-full">
@@ -217,6 +222,17 @@ function MessageBubble({
       </div>
     </div>
   );
+
+  if (message.kind === 'activity') {
+    return (
+      <div className="flex flex-col gap-2">
+        <ActivityLine items={message.activityItems ?? []} />
+        {bubble}
+      </div>
+    );
+  }
+
+  return bubble;
 }
 
 // Resizes a textarea to fit its content, up to `maxLines` — beyond that it

@@ -23,12 +23,23 @@ import type {
 interface EntityChipProps {
   entityType: ChatEntityType;
   id: string;
+  // Shown instead of the generic "(task unavailable)" italic placeholder
+  // when the entity isn't in the React Query cache — those caches are
+  // filtered lists (done/cancelled projects, deleted_at IS NULL
+  // tasks/sections), so a moment that lands the entity in exactly one of
+  // those states (completed, deleted) always misses the cache. ActivityLine
+  // (ChatPanel.tsx) passes the name carried in the [DB Change: ...] prefix
+  // itself (turnPrefix.ts's DbChangeItem.entityName) for that case; a plain
+  // [[task:id]] token in a normal reply has no such fallback; the entity
+  // it names is unlikely to have just been deleted, so it keeps the italic
+  // placeholder.
+  fallbackLabel?: string | null;
 }
 
 // Resolves a [[task:id]] / [[project:id]] / [[event:id]] token against
 // whatever's already in the React Query cache (all loaded app-wide) and
 // renders it as a clickable, formatted chip instead of raw text.
-export function EntityChip({ entityType, id }: EntityChipProps) {
+export function EntityChip({ entityType, id, fallbackLabel }: EntityChipProps) {
   const navigate = useNavigate();
   const { data: tasks = [] } = useTasks() as { data: Task[] };
   const { data: projects = [] } = useProjects() as { data: Project[] };
@@ -41,7 +52,7 @@ export function EntityChip({ entityType, id }: EntityChipProps) {
     const event = events.find((e) => e.id === id);
     if (!event) {
       return (
-        <span className="text-nyx-600 my-1 block text-caption italic">
+        <span className="text-nyx-600 text-caption my-1 block italic">
           (event unavailable)
         </span>
       );
@@ -82,8 +93,10 @@ export function EntityChip({ entityType, id }: EntityChipProps) {
     const section = sections.find((s) => s.id === id);
     if (!section) {
       return (
-        <span className="text-nyx-600 my-1 block text-caption italic">
-          (section unavailable)
+        <span className="text-nyx-600 text-caption my-1 block italic">
+          {fallbackLabel
+            ? `"${fallbackLabel}" (section unavailable)`
+            : '(section unavailable)'}
         </span>
       );
     }
@@ -116,8 +129,10 @@ export function EntityChip({ entityType, id }: EntityChipProps) {
 
   if (!data) {
     return (
-      <span className="text-nyx-600 my-1 block text-caption italic">
-        ({entityType} unavailable)
+      <span className="text-nyx-600 text-caption my-1 block italic">
+        {fallbackLabel
+          ? `"${fallbackLabel}" (${entityType} unavailable)`
+          : `(${entityType} unavailable)`}
       </span>
     );
   }
