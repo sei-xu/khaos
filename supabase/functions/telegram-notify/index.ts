@@ -27,6 +27,7 @@ import { parseRangeLower } from '../_shared/range.ts';
 import {
   db,
   runAgent,
+  sendRenderedMessage,
   temporalContext,
   TIMEZONE,
 } from '../_shared/khaos.ts';
@@ -37,11 +38,11 @@ const REMINDER_LEAD_MINUTES = Number(
 );
 const STALE_REVIEW_DAYS = Number(Deno.env.get('STALE_REVIEW_DAYS') ?? '3');
 
-const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter(
-  (n) => Number.isFinite(n)
+const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter((n) =>
+  Number.isFinite(n)
 );
 
-const DIGEST_INSTRUCTION = `[Morning Digest job — automated, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
+const DIGEST_INSTRUCTION = `[Morning Digest: automated cron job, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
 
 Query the database for the current state and report only what matters. Cover, when present:
 - overdue: tasks whose due date is in the past and whose status is not done or cancelled
@@ -60,7 +61,7 @@ Query the database for the current state and report only what matters. Cover, wh
   stale first — that's the point of this section, they've been left behind
   and need to surface before anything else.
 
-For the elapsed targets and the unscheduled tasks: list them and OFFER to roll the target forward or to create a schedule — but DO NOT modify anything in this turn. Make no write tool calls now; wait for me to reply confirming. If I later reply approving, act then.
+For the elapsed targets and the unscheduled tasks: list them and OFFER to roll the target forward or to create a schedule, ending that offer with a [[confirm: ...]] token (see your main instructions) so it can be answered with a tap — but DO NOT modify anything in this turn. Make no write tool calls now; wait for my reply. If I later reply approving (by tapping a button or typing), act then.
 
 Follow your OPENING TURN tone: brief, plain, no filler, no generic offers of help. If nothing meaningful stands out, say the shortest true thing. Plain Telegram text.]`;
 
@@ -102,7 +103,7 @@ async function runDigest(): Promise<void> {
         chatId,
         `${temporalContext()}${DIGEST_INSTRUCTION}`
       );
-      if (briefing.trim()) await sendMessage(chatId, briefing);
+      if (briefing.trim()) await sendRenderedMessage(chatId, briefing);
     } catch (err) {
       console.error('digest failed for chat', chatId, err);
     }
@@ -154,7 +155,10 @@ async function runReminders(): Promise<void> {
     // Only remind for windows that haven't started yet (starting within lead).
     if (start < now || start > leadEnd) continue;
 
-    const mins = Math.max(0, Math.round((start.getTime() - now.getTime()) / 60_000));
+    const mins = Math.max(
+      0,
+      Math.round((start.getTime() - now.getTime()) / 60_000)
+    );
     const text = `Reminder: "${ev.name}" starts at ${formatTime(start)} (in ${mins} min).`;
 
     for (const chatId of CHAT_IDS) {
