@@ -65,6 +65,7 @@ work that grows out of them. Roadmap phases live in
 | [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
 | [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
 | [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
+| [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas) | 2026-12-17 |
 
 ---
 
@@ -2524,6 +2525,84 @@ no browser (trocar cada status, mudar status por outro caminho com a
 página aberta, editar due com/sem hora, abrir/fechar Target, largura
 mobile) não foi possível nesta sessão por rodar sem acesso a browser — fica
 pendente para quem revisar o PR.
+
+Pendente: o usuário dizer **"approved"**.
+
+---
+
+## Modal de task — navegação anterior/próxima e header em duas linhas
+
+started 2026-12-17
+
+Pedido do usuário: no `TaskDetailModal`, navegar para a tarefa anterior/
+próxima da lista de onde ela foi aberta; ao marcar done/cancelled ou
+apagar, ir automaticamente para a próxima; avaliar a viabilidade de ordens
+alternativas (lista, sequência, backlog do dia); e reorganizar o header —
+título sozinho em uma linha (ele disputava largura com o cluster de
+badges), com Today/Backlog/fechar/navegação numa segunda linha.
+
+Investigação: o modal não sabia de que lista veio — cada página o abre
+pelo search param `?taskId=` e cada container (`TaskList`, `KanbanBoard`/
+`PriorityBoard` por coluna, `BacklogList`, `SectionColumn`, os grupos
+Marked/Target/Due do Dashboard) já conhece sua própria ordem exibida, mas
+nenhuma delas repassava isso adiante. "Sequência" (`useTaskSequence`) foi
+descartada como modo de setas: é um DAG com 0..N vizinhos por tarefa, não
+uma lista com "próxima" única — o modal já navega por ela pelos chips de
+Previous/Next tasks, que chamam `onOpenTask` diretamente.
+
+Implementado: `onOpenTask(task, nav?)` — `nav` é `{ label, ids }`, a ordem
+de origem, anexada no binding do prop por cada container (sem mudar a
+assinatura de `TaskRow`/`TaskCard`, que seguem recebendo só `onOpen(task)`).
+As páginas (`TasksPage`, `ProjectDetailPage`, `DashboardPage`) guardam esse
+`nav` em estado ao lado do `?taskId=` e o repassam ao modal junto de um
+novo `onNavigate(taskId)`. Lógica pura isolada em `src/lib/taskNavigation.ts`
+(`navPosition`, `advanceAfterSettle`, `dayBacklogOrder`) com testes em
+`taskNavigation.test.ts` — ponta/ponta da lista, id ausente, lista de 1,
+lista vazia. Sem `nav` (abertura direta por URL, ou o preview do
+`QuickAddBar` após criar — que também omite `onNavigate`, escondendo as
+setas de propósito), o modal cai para `dayBacklogOrder`: marcadas para
+hoje primeiro, depois o resto da fila do backlog.
+
+Avanço automático: `StatusPicker` para `done`/`cancelled` e o botão Delete
+calculam o alvo com `advanceAfterSettle` **antes** da mutation (a tarefa
+some do cache depois) e navegam para ele no `onSuccess`, ou fecham o modal
+se não sobrar nada na lista.
+
+Header em duas linhas: `Modal` (`components/common/ui.tsx`) ganhou um prop
+opcional `actions?: ReactNode` — com ele, o header vira título sozinho na
+linha 1 (agora `truncate`, sem disputar espaço) e `actions` + o X na linha
+2; sem `actions`, nenhum modal existente muda. `TaskDetailModal` passa
+Today/Backlog toggles + setas ‹ › + indicador `n/total` em `actions`.
+
+Verificado: `npm run test` (suíte completa, 55 testes incluindo os 15
+novos), `npm run typecheck` e `npm run lint` (zero warnings) limpos.
+Verificação manual no browser: lista "All tasks" (setas avançam na ordem
+da lista, indicador `n/total` correto), Backlog (abrir pelo 1º item mostra
+`1/9`, batendo com a fila), header em duas linhas renderizado como
+esperado. Criada e apagada uma tarefa descartável
+(`ZZNavTestTask temporary`) para testar o avanço automático: com uma lista
+de 1 item, marcar Done fechou o modal sozinho (sem alvo para navegar),
+exatamente o comportamento esperado; o preview do QuickAddBar confirmado
+sem setas (nenhum `onNavigate` repassado ali). Não testado manualmente:
+avanço automático dentro de uma lista com mais de um item (a lógica é a
+mesma testada em unidade por `advanceAfterSettle`, mas não foi observada
+ponta-a-ponta no navegador) e o layout do header em mobile.
+
+Revisão de código no PR #106 (comentários do Telegram, 2026-12-18): o
+segmento "hoje" do fallback (`dayBacklogOrder`) tinha duas falhas. (1)
+`todayTaskIds` vem de `taskIdsMarkedForDay`, que lê só `moments` e inclui
+ids de tarefas já done/cancelled ou apagadas — ao contrário do segmento do
+backlog, que já é filtrado por `useBacklogTasks`; isso inflava `n/total`
+e podia navegar para uma tarefa morta. (2) a ordem desse segmento era a de
+inserção do `Set` (mais recentemente marcada primeiro), que não bate com
+nenhuma tela — o Dashboard ordena o grupo Marked por posição no backlog.
+Corrigido replicando o padrão do Dashboard: tarefas marcadas para hoje que
+estão na fila (`backlogTasks`, já alive+open, ordenadas por rank) primeiro,
+depois as marcadas sem rank (`allTasks` filtrado por `OPEN_STATUSES`, que já
+exclui apagadas) anexadas ao final. `allTasks` (`useTasks()`) teve sua
+declaração movida para antes do `useMemo` do fallback, sem outra mudança de
+comportamento. `npm run typecheck`, `lint` e `test` (55 testes) limpos;
+sem verificação manual nesta passada (sessão não interativa).
 
 Pendente: o usuário dizer **"approved"**.
 

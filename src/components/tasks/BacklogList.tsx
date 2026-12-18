@@ -20,7 +20,7 @@ import {
   arrayMove,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { GripVertical, X, Plus, ListOrdered } from 'lucide-react';
 import {
   EmptyState,
@@ -36,6 +36,7 @@ import TaskName from './TaskName';
 import { OPEN_STATUSES, PRIORITIES } from '../../lib/constants';
 import { useBacklogTasks, useBacklogMutations } from '../../hooks/useBacklog';
 import type { ProjectInfo } from './TaskList';
+import type { TaskNav } from '../../lib/taskNavigation';
 import type { Id, Task } from '../../lib/types';
 
 // "Not queued" order, so the list is stable and the likeliest candidates
@@ -166,7 +167,7 @@ interface BacklogListProps {
   // TasksPage hides its filter controls while this view is active.
   tasks: Task[];
   projectInfoById: Map<Id, ProjectInfo>;
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
 }
 
 export default function BacklogList({
@@ -175,6 +176,7 @@ export default function BacklogList({
   onOpenTask,
 }: BacklogListProps) {
   const backlog = useBacklogTasks();
+  const backlogIds = useMemo(() => backlog.map((t) => t.id), [backlog]);
   const { reorder, removeFromBacklog, add } = useBacklogMutations();
 
   const queuedIds = new Set(backlog.map((t) => t.id));
@@ -237,7 +239,9 @@ export default function BacklogList({
                       task={task}
                       position={i + 1}
                       projectInfo={projectInfoById.get(task.id)}
-                      onOpen={onOpenTask}
+                      onOpen={(t) =>
+                        onOpenTask(t, { label: 'Backlog', ids: backlogIds })
+                      }
                       onRemove={() => removeFromBacklog.mutate(task.id)}
                     />
                   ))}

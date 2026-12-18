@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpDown, ListTodo } from 'lucide-react';
 import { EmptyState } from '../common/ui';
 import type { Task, Id } from '../../lib/types';
+import type { TaskNav } from '../../lib/taskNavigation';
 import TaskRow from './TaskRow';
 
 type SortKey = 'due' | 'priority' | 'name';
@@ -26,7 +27,7 @@ export interface ProjectInfo {
 interface TaskListProps {
   tasks: Task[];
   projectInfoById: Map<Id, ProjectInfo>;
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
 }
 
 export default function TaskList({
@@ -40,6 +41,7 @@ export default function TaskList({
     () => [...tasks].sort(SORTERS[sortKey]),
     [tasks, sortKey]
   );
+  const orderedIds = useMemo(() => sorted.map((t) => t.id), [sorted]);
 
   if (!tasks.length) {
     return (
@@ -80,7 +82,9 @@ export default function TaskList({
             <TaskRow
               key={task.id}
               task={task}
-              onOpen={onOpenTask}
+              onOpen={(t) =>
+                onOpenTask(t, { label: 'List order', ids: orderedIds })
+              }
               projectName={info?.name}
               projectField={info?.fieldName}
             />
