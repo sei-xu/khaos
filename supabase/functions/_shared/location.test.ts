@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPlacesByAddress,
-  locationFieldPatch,
+  locationFieldPatchForExisting,
   locationPatch,
+  locationPatchForExisting,
 } from './location.ts';
 
 describe('buildPlacesByAddress', () => {
@@ -57,40 +58,104 @@ describe('locationPatch', () => {
   });
 });
 
-describe('locationFieldPatch', () => {
+describe('locationPatchForExisting', () => {
+  // Two places normalizing to the same key: buildPlacesByAddress resolves
+  // the ambiguity by "address wins", so the map alone would re-point an
+  // event linked to `b` at `a` on the echo of our own push.
+  const ambiguous = buildPlacesByAddress([
+    { id: 'a', address: 'Av. Paulista 1000', name: 'Office A' },
+    { id: 'b', address: null, name: 'Av. Paulista 1000' },
+  ]);
+
+  it('leaves an existing link untouched when the text still names it', () => {
+    expect(
+      locationPatchForExisting('Av. Paulista 1000', ambiguous, {
+        address: null,
+        name: 'Av. Paulista 1000',
+      })
+    ).toBeNull();
+  });
+
+  it('matches the current link by address, ignoring case and padding', () => {
+    expect(
+      locationPatchForExisting('  AV. PAULISTA 1000 ', ambiguous, {
+        address: 'Av. Paulista 1000',
+        name: 'Office A',
+      })
+    ).toBeNull();
+  });
+
+  it('lets the map decide once the text no longer names the current link', () => {
+    expect(
+      locationPatchForExisting('Av. Paulista 1000', ambiguous, {
+        address: 'Rua Augusta 500',
+        name: 'Office C',
+      })
+    ).toEqual({ place_id: 'a', location_text: null });
+  });
+
+  it('behaves like locationPatch when there is no current link', () => {
+    expect(
+      locationPatchForExisting('Av. Paulista 1000', ambiguous, null)
+    ).toEqual({ place_id: 'a', location_text: null });
+  });
+
+  it('falls through to the map for a blank incoming text', () => {
+    expect(
+      locationPatchForExisting('', ambiguous, {
+        address: 'Av. Paulista 1000',
+        name: 'Office A',
+      })
+    ).toEqual({ place_id: null, location_text: '' });
+  });
+});
+
+describe('locationFieldPatchForExisting', () => {
   const map = buildPlacesByAddress([
     { id: 'a', address: 'Av. Paulista 1000', name: 'Office' },
   ]);
 
   it('leaves everything untouched when Google reports no location field', () => {
-    expect(locationFieldPatch({}, map)).toBeNull();
+    expect(locationFieldPatchForExisting({}, map, null)).toBeNull();
   });
 
   it('clears both columns when Google reports an explicitly empty location', () => {
-    expect(locationFieldPatch({ location: '' }, map)).toEqual({
-      place_id: null,
-      location_text: null,
-    });
+    expect(
+      locationFieldPatchForExisting({ location: '' }, map, {
+        address: 'Av. Paulista 1000',
+        name: 'Office',
+      })
+    ).toEqual({ place_id: null, location_text: null });
   });
 
   it('matches by address', () => {
-    expect(locationFieldPatch({ location: 'Av. Paulista 1000' }, map)).toEqual({
-      place_id: 'a',
-      location_text: null,
-    });
+    expect(
+      locationFieldPatchForExisting(
+        { location: 'Av. Paulista 1000' },
+        map,
+        null
+      )
+    ).toEqual({ place_id: 'a', location_text: null });
   });
 
   it('matches by name', () => {
-    expect(locationFieldPatch({ location: 'Office' }, map)).toEqual({
-      place_id: 'a',
-      location_text: null,
-    });
+    expect(
+      locationFieldPatchForExisting({ location: 'Office' }, map, null)
+    ).toEqual({ place_id: 'a', location_text: null });
   });
 
   it('writes location_text when nothing matches', () => {
-    expect(locationFieldPatch({ location: 'Rua Augusta 500' }, map)).toEqual({
-      place_id: null,
-      location_text: 'Rua Augusta 500',
-    });
+    expect(
+      locationFieldPatchForExisting({ location: 'Rua Augusta 500' }, map, null)
+    ).toEqual({ place_id: null, location_text: 'Rua Augusta 500' });
+  });
+
+  it('keeps the current link on the echo of our own pushed address', () => {
+    expect(
+      locationFieldPatchForExisting({ location: 'Av. Paulista 1000' }, map, {
+        address: 'Av. Paulista 1000',
+        name: 'Office',
+      })
+    ).toBeNull();
   });
 });

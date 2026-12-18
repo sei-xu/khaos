@@ -51,22 +51,6 @@ export function locationPatch(
   return { place_id: placeId, location_text: placeId ? null : locationText };
 }
 
-// Decides what to write to place_id/location_text from a Google item's
-// location field, or null to leave those columns untouched entirely. Google
-// omitting the field (undefined) means "nothing to report" — the local
-// place_id/location_text (possibly hand-linked) is left alone. An empty
-// string is Google's explicit "location was cleared" and always applies,
-// since that's the one change a 'fixed' event's Google side can express
-// that locationPatch's match-by-text alone can't distinguish from "unset".
-export function locationFieldPatch(
-  item: LocationSource,
-  placesByAddress: Map<string, string>
-): { place_id: string | null; location_text: string | null } | null {
-  if (item.location === undefined) return null;
-  if (item.location === '') return { place_id: null, location_text: null };
-  return locationPatch(item.location, placesByAddress);
-}
-
 // The place an event is currently linked to, as read back alongside the
 // row (applyPulledItem's existing-row branch, handlePushConflict).
 export interface CurrentPlace {
@@ -102,7 +86,17 @@ export function locationPatchForExisting(
   return locationPatch(locationText, placesByAddress);
 }
 
-// locationFieldPatch's existing-row counterpart — see locationPatchForExisting.
+// Decides what to write to place_id/location_text from a Google item's
+// location field, or null to leave those columns untouched entirely. Google
+// omitting the field (undefined) means "nothing to report" — the local
+// place_id/location_text (possibly hand-linked) is left alone. An empty
+// string is Google's explicit "location was cleared" and always applies,
+// since that's the one change a 'fixed' event's Google side can express
+// that locationPatch's match-by-text alone can't distinguish from "unset".
+// Anything else goes through locationPatchForExisting, so an event that is
+// already linked to a place keeps that link when the incoming text still
+// describes it — see that function. Pass current = null for a row with no
+// link to preserve (then it is just locationPatch).
 export function locationFieldPatchForExisting(
   item: LocationSource,
   placesByAddress: Map<string, string>,
