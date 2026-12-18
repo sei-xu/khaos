@@ -11,17 +11,19 @@ import { PRIORITIES, PRIORITY_META } from '../../lib/constants';
 import TaskCard from './TaskCard';
 import { useTaskMutations } from '../../hooks/useHierarchy';
 import type { ProjectInfo } from './TaskList';
+import type { TaskNav } from '../../lib/taskNavigation';
 import type { Id, Priority, Task } from '../../lib/types';
 
 interface ColumnProps {
   priority: Priority;
   tasks: Task[];
   projectInfoById: Map<Id, ProjectInfo>;
-  onOpen: (task: Task) => void;
+  onOpen: (task: Task, nav?: TaskNav) => void;
 }
 
 function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: priority });
+  const columnIds = tasks.map((t) => t.id);
   const meta = PRIORITY_META[priority];
   return (
     <div
@@ -43,7 +45,9 @@ function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
             key={task.id}
             task={task}
             projectInfo={projectInfoById.get(task.id)}
-            onOpen={onOpen}
+            onOpen={(t) =>
+              onOpen(t, { label: `Board: ${priority}`, ids: columnIds })
+            }
             secondary="status"
           />
         ))}
@@ -55,7 +59,7 @@ function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
 interface PriorityBoardProps {
   tasks: Task[];
   projectInfoById: Map<Id, ProjectInfo>;
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
 }
 
 export default function PriorityBoard({

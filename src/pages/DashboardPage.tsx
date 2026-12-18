@@ -2,6 +2,7 @@ import {
   Fragment,
   useEffect,
   useMemo,
+  useState,
   type ComponentPropsWithoutRef,
   type CSSProperties,
   type ReactNode,
@@ -61,6 +62,7 @@ import {
 import { TargetBadge } from '../components/common/TargetEditor';
 import TaskDetailModal from '../components/tasks/TaskDetailModal';
 import TaskName from '../components/tasks/TaskName';
+import type { TaskNav } from '../lib/taskNavigation';
 import type { Event, Field, Id, Project, Section, Task } from '../lib/types';
 
 // Auto-refresh cadence for the dashboard's live queries. Kept well above the
@@ -554,6 +556,10 @@ export default function DashboardPage() {
   );
   const firstOverdueIndex = duePills.findIndex((p) => p.overdue);
 
+  const markedNavIds = markedPills.map((p) => p.task.id);
+  const targetNavIds = targetPills.map((p) => p.task.id);
+  const dueNavIds = duePills.map((p) => p.task.id);
+
   const scheduledPills = openTasks.filter((t) =>
     scheduledTodayTaskIds.has(t.id)
   );
@@ -576,10 +582,16 @@ export default function DashboardPage() {
 
   const openTaskId = searchParams.get('taskId');
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) : null;
-  function openTask_(task: Task) {
+  const [openNav, setOpenNav] = useState<TaskNav | undefined>();
+  function openTask_(task: Task, nav?: TaskNav) {
     setSearchParams({ taskId: String(task.id) });
+    setOpenNav(nav);
+  }
+  function navigateTask(taskId: Id) {
+    setSearchParams({ taskId: String(taskId) });
   }
   function closeTask() {
+    setOpenNav(undefined);
     searchParams.delete('taskId');
     setSearchParams(searchParams);
   }
@@ -707,7 +719,9 @@ export default function DashboardPage() {
                   <SortableTaskPill
                     key={task.id}
                     task={task}
-                    onOpen={openTask_}
+                    onOpen={(t) =>
+                      openTask_(t, { label: 'Marked', ids: markedNavIds })
+                    }
                     rankPosition={backlogPositionById.get(task.id)}
                     projectName={project?.name}
                     projectField={fieldNameForProject(project)}
@@ -733,7 +747,9 @@ export default function DashboardPage() {
                 <TaskPill
                   key={task.id}
                   task={task}
-                  onOpen={openTask_}
+                  onOpen={(t) =>
+                    openTask_(t, { label: 'Marked', ids: markedNavIds })
+                  }
                   faded
                   rankPosition={backlogPositionById.get(task.id)}
                   projectName={project?.name}
@@ -766,7 +782,9 @@ export default function DashboardPage() {
                   )}
                   <TaskPill
                     task={task}
-                    onOpen={openTask_}
+                    onOpen={(t) =>
+                      openTask_(t, { label: 'Target', ids: targetNavIds })
+                    }
                     rankPosition={backlogPositionById.get(task.id)}
                     projectName={project?.name}
                     projectField={fieldNameForProject(project)}
@@ -800,7 +818,9 @@ export default function DashboardPage() {
                   )}
                   <TaskPill
                     task={task}
-                    onOpen={openTask_}
+                    onOpen={(t) =>
+                      openTask_(t, { label: 'Due', ids: dueNavIds })
+                    }
                     rankPosition={backlogPositionById.get(task.id)}
                     projectName={project?.name}
                     projectField={fieldNameForProject(project)}
@@ -824,6 +844,8 @@ export default function DashboardPage() {
           task={openTask}
           onClose={closeTask}
           onOpenTask={openTask_}
+          nav={openNav}
+          onNavigate={navigateTask}
         />
       )}
     </div>

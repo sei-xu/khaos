@@ -41,12 +41,13 @@ import {
   type LinkDir,
   type LinkingState,
 } from './sequenceLinking';
+import type { TaskNav } from '../../lib/taskNavigation';
 import type { Id, Section, Task } from '../../lib/types';
 
 interface SectionColumnProps {
   section: Section;
   orderedTasks: Task[];
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
   dragHandleProps?: React.HTMLAttributes<HTMLSpanElement>;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -139,6 +140,10 @@ export default function SectionColumn({
         collapseHiddenEdges(seqEdges, hiddenTaskIds)
       ),
     [visibleTasks, seqEdges, hiddenTaskIds]
+  );
+  const sectionIds = useMemo(
+    () => visibleTasks.map((t) => t.id),
+    [visibleTasks]
   );
   const [newTaskName, setNewTaskName] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -334,7 +339,12 @@ export default function SectionColumn({
                   <div className="min-w-0 flex-1">
                     <TaskRow
                       task={task}
-                      onOpen={onOpenTask}
+                      onOpen={(t) =>
+                        onOpenTask(t, {
+                          label: `Section: ${section.name}`,
+                          ids: sectionIds,
+                        })
+                      }
                       fadeOpacity={fadeByTaskId.get(task.id)}
                     />
                   </div>
