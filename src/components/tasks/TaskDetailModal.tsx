@@ -539,22 +539,36 @@ export default function TaskDetailModal({
   const backlogPosition = useBacklogPosition(task.id);
   const backlogTasks = useBacklogTasks();
 
+  const { data: allTasks = [] } = useTasks();
+
   // Fallback nav when none was attached by the container that opened the
   // modal (direct URL/reload, or a context with no displayed list, like
   // QuickAddBar's just-created preview): today's marked tasks, then the
-  // rest of the open backlog queue.
-  const fallbackNavIds = useMemo(
-    () =>
-      dayBacklogOrder(
-        todayTaskIds ? Array.from(todayTaskIds) : [],
-        backlogTasks.map((t) => t.id)
-      ),
-    [todayTaskIds, backlogTasks]
-  );
+  // rest of the open backlog queue. The today segment is ordered and
+  // filtered the same way Dashboard's Marked group is — queued tasks
+  // (already alive+open, since backlogTasks only holds those) by backlog
+  // rank, then unqueued marked tasks appended — rather than the raw
+  // insertion order of the `moments` rows behind todayTaskIds, which
+  // doesn't match anything the user sees and can include ids that are no
+  // longer open or alive.
+  const fallbackNavIds = useMemo(() => {
+    const queuedToday = backlogTasks.filter((t) => todayTaskIds?.has(t.id));
+    const queuedTodayIds = new Set(queuedToday.map((t) => t.id));
+    const unqueuedToday = allTasks.filter(
+      (t) =>
+        todayTaskIds?.has(t.id) &&
+        t.backlog_rank === null &&
+        OPEN_STATUSES.includes(t.status) &&
+        !queuedTodayIds.has(t.id)
+    );
+    return dayBacklogOrder(
+      [...queuedToday, ...unqueuedToday].map((t) => t.id),
+      backlogTasks.map((t) => t.id)
+    );
+  }, [todayTaskIds, backlogTasks, allTasks]);
   const navIds = nav?.ids ?? fallbackNavIds;
   const navPos = navPosition(navIds, task.id);
 
-  const { data: allTasks = [] } = useTasks();
   const { data: seqEdges = [] } = useTasksSequence();
   const tasksById = useMemo(
     () => new Map(allTasks.map((t) => [t.id, t])),

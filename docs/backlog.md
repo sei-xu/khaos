@@ -2588,6 +2588,22 @@ avanço automático dentro de uma lista com mais de um item (a lógica é a
 mesma testada em unidade por `advanceAfterSettle`, mas não foi observada
 ponta-a-ponta no navegador) e o layout do header em mobile.
 
+Revisão de código no PR #106 (comentários do Telegram, 2026-12-18): o
+segmento "hoje" do fallback (`dayBacklogOrder`) tinha duas falhas. (1)
+`todayTaskIds` vem de `taskIdsMarkedForDay`, que lê só `moments` e inclui
+ids de tarefas já done/cancelled ou apagadas — ao contrário do segmento do
+backlog, que já é filtrado por `useBacklogTasks`; isso inflava `n/total`
+e podia navegar para uma tarefa morta. (2) a ordem desse segmento era a de
+inserção do `Set` (mais recentemente marcada primeiro), que não bate com
+nenhuma tela — o Dashboard ordena o grupo Marked por posição no backlog.
+Corrigido replicando o padrão do Dashboard: tarefas marcadas para hoje que
+estão na fila (`backlogTasks`, já alive+open, ordenadas por rank) primeiro,
+depois as marcadas sem rank (`allTasks` filtrado por `OPEN_STATUSES`, que já
+exclui apagadas) anexadas ao final. `allTasks` (`useTasks()`) teve sua
+declaração movida para antes do `useMemo` do fallback, sem outra mudança de
+comportamento. `npm run typecheck`, `lint` e `test` (55 testes) limpos;
+sem verificação manual nesta passada (sessão não interativa).
+
 Pendente: o usuário dizer **"approved"**.
 
 ---
