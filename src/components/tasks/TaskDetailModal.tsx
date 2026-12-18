@@ -796,8 +796,13 @@ export default function TaskDetailModal({
     return advanceAfterSettle(navIds, task.id, aliveIds);
   }
 
+  // No target left in the list -- or no onNavigate at all (QuickAddBar's
+  // preview, which deliberately has no navigation) -- means there is
+  // nowhere to hand off to, so close instead: without the onNavigate
+  // check the modal would stay open on a task that has just been deleted
+  // or settled out of view.
   function settleAndAdvance(target: Id | null) {
-    if (target) onNavigate?.(target);
+    if (target && onNavigate) onNavigate(target);
     else onClose();
   }
 
