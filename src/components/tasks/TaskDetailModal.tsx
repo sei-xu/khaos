@@ -864,7 +864,7 @@ export default function TaskDetailModal({
               >
                 <ChevronLeft size={15} />
               </button>
-              <span className="font-mono text-caption tabular-nums">
+              <span className="text-caption font-mono tabular-nums">
                 {navPos.index}/{navPos.total}
               </span>
               <button
@@ -947,6 +947,11 @@ export default function TaskDetailModal({
                 // every OPEN_STATUSES-filtered list, so advance to the
                 // next task in the nav order before it disappears.
                 if (status === 'done' || status === 'cancelled') {
+                  // Same flush as submitAndClose/flushAndNavigate: the
+                  // modal is about to hand off to another task (or close),
+                  // and the remount discards anything still pending — a
+                  // typed-but-not-added checklist item would be lost.
+                  flushPending();
                   const target = nextAfterSettle();
                   update.mutate(
                     { id: task.id, patch: { status } },
