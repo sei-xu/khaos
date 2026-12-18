@@ -839,26 +839,26 @@ export default function TaskDetailModal({
           {Boolean(onNavigate) && navPos.index > 0 && (
             <span
               className="text-nyx-500 ml-auto flex shrink-0 items-center gap-1"
-              title={nav?.label ?? 'Backlog do dia'}
+              title={nav?.label ?? 'Day backlog'}
             >
               <button
                 type="button"
                 disabled={!navPos.prevId}
                 onClick={() => navPos.prevId && flushAndNavigate(navPos.prevId)}
                 className="hover:text-nyx-200 disabled:pointer-events-none disabled:opacity-30"
-                aria-label="Tarefa anterior"
+                aria-label="Previous task"
               >
                 <ChevronLeft size={15} />
               </button>
               <span className="font-mono text-caption tabular-nums">
-                {navPos.index || '–'}/{navPos.total}
+                {navPos.index}/{navPos.total}
               </span>
               <button
                 type="button"
                 disabled={!navPos.nextId}
                 onClick={() => navPos.nextId && flushAndNavigate(navPos.nextId)}
                 className="hover:text-nyx-200 disabled:pointer-events-none disabled:opacity-30"
-                aria-label="Próxima tarefa"
+                aria-label="Next task"
               >
                 <ChevronRight size={15} />
               </button>

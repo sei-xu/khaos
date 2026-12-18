@@ -588,7 +588,7 @@ export default function DashboardPage() {
     setOpenNav(nav);
   }
   function navigateTask(taskId: Id) {
-    setSearchParams({ taskId: String(taskId) });
+    setSearchParams({ taskId: String(taskId) }, { replace: true });
   }
   function closeTask() {
     setOpenNav(undefined);
