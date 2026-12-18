@@ -19,7 +19,6 @@ function moment(overrides: Partial<MomentRow> = {}): MomentRow {
     section_id: null,
     project_id: null,
     routine_id: null,
-    event_id: null,
     ...overrides,
   };
 }

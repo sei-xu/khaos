@@ -15,13 +15,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { MomentRow } from './changeWatcher';
 
-const ENTITY_TABLES = [
-  'tasks',
-  'sections',
-  'projects',
-  'routines',
-  'events',
-] as const;
+const ENTITY_TABLES = ['tasks', 'sections', 'projects', 'routines'] as const;
 type EntityTable = (typeof ENTITY_TABLES)[number];
 
 export function entityTableFor(row: MomentRow): EntityTable | null {
@@ -29,18 +23,11 @@ export function entityTableFor(row: MomentRow): EntityTable | null {
   if (row.section_id) return 'sections';
   if (row.project_id) return 'projects';
   if (row.routine_id) return 'routines';
-  if (row.event_id) return 'events';
   return null;
 }
 
 function entityIdFor(row: MomentRow): string | null {
-  return (
-    row.task_id ??
-    row.section_id ??
-    row.project_id ??
-    row.routine_id ??
-    row.event_id
-  );
+  return row.task_id ?? row.section_id ?? row.project_id ?? row.routine_id;
 }
 
 export async function attachEntityNames(
@@ -52,7 +39,6 @@ export async function attachEntityNames(
     sections: new Set(),
     projects: new Set(),
     routines: new Set(),
-    events: new Set(),
   };
   for (const row of rows) {
     const table = entityTableFor(row);
