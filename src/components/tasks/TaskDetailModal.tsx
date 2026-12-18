@@ -82,6 +82,7 @@ import {
 import { useTaskSequence, useSequenceMutations } from '../../hooks/useSequence';
 import { useDebouncedField } from '../../hooks/useDebouncedField';
 import { wouldCreateCycle } from '../../lib/sequenceGraph';
+import { OPEN_STATUSES } from '../../lib/constants';
 import {
   navPosition,
   advanceAfterSettle,
@@ -756,29 +757,42 @@ export default function TaskDetailModal({
   // single "Save" action, so "submit" means flushing whatever's pending —
   // blurring the focused field runs its existing onBlur commit, then the
   // debounce flushes catch anything still mid-timer — before closing.
-  function submitAndClose() {
+  function flushPending() {
     (document.activeElement as HTMLElement | null)?.blur();
     flushName();
     flushEstimate();
     createPendingItem();
+  }
+
+  function submitAndClose() {
+    flushPending();
     onClose();
   }
 
   // Same flush as submitAndClose, but hands off to the next/previous task
   // instead of closing — used by the prev/next arrows below.
   function flushAndNavigate(targetId: Id) {
-    (document.activeElement as HTMLElement | null)?.blur();
-    flushName();
-    flushEstimate();
-    createPendingItem();
+    flushPending();
     onNavigate?.(targetId);
   }
 
   // Where to land after this task leaves the list it was opened from
   // (done/cancelled/deleted) — computed before the mutation fires, since
-  // the task is gone from every query's cache once it settles.
+  // the task is gone from every query's cache once it settles. aliveIds
+  // comes from the live tasks cache (not navIds minus current), so ids
+  // already settled earlier in this same navigation session — e.g. Done
+  // on item 1, then item 2, in a 3-item list — are correctly excluded too.
   function nextAfterSettle(): Id | null {
-    const aliveIds = new Set(navIds.filter((id) => id !== task.id));
+    const aliveIds = new Set(
+      allTasks
+        .filter(
+          (t) =>
+            t.id !== task.id &&
+            t.deleted_at === null &&
+            OPEN_STATUSES.includes(t.status)
+        )
+        .map((t) => t.id)
+    );
     return advanceAfterSettle(navIds, task.id, aliveIds);
   }
 
@@ -817,7 +831,7 @@ export default function TaskDetailModal({
                 : addToBacklog.mutate(taskId)
             }
           />
-          {Boolean(onNavigate) && navPos.total > 0 && (
+          {Boolean(onNavigate) && navPos.index > 0 && (
             <span
               className="text-nyx-500 ml-auto flex shrink-0 items-center gap-1"
               title={nav?.label ?? 'Backlog do dia'}
