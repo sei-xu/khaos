@@ -90,12 +90,15 @@ const WEATHER_LON = parseEnvCoord(Deno.env.get('WEATHER_LON'));
 // Shared by the tool deps below and telegram-notify's own digest weather
 // block, so the cascade (stored row -> env -> geocode) is computed once.
 export async function resolveLocation(): Promise<WeatherLocation | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('weather_location')
     .select('latitude,longitude,label')
     .eq('id', true)
     .maybeSingle();
-  const stored = (data as WeatherLocation | null) ?? null;
+  if (error) {
+    console.error('resolveLocation: failed to read weather_location row', error);
+  }
+  const stored = error ? null : ((data as WeatherLocation | null) ?? null);
   const resolved = await resolveWeatherLocation(
     stored,
     { latitude: WEATHER_LAT, longitude: WEATHER_LON },
@@ -106,8 +109,9 @@ export async function resolveLocation(): Promise<WeatherLocation | null> {
   // own picker) reads the stored row directly instead of re-geocoding. Only
   // the geocoded origin is persisted: the env-var origin must keep resolving
   // on every call, or changing WEATHER_LAT/WEATHER_LON stops having any
-  // effect once a row exists.
-  if (resolved?.origin === 'geocode') {
+  // effect once a row exists. Skip the write when the read itself failed, so
+  // we never overwrite a row we couldn't actually see with a geocoded guess.
+  if (!error && resolved?.origin === 'geocode') {
     await db.from('weather_location').upsert(
       {
         id: true,
