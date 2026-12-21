@@ -13,21 +13,29 @@
 // anything that drags in ../supabaseClient.ts at module load time blows
 // up outside a configured environment.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { MomentRow } from './changeWatcher';
+import {
+  momentEntityRef,
+  type MomentEntityKind,
+  type MomentRow,
+} from './changeWatcher';
 
 const ENTITY_TABLES = ['tasks', 'sections', 'projects', 'routines'] as const;
 type EntityTable = (typeof ENTITY_TABLES)[number];
 
-export function entityTableFor(row: MomentRow): EntityTable | null {
-  if (row.task_id) return 'tasks';
-  if (row.section_id) return 'sections';
-  if (row.project_id) return 'projects';
-  if (row.routine_id) return 'routines';
-  return null;
-}
+// Which column of `moments` points at which table. The precedence between
+// those columns lives in momentEntityRef (changeWatcher.ts), shared with
+// formatDbChangePrefix so the entity this names and the entity the activity
+// line names can't drift apart.
+const TABLE_BY_KIND: Record<MomentEntityKind, EntityTable> = {
+  task: 'tasks',
+  section: 'sections',
+  project: 'projects',
+  routine: 'routines',
+};
 
-function entityIdFor(row: MomentRow): string | null {
-  return row.task_id ?? row.section_id ?? row.project_id ?? row.routine_id;
+export function entityTableFor(row: MomentRow): EntityTable | null {
+  const ref = momentEntityRef(row);
+  return ref ? TABLE_BY_KIND[ref.kind] : null;
 }
 
 export async function attachEntityNames(
@@ -41,9 +49,8 @@ export async function attachEntityNames(
     routines: new Set(),
   };
   for (const row of rows) {
-    const table = entityTableFor(row);
-    const id = entityIdFor(row);
-    if (table && id) idsByTable[table].add(id);
+    const ref = momentEntityRef(row);
+    if (ref) idsByTable[TABLE_BY_KIND[ref.kind]].add(ref.id);
   }
 
   const namesByTable: Partial<Record<EntityTable, Map<string, string>>> = {};
@@ -62,10 +69,10 @@ export async function attachEntityNames(
   );
 
   return rows.map((row) => {
-    const table = entityTableFor(row);
-    const id = entityIdFor(row);
-    const entity_name =
-      table && id ? (namesByTable[table]?.get(id) ?? null) : null;
+    const ref = momentEntityRef(row);
+    const entity_name = ref
+      ? (namesByTable[TABLE_BY_KIND[ref.kind]]?.get(ref.id) ?? null)
+      : null;
     return { ...row, entity_name };
   });
 }

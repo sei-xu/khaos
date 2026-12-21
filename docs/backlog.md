@@ -2673,6 +2673,39 @@ braço `event` de `ActivityLine`/`EntityChip` continua servindo aos tokens
 Verificado contra o schema (`schema.sql`): confirma a ausência da coluna.
 Typecheck, lint e suíte completa (102 testes) passaram.
 
+Quarta revisão do PR #100 (2026-12-21) — um reparo de reuso aplicado direto
+no branch. A precedência "de qual entidade este moment fala" (task →
+section → project → routine, e "nenhuma" quando as quatro FKs são nulas)
+estava escrita duas vezes: nas duas cadeias ternárias de
+`formatDbChangePrefix` (`changeWatcher.ts`) e no par
+`entityTableFor`/`entityIdFor` (`entityNameLookup.ts`). As duas precisam
+concordar — uma divergência nomearia uma entidade na linha de atividade e
+buscaria o nome na tabela de outra. Virou `momentEntityRef()` em
+`changeWatcher.ts`, com um mapa `TABLE_BY_KIND` em `entityNameLookup.ts`
+para a tradução kind → tabela; `entityTableFor` continua exportado e
+testado, só delega agora. Sem mudança de comportamento: typecheck, lint e a
+suíte inteira (345 testes) passaram.
+
+Dois achados dessa passada ficaram comentados no PR. (a) O turno de nudge de
+mudança de banco é o único produtor de turno que não carrega
+`[Temporal Context: ...]` — `onNudge` manda só o `[DB Change: ...]`, então o
+modelo reage a "ficou atrasada / vence hoje" com a hora do último turno
+anterior, que pode ser de horas atrás; a correção não é mecânica porque
+prefixar o tempo faria `classifyTurnPrefix` classificar o turno como
+`temporal-context` em vez de `db-change` e a linha de atividade viraria
+bolha vazia. (b) Nota de auditoria: o gate de CI
+(`.github/workflows/lint.yml`) roda `npm run lint` e `npm run typecheck`,
+mas **não** `npm run test` — este PR traz cinco arquivos de teste novos
+(`turnQueue`, `turnPrefix`, `entityRefs`, `telegramChunk`,
+`telegramRender`) cujas regressões nada barraria no merge.
+
+Verificado nesta passada (não virou achado): o header `x-khaos-author` que
+`tools.ts` passou a mandar do browser **passa** no preflight CORS do projeto
+— `OPTIONS /rest/v1/moments` responde
+`access-control-allow-headers: apikey,authorization,content-type,x-khaos-author`,
+então a estampagem de `authored_by` pelo `insert_moment()` funciona a partir
+do app, não só do edge.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---

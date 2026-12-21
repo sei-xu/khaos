@@ -62,6 +62,25 @@ export function normalizeMomentType(
     : moment.moment_type;
 }
 
+// Which entity a moment belongs to. chk_single_entity (schema.sql) makes the
+// four FK columns mutually exclusive, but the order they're probed in — and
+// the fact that a row with none of them set has no entity at all — was
+// written out twice: here (for the prefix's "<type> <id>" pair) and in
+// entityNameLookup.ts (for which table to read the name from). Drift between
+// the two would name one entity in the activity line and look its name up in
+// another's table, so both now go through this.
+export type MomentEntityKind = 'task' | 'section' | 'project' | 'routine';
+
+export function momentEntityRef(
+  row: Pick<MomentRow, 'task_id' | 'section_id' | 'project_id' | 'routine_id'>
+): { kind: MomentEntityKind; id: string } | null {
+  if (row.task_id) return { kind: 'task', id: row.task_id };
+  if (row.section_id) return { kind: 'section', id: row.section_id };
+  if (row.project_id) return { kind: 'project', id: row.project_id };
+  if (row.routine_id) return { kind: 'routine', id: row.routine_id };
+  return null;
+}
+
 export function isNudgeWorthy(moment: MomentRow): boolean {
   if (moment.moment_type === 'status') {
     return STATUS_VALUES_WORTH_A_NUDGE.has(moment.value ?? '');
@@ -157,17 +176,9 @@ function sanitizeMomentText(text: string): string {
 // previous_value), and who authored it.
 export function formatDbChangePrefix(rows: MomentRow[]): string {
   const lines = rows.map((r) => {
-    const entityType = r.task_id
-      ? 'task'
-      : r.section_id
-        ? 'section'
-        : r.project_id
-          ? 'project'
-          : r.routine_id
-            ? 'routine'
-            : 'unknown';
-    const entityId =
-      r.task_id ?? r.section_id ?? r.project_id ?? r.routine_id ?? 'unknown';
+    const ref = momentEntityRef(r);
+    const entityType = ref?.kind ?? 'unknown';
+    const entityId = ref?.id ?? 'unknown';
     const name =
       r.entity_name != null ? sanitizeMomentText(r.entity_name) : null;
     const namePart = name ? ` "${name}"` : '';
