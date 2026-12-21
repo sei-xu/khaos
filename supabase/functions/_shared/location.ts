@@ -87,12 +87,16 @@ export function locationPatchForExisting(
 }
 
 // Decides what to write to place_id/location_text from a Google item's
-// location field, or null to leave those columns untouched entirely. Google
-// omitting the field (undefined) means "nothing to report" — the local
-// place_id/location_text (possibly hand-linked) is left alone. An empty
-// string is Google's explicit "location was cleared" and always applies,
-// since that's the one change a 'fixed' event's Google side can express
-// that locationPatch's match-by-text alone can't distinguish from "unset".
+// location field, or null to leave those columns untouched entirely.
+//
+// Google omits an empty optional field, so a missing location means either
+// "never had one" or "the user deleted it". lastGoogleLocation (the
+// events.google_location column: what Google held at the last push or pull)
+// tells them apart. If Google had a location and now has none, it was
+// deleted there and both columns are cleared. If it never had one, the local
+// place_id/location_text (possibly hand-linked and not pushed yet) is left
+// alone. An empty string, should Google send one, always clears.
+//
 // Anything else goes through locationPatchForExisting, so an event that is
 // already linked to a place keeps that link when the incoming text still
 // describes it — see that function. Pass current = null for a row with no
@@ -100,9 +104,10 @@ export function locationPatchForExisting(
 export function locationFieldPatchForExisting(
   item: LocationSource,
   placesByAddress: Map<string, string>,
-  current: CurrentPlace | null
+  current: CurrentPlace | null,
+  lastGoogleLocation: string | null
 ): { place_id: string | null; location_text: string | null } | null {
-  if (item.location === undefined) return null;
-  if (item.location === '') return { place_id: null, location_text: null };
+  if (item.location === undefined && !lastGoogleLocation) return null;
+  if (!item.location) return { place_id: null, location_text: null };
   return locationPatchForExisting(item.location, placesByAddress, current);
 }

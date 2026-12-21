@@ -68,6 +68,7 @@ interface EventRow {
   google_calendar_id: string | null;
   google_etag: string | null;
   location_text: string | null;
+  google_location: string | null;
   place: { address: string | null; name: string } | null;
 }
 
@@ -267,13 +268,14 @@ async function handlePushConflict(
     patch.name = parsed.name;
     patch.duration = parsed.duration;
     // locationFieldPatchForExisting leaves place_id/location_text untouched
-    // when Google reports no location field at all on this refetch, and
+    // when Google has no location and never had one, and
     // also when the refetched text still normalizes to the place this row
     // is already linked to — see its comment in _shared/location.ts for why
     // resolving blindly through the (possibly ambiguous) address/name map
     // can re-point place_id with no edit on either side.
-    const locPatch = locationFieldPatchForExisting(current, placesByAddress, row.place);
+    const locPatch = locationFieldPatchForExisting(current, placesByAddress, row.place, row.google_location);
     if (locPatch) Object.assign(patch, locPatch);
+    patch.google_location = current.location || null;
   }
   const detail = conflictDetail(row.name);
   await applySyncedUpdate(row.id, patch);
@@ -304,6 +306,7 @@ async function pushOne(
         google_event_id: null,
         google_calendar_id: null,
         google_etag: null,
+        google_location: null,
         google_synced_at: new Date().toISOString(),
         sync_dirty: false,
       });
@@ -344,6 +347,7 @@ async function pushOne(
     const updated = (await res.json()) as GoogleEventItem;
     await patchEvent(row.id, {
       google_etag: updated.etag ?? null,
+      google_location: updated.location || null,
       google_synced_at: new Date().toISOString(),
       sync_dirty: false,
     });
@@ -363,6 +367,7 @@ async function pushOne(
       google_event_id: created.id,
       google_calendar_id: calendarId,
       google_etag: created.etag ?? null,
+      google_location: created.location || null,
       google_synced_at: new Date().toISOString(),
       sync_dirty: false,
     });
@@ -378,7 +383,7 @@ async function runPush(
   const { data, error } = await db
     .from('events')
     .select(
-      'id,name,event_type,duration,deleted_at,google_event_id,google_calendar_id,google_etag,location_text,place:places(address,name)'
+      'id,name,event_type,duration,deleted_at,google_event_id,google_calendar_id,google_etag,location_text,google_location,place:places(address,name)'
     )
     .eq('sync_dirty', true)
     .limit(200);
@@ -431,7 +436,7 @@ async function applyPulledItem(
   const googleId = item.id;
   const { data: existing, error } = await db
     .from('events')
-    .select('id,name,sync_dirty,google_etag,place:places(address,name)')
+    .select('id,name,sync_dirty,google_etag,google_location,place:places(address,name)')
     .eq('google_calendar_id', calendarId)
     .eq('google_event_id', googleId)
     .maybeSingle();
@@ -474,17 +479,23 @@ async function applyPulledItem(
       event_type: 'fixed',
       deleted_at: null,
       google_etag: item.etag ?? null,
+      google_location: item.location || null,
       google_synced_at: new Date().toISOString(),
     };
     // locationFieldPatchForExisting leaves place_id/location_text alone
-    // when Google reports no location field at all on this pull (instead of
+    // when Google has no location and never had one (instead of
     // wiping a place the user linked by hand, or a locally-edited
     // location_text, on every sync), and also when the pulled text still
     // normalizes to the place already linked — see its comment in
     // _shared/location.ts for why resolving blindly through the (possibly
     // ambiguous) address/name map can re-point place_id with no edit on
     // either side, e.g. on the echo of our own push round-tripping back.
-    const locPatch = locationFieldPatchForExisting(item, placesByAddress, existing.place ?? null);
+    const locPatch = locationFieldPatchForExisting(
+      item,
+      placesByAddress,
+      existing.place ?? null,
+      existing.google_location
+    );
     if (locPatch) Object.assign(patch, locPatch);
     await applySyncedUpdate(existing.id, patch);
     await logSync('pull', conflict ? 'conflict' : 'updated', existing.id, googleId, detail);
@@ -507,6 +518,7 @@ async function applyPulledItem(
       google_event_id: googleId,
       google_calendar_id: calendarId,
       google_etag: item.etag ?? null,
+      google_location: item.location || null,
       google_synced_at: new Date().toISOString(),
     })
     .select('id')

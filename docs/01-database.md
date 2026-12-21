@@ -188,6 +188,7 @@ Compromissos e blocos de tempo na agenda.
 | google_calendar_id | text | Calendário do Google onde o evento pareado vive |
 | google_etag | text | Último etag devolvido pelo Google; compara para detectar edição concorrente |
 | google_synced_at | timestamptz | Timestamp do último push/pull bem-sucedido |
+| google_location | text, NULL | `location` do evento no Google no último push/pull; distingue um local apagado no Google de um que nunca existiu |
 | sync_dirty | boolean | default `false` — marcado pelo trigger `trg_google_sync_dirty` quando a linha precisa ser empurrada ao Google |
 | place_id | FK → places, NULL | Onde o evento acontece, se for um lugar catalogado. Independe de `event_type`, embora só eventos `fixed` ganhem pernas de deslocamento calculadas (fase B da locomoção). |
 | location_text | text, NULL | Endereço livre, usado quando um evento do Google carrega um `location` que não casa com nenhum place cadastrado ainda. Sincronizado nos dois sentidos com o campo `location` do Google (só em linhas `fixed`) — ver abaixo. |
@@ -221,9 +222,11 @@ não há risco de apagar um local concorrente. No pull, tenta casar o `location`
 recebido com o
 endereço **ou o nome** de um `place` cadastrado (match exato, sem espaços nas
 pontas, case-insensitive); se achar, grava `place_id` e zera
-`location_text`; senão, grava só `location_text`. Um `location` ausente
-(campo não enviado) não mexe em `place_id`/`location_text` locais; um
-`location: ""` explícito (o usuário removeu o local no Google) zera os dois.
+`location_text`; senão, grava só `location_text`. O Google **omite** o campo
+quando ele está vazio, então `location` ausente é lido junto com
+`events.google_location`: se o Google tinha um local e não tem mais, ele foi
+apagado lá e `place_id`/`location_text` são zerados; se nunca teve, os valores
+locais ficam intocados.
 
 ### `places`
 

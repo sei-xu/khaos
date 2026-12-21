@@ -82,6 +82,7 @@ export type Database = {
           google_calendar_id: string | null
           google_etag: string | null
           google_event_id: string | null
+          google_location: string | null
           google_synced_at: string | null
           id: string
           location_text: string | null
@@ -103,6 +104,7 @@ export type Database = {
           google_calendar_id?: string | null
           google_etag?: string | null
           google_event_id?: string | null
+          google_location?: string | null
           google_synced_at?: string | null
           id?: string
           location_text?: string | null
@@ -124,6 +126,7 @@ export type Database = {
           google_calendar_id?: string | null
           google_etag?: string | null
           google_event_id?: string | null
+          google_location?: string | null
           google_synced_at?: string | null
           id?: string
           location_text?: string | null

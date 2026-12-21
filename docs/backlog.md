@@ -2687,6 +2687,16 @@ em `runSync`) — nenhum sync roda com informação parcial de lugar; o custo é
 que uma falha transitória nessa query também pausa o sync de nome/horário
 até o próximo ciclo.
 
+**Revisão do commit `0cfae8d7` (2 bloqueantes corrigidos):** um valor não
+inteiro nos campos de folga de chegada ou limiar de chuva virava uma escrita
+rejeitada sem aviso; agora é truncado antes de gravar. Apagar o local no Google
+não chegava ao Khaos, porque a API omite o campo vazio; a coluna nova
+`events.google_location` (migration `20261221000000`) guarda o último local
+visto no Google e permite reconhecer a remoção. Isso substitui o que os
+parágrafos acima dizem sobre `location` ausente. A migration precisa de
+`db:push` antes do deploy da edge function; o fluxo contra um evento real do
+Google segue não verificado.
+
 ---
 
 ## Resolved

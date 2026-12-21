@@ -116,15 +116,42 @@ describe('locationFieldPatchForExisting', () => {
   ]);
 
   it('leaves everything untouched when Google reports no location field', () => {
-    expect(locationFieldPatchForExisting({}, map, null)).toBeNull();
+    expect(locationFieldPatchForExisting({}, map, null, null)).toBeNull();
+  });
+
+  it('keeps a hand-linked place Google has never been told about', () => {
+    expect(
+      locationFieldPatchForExisting(
+        {},
+        map,
+        { address: 'Av. Paulista 1000', name: 'Office' },
+        null
+      )
+    ).toBeNull();
+  });
+
+  it('clears both columns when a location Google had is now omitted', () => {
+    expect(
+      locationFieldPatchForExisting(
+        {},
+        map,
+        { address: 'Av. Paulista 1000', name: 'Office' },
+        'Av. Paulista 1000'
+      )
+    ).toEqual({ place_id: null, location_text: null });
   });
 
   it('clears both columns when Google reports an explicitly empty location', () => {
     expect(
-      locationFieldPatchForExisting({ location: '' }, map, {
-        address: 'Av. Paulista 1000',
-        name: 'Office',
-      })
+      locationFieldPatchForExisting(
+        { location: '' },
+        map,
+        {
+          address: 'Av. Paulista 1000',
+          name: 'Office',
+        },
+        null
+      )
     ).toEqual({ place_id: null, location_text: null });
   });
 
@@ -133,6 +160,7 @@ describe('locationFieldPatchForExisting', () => {
       locationFieldPatchForExisting(
         { location: 'Av. Paulista 1000' },
         map,
+        null,
         null
       )
     ).toEqual({ place_id: 'a', location_text: null });
@@ -140,22 +168,32 @@ describe('locationFieldPatchForExisting', () => {
 
   it('matches by name', () => {
     expect(
-      locationFieldPatchForExisting({ location: 'Office' }, map, null)
+      locationFieldPatchForExisting({ location: 'Office' }, map, null, null)
     ).toEqual({ place_id: 'a', location_text: null });
   });
 
   it('writes location_text when nothing matches', () => {
     expect(
-      locationFieldPatchForExisting({ location: 'Rua Augusta 500' }, map, null)
+      locationFieldPatchForExisting(
+        { location: 'Rua Augusta 500' },
+        map,
+        null,
+        null
+      )
     ).toEqual({ place_id: null, location_text: 'Rua Augusta 500' });
   });
 
   it('keeps the current link on the echo of our own pushed address', () => {
     expect(
-      locationFieldPatchForExisting({ location: 'Av. Paulista 1000' }, map, {
-        address: 'Av. Paulista 1000',
-        name: 'Office',
-      })
+      locationFieldPatchForExisting(
+        { location: 'Av. Paulista 1000' },
+        map,
+        {
+          address: 'Av. Paulista 1000',
+          name: 'Office',
+        },
+        null
+      )
     ).toBeNull();
   });
 });

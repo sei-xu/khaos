@@ -12,6 +12,8 @@ export function resolveNumericDraft(
   clamp: (n: number) => number,
   committed: number
 ): ResolvedNumericDraft {
-  const next = clamp(Number(draft) || 0);
+  // Both travel_settings numerics are integer columns: a fraction would be a
+  // rejected write, so truncate before clamping.
+  const next = clamp(Math.trunc(Number(draft) || 0));
   return { next, shouldCommit: next !== committed };
 }

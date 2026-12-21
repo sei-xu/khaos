@@ -115,7 +115,7 @@ export default function EventModal({
       locationText: form.locationText.trim() || null,
       transportMode: form.transportMode || null,
       arriveEarlyMinutes: form.arriveEarlyMinutes
-        ? Math.max(0, Number(form.arriveEarlyMinutes))
+        ? Math.max(0, Math.trunc(Number(form.arriveEarlyMinutes) || 0))
         : null,
     };
     if (event) {

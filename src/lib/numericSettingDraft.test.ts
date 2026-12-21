@@ -33,6 +33,20 @@ describe('resolveNumericDraft', () => {
     });
   });
 
+  it('truncates a fraction, since the columns are integers', () => {
+    expect(resolveNumericDraft('10.6', clampNonNegative, 0)).toEqual({
+      next: 10,
+      shouldCommit: true,
+    });
+  });
+
+  it('skips the commit when a fraction truncates to the committed value', () => {
+    expect(resolveNumericDraft('50.5', clampPercent, 50)).toEqual({
+      next: 50,
+      shouldCommit: false,
+    });
+  });
+
   it('treats an unparseable draft as 0', () => {
     expect(resolveNumericDraft('abc', clampNonNegative, 0)).toEqual({
       next: 0,

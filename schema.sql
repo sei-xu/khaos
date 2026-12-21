@@ -1302,6 +1302,7 @@ CREATE TABLE IF NOT EXISTS "public"."events" (
     "location_text" "text",
     "transport_mode" "public"."transport_modes",
     "arrive_early_minutes" integer,
+    "google_location" "text",
     CONSTRAINT "duration_must_be_bounded" CHECK (((NOT "lower_inf"("duration")) AND (NOT "upper_inf"("duration")) AND (NOT "isempty"("duration")))),
     CONSTRAINT "events_arrive_early_minutes_non_negative" CHECK ((("arrive_early_minutes" IS NULL) OR ("arrive_early_minutes" >= 0))),
     CONSTRAINT "events_place_id_location_text_exclusive" CHECK ((("place_id" IS NULL) OR ("location_text" IS NULL)))
@@ -1328,6 +1329,10 @@ COMMENT ON COLUMN "public"."events"."google_etag" IS 'Last etag Google returned 
 
 
 COMMENT ON COLUMN "public"."events"."google_synced_at" IS 'Timestamp of the last successful push or pull for this event.';
+
+
+
+COMMENT ON COLUMN "public"."events"."google_location" IS 'The Google Calendar event''s location as of the last push or pull. When it is set and Google no longer reports a location, the user deleted it there, so place_id/location_text are cleared.';
 
 
 
