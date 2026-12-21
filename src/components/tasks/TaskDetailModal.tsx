@@ -86,6 +86,7 @@ import { OPEN_STATUSES } from '../../lib/constants';
 import {
   navPosition,
   advanceAfterSettle,
+  aliveNavIds,
   dayBacklogOrder,
   type TaskNav,
 } from '../../lib/taskNavigation';
@@ -790,22 +791,17 @@ export default function TaskDetailModal({
     onNavigate?.(targetId);
   }
 
-  // Where to land after this task leaves the list it was opened from
-  // (done/cancelled/deleted) — computed before the mutation fires, since
-  // the task is gone from every query's cache once it settles. aliveIds
-  // comes from the live tasks cache (not navIds minus current), so ids
-  // already settled earlier in this same navigation session — e.g. Done
-  // on item 1, then item 2, in a 3-item list — are correctly excluded too.
+  // Where to land after this task is done/cancelled/deleted — computed
+  // before the mutation fires, since a deleted task is gone from every
+  // query's cache once it settles. "Alive" follows what the origin list
+  // shows (nav.statuses), read from the live tasks cache so ids settled
+  // earlier in this same navigation session are judged by their current
+  // status. The fallback order only holds open tasks.
   function nextAfterSettle(): Id | null {
-    const aliveIds = new Set(
-      allTasks
-        .filter(
-          (t) =>
-            t.id !== task.id &&
-            t.deleted_at === null &&
-            OPEN_STATUSES.includes(t.status)
-        )
-        .map((t) => t.id)
+    const aliveIds = aliveNavIds(
+      allTasks,
+      task.id,
+      nav?.statuses ?? OPEN_STATUSES
     );
     return advanceAfterSettle(navIds, task.id, aliveIds);
   }
@@ -943,9 +939,8 @@ export default function TaskDetailModal({
             <StatusPicker
               value={task.status}
               onChange={(status) => {
-                // Settling the task (done/cancelled) takes it out of
-                // every OPEN_STATUSES-filtered list, so advance to the
-                // next task in the nav order before it disappears.
+                // Settling the task (done/cancelled) advances to the next
+                // task still shown by the list the modal was opened from.
                 if (status === 'done' || status === 'cancelled') {
                   // Same flush as submitAndClose/flushAndNavigate: the
                   // modal is about to hand off to another task (or close),

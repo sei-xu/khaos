@@ -2,8 +2,14 @@ import { describe, it, expect } from 'vitest';
 import {
   navPosition,
   advanceAfterSettle,
+  aliveNavIds,
   dayBacklogOrder,
 } from './taskNavigation';
+import { OPEN_STATUSES, STATUSES } from './constants';
+import type { Status, Task } from './types';
+
+const task = (id: string, status: Status, deleted_at: string | null = null) =>
+  ({ id, status, deleted_at }) as Task;
 
 describe('navPosition', () => {
   it('finds the middle item', () => {
@@ -89,6 +95,42 @@ describe('advanceAfterSettle', () => {
 
   it('returns null when the current id is missing from the list', () => {
     expect(advanceAfterSettle(['a', 'b'], 'z', new Set(['a', 'b']))).toBeNull();
+  });
+});
+
+describe('aliveNavIds', () => {
+  const tasks = [
+    task('a', 'done'),
+    task('b', 'done'),
+    task('c', 'cancelled'),
+    task('d', 'todo'),
+  ];
+
+  it('keeps settled tasks when the list shows every status', () => {
+    expect(aliveNavIds(tasks, 'a', STATUSES)).toEqual(new Set(['b', 'c', 'd']));
+  });
+
+  it('advances within a Done column after cancelling one of its tasks', () => {
+    const moved = [task('a', 'cancelled'), task('b', 'done')];
+    const alive = aliveNavIds(moved, 'a', ['done']);
+    expect(advanceAfterSettle(['a', 'b'], 'a', alive)).toBe('b');
+  });
+
+  it('closes instead of reopening tasks settled out of an open list', () => {
+    const alive = aliveNavIds(
+      [task('a', 'done'), task('b', 'done'), task('c', 'todo')],
+      'c',
+      OPEN_STATUSES
+    );
+    expect(advanceAfterSettle(['a', 'b', 'c'], 'c', alive)).toBeNull();
+  });
+
+  it('never includes the current or a deleted task', () => {
+    const withDeleted = [
+      task('a', 'todo'),
+      task('b', 'todo', '2026-12-01T00:00:00Z'),
+    ];
+    expect(aliveNavIds(withDeleted, 'a', STATUSES)).toEqual(new Set());
   });
 });
 

@@ -132,6 +132,15 @@ export default function TasksPage() {
     sectionsById,
   ]);
 
+  // What the status filter lets the list and priority views show, so the
+  // modal's auto-advance can tell whether a settled task is still listed.
+  const visibleStatuses =
+    statusFilter === 'open'
+      ? OPEN_STATUSES
+      : statusFilter === 'all'
+        ? STATUSES
+        : [statusFilter];
+
   const openTaskId = searchParams.get('taskId');
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) : null;
   const [openNav, setOpenNav] = useState<TaskNav | undefined>();
@@ -240,6 +249,7 @@ export default function TasksPage() {
         <TaskList
           tasks={filtered}
           projectInfoById={projectInfoById}
+          statuses={visibleStatuses}
           onOpenTask={openTask_}
         />
       )}
@@ -254,6 +264,7 @@ export default function TasksPage() {
         <PriorityBoard
           tasks={filtered}
           projectInfoById={projectInfoById}
+          statuses={visibleStatuses}
           onOpenTask={openTask_}
         />
       )}

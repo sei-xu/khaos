@@ -42,6 +42,7 @@ import {
   type LinkingState,
 } from './sequenceLinking';
 import type { TaskNav } from '../../lib/taskNavigation';
+import { STATUSES } from '../../lib/constants';
 import type { Id, Section, Task } from '../../lib/types';
 
 interface SectionColumnProps {
@@ -343,6 +344,8 @@ export default function SectionColumn({
                         onOpenTask(t, {
                           label: `Section: ${section.name}`,
                           ids: sectionIds,
+                          // Sections list settled tasks too.
+                          statuses: STATUSES,
                         })
                       }
                       fadeOpacity={fadeByTaskId.get(task.id)}

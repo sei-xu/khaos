@@ -2,11 +2,15 @@
 // A "nav" is the ordered list of task ids the modal was opened from (the
 // list/board/backlog the user was looking at) — see TaskDetailModal and
 // the various container components that attach it to onOpenTask.
-import type { Id } from './types';
+import type { Id, Status, Task } from './types';
 
 export interface TaskNav {
   label: string;
   ids: Id[];
+  // Statuses the origin list keeps on screen: a task settled into one of
+  // them is still a valid auto-advance target (Done column, "all" filter),
+  // one settled out of them isn't.
+  statuses: Status[];
 }
 
 export interface NavPosition {
@@ -28,6 +32,26 @@ export function navPosition(ids: Id[], currentId: Id): NavPosition {
     prevId: index > 0 ? ids[index - 1] : null,
     nextId: index < ids.length - 1 ? ids[index + 1] : null,
   };
+}
+
+// Ids still shown by a list that displays `statuses`, minus the task being
+// left. Read from the live tasks, not from the nav snapshot, so tasks that
+// were deleted or moved out of the list since it was opened don't count.
+export function aliveNavIds(
+  tasks: Task[],
+  currentId: Id,
+  statuses: Status[]
+): Set<Id> {
+  return new Set(
+    tasks
+      .filter(
+        (t) =>
+          t.id !== currentId &&
+          t.deleted_at === null &&
+          statuses.includes(t.status)
+      )
+      .map((t) => t.id)
+  );
 }
 
 // Picks where to go after `currentId` leaves the list (done/cancelled/

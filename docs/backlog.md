@@ -2604,6 +2604,16 @@ declaração movida para antes do `useMemo` do fallback, sem outra mudança de
 comportamento. `npm run typecheck`, `lint` e `test` (55 testes) limpos;
 sem verificação manual nesta passada (sessão não interativa).
 
+Revisão do PR #106 (2026-12-21): o avanço automático tratava como "viva" só
+tarefa aberta, mas a coluna Done/Cancelled do Kanban, a lista filtrada por
+"all"/"done"/"cancelled" e as seções de projeto também mostram tarefas
+liquidadas — o modal pulava vizinhas visíveis ou fechava. `TaskNav` ganhou
+`statuses` (os status que a lista de origem exibe) e `aliveNavIds` decide o
+destino por ele, lendo o cache vivo; o fallback sem `nav` segue só-aberto.
+Usado um conjunto de status, e não um booleano `openOnly`, para que uma
+coluna de status aberto do Kanban não volte a reabrir tarefa já concluída.
+Coberto por testes unitários; sem verificação manual no browser.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---

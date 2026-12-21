@@ -46,7 +46,13 @@ function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
             task={task}
             projectInfo={projectInfoById.get(task.id)}
             onOpen={(t) =>
-              onOpen(t, { label: `Board: ${priority}`, ids: columnIds })
+              onOpen(t, {
+                label: `Board: ${priority}`,
+                ids: columnIds,
+                // `priority` is this column's status: a task leaving it
+                // leaves the column.
+                statuses: [priority],
+              })
             }
             secondary="priority"
           />

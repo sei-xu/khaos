@@ -720,7 +720,11 @@ export default function DashboardPage() {
                     key={task.id}
                     task={task}
                     onOpen={(t) =>
-                      openTask_(t, { label: 'Marked', ids: markedNavIds })
+                      openTask_(t, {
+                        label: 'Marked',
+                        ids: markedNavIds,
+                        statuses: OPEN_STATUSES,
+                      })
                     }
                     rankPosition={backlogPositionById.get(task.id)}
                     projectName={project?.name}
@@ -748,7 +752,11 @@ export default function DashboardPage() {
                   key={task.id}
                   task={task}
                   onOpen={(t) =>
-                    openTask_(t, { label: 'Marked', ids: markedNavIds })
+                    openTask_(t, {
+                      label: 'Marked',
+                      ids: markedNavIds,
+                      statuses: OPEN_STATUSES,
+                    })
                   }
                   faded
                   rankPosition={backlogPositionById.get(task.id)}
@@ -783,7 +791,11 @@ export default function DashboardPage() {
                   <TaskPill
                     task={task}
                     onOpen={(t) =>
-                      openTask_(t, { label: 'Target', ids: targetNavIds })
+                      openTask_(t, {
+                        label: 'Target',
+                        ids: targetNavIds,
+                        statuses: OPEN_STATUSES,
+                      })
                     }
                     rankPosition={backlogPositionById.get(task.id)}
                     projectName={project?.name}
@@ -819,7 +831,11 @@ export default function DashboardPage() {
                   <TaskPill
                     task={task}
                     onOpen={(t) =>
-                      openTask_(t, { label: 'Due', ids: dueNavIds })
+                      openTask_(t, {
+                        label: 'Due',
+                        ids: dueNavIds,
+                        statuses: OPEN_STATUSES,
+                      })
                     }
                     rankPosition={backlogPositionById.get(task.id)}
                     projectName={project?.name}

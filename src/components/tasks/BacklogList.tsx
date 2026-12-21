@@ -240,7 +240,11 @@ export default function BacklogList({
                       position={i + 1}
                       projectInfo={projectInfoById.get(task.id)}
                       onOpen={(t) =>
-                        onOpenTask(t, { label: 'Backlog', ids: backlogIds })
+                        onOpenTask(t, {
+                          label: 'Backlog',
+                          ids: backlogIds,
+                          statuses: OPEN_STATUSES,
+                        })
                       }
                       onRemove={() => removeFromBacklog.mutate(task.id)}
                     />

@@ -12,16 +12,23 @@ import TaskCard from './TaskCard';
 import { useTaskMutations } from '../../hooks/useHierarchy';
 import type { ProjectInfo } from './TaskList';
 import type { TaskNav } from '../../lib/taskNavigation';
-import type { Id, Priority, Task } from '../../lib/types';
+import type { Id, Priority, Status, Task } from '../../lib/types';
 
 interface ColumnProps {
   priority: Priority;
   tasks: Task[];
   projectInfoById: Map<Id, ProjectInfo>;
+  statuses: Status[];
   onOpen: (task: Task, nav?: TaskNav) => void;
 }
 
-function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
+function Column({
+  priority,
+  tasks,
+  projectInfoById,
+  statuses,
+  onOpen,
+}: ColumnProps) {
   const { setNodeRef, isOver } = useDroppable({ id: priority });
   const columnIds = tasks.map((t) => t.id);
   const meta = PRIORITY_META[priority];
@@ -46,7 +53,11 @@ function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
             task={task}
             projectInfo={projectInfoById.get(task.id)}
             onOpen={(t) =>
-              onOpen(t, { label: `Board: ${priority}`, ids: columnIds })
+              onOpen(t, {
+                label: `Board: ${priority}`,
+                ids: columnIds,
+                statuses,
+              })
             }
             secondary="status"
           />
@@ -59,12 +70,15 @@ function Column({ priority, tasks, projectInfoById, onOpen }: ColumnProps) {
 interface PriorityBoardProps {
   tasks: Task[];
   projectInfoById: Map<Id, ProjectInfo>;
+  // Statuses `tasks` was filtered to, for the modal's auto-advance.
+  statuses: Status[];
   onOpenTask: (task: Task, nav?: TaskNav) => void;
 }
 
 export default function PriorityBoard({
   tasks,
   projectInfoById,
+  statuses,
   onOpenTask,
 }: PriorityBoardProps) {
   const { update } = useTaskMutations();
@@ -94,6 +108,7 @@ export default function PriorityBoard({
             priority={priority}
             tasks={tasks.filter((t) => (t.priority || 'medium') === priority)}
             projectInfoById={projectInfoById}
+            statuses={statuses}
             onOpen={onOpenTask}
           />
         ))}
