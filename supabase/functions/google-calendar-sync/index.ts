@@ -41,7 +41,8 @@
 // attendees of a no-op "update".
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { parseRange, rangeLiteral } from '../_shared/range.ts';
+import { recordPatchResult, toGoogleEventBody, type PushWriter } from '../_shared/calendarPush.ts';
+import { rangeLiteral } from '../_shared/range.ts';
 import { buildPlacesByAddress, locationFieldPatchForExisting, locationPatch } from '../_shared/location.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
@@ -234,24 +235,22 @@ async function loadPlacesByAddress(): Promise<Map<string, string> | null> {
 
 // --- push (Khaos -> Google) ---------------------------------------------
 
-function toGoogleEventBody(row: EventRow, opts: { forPatch: boolean }): Record<string, unknown> {
-  const range = parseRange(row.duration);
-  if (!range) throw new Error(`event ${row.id} has no bounded duration`);
-  const location = row.place?.address ?? row.place?.name ?? row.location_text ?? null;
-  return {
-    summary: row.name,
-    // On a PATCH (row already has a google_event_id), an absent location has
-    // to be sent as '' or Google keeps whatever it already has — clearing a
-    // place in Khaos would otherwise never make it across. The If-Match etag
-    // on that PATCH guarantees nobody touched the Google side since our last
-    // sync, so this can't stomp a concurrent edit. A POST (new event) has
-    // nothing on the Google side yet, so it still omits the key entirely.
-    ...(location !== null ? { location } : opts.forPatch ? { location: '' } : {}),
-    start: { dateTime: range.start.toISOString() },
-    end: { dateTime: range.end.toISOString() },
-    extendedProperties: { private: { khaos_event_id: row.id } },
-  };
-}
+const pushWriter: PushWriter = {
+  async adoptLocation(id, patch, readLocationText) {
+    const update = db.from('events').update(patch).eq('id', id).is('place_id', null);
+    const guarded =
+      readLocationText === null
+        ? update.is('location_text', null)
+        : update.eq('location_text', readLocationText);
+    const { data, error } = await guarded.select('id');
+    if (error) {
+      console.error('adoptLocation failed', id, error.message);
+      return 'failed';
+    }
+    return data.length > 0 ? 'written' : 'changed';
+  },
+  writeSyncState: patchEvent,
+};
 
 async function handlePushConflict(
   row: EventRow,
@@ -357,13 +356,21 @@ async function pushOne(
       return;
     }
     const updated = (await res.json()) as GoogleEventItem;
-    await patchEvent(row.id, {
-      google_etag: updated.etag ?? null,
-      google_location: updated.location || null,
-      google_synced_at: new Date().toISOString(),
-      sync_dirty: false,
-    });
-    await logSync('push', 'updated', row.id, row.google_event_id, null);
+    const adopted = await recordPatchResult(
+      pushWriter,
+      row,
+      body,
+      updated,
+      placesByAddress,
+      new Date().toISOString()
+    );
+    await logSync(
+      'push',
+      'updated',
+      row.id,
+      row.google_event_id,
+      adopted && `adopt Google location: ${adopted}`
+    );
   } else {
     const res = await googleFetch(
       `/calendars/${encodeURIComponent(calendarId)}/events`,
@@ -510,7 +517,8 @@ async function applyPulledItem(
     const locPatch = locationFieldPatchForExisting(
       item,
       placesByAddress,
-      existing.place ?? null,
+      // A many-to-one embed is an object; untyped supabase-js infers an array.
+      (existing.place as unknown as EventRow['place']) ?? null,
       existing.google_location
     );
     if (locPatch) Object.assign(patch, locPatch);
@@ -658,7 +666,8 @@ async function runSync(): Promise<void> {
   // A failed places query must not run push/pull with partial location data:
   // that null would otherwise flow into every write path (insert, PATCH,
   // location reconciliation), and a later edit could blank out a location
-  // Google already has (PATCH sends location: "" for a null). Skip this
+  // Google already has (PATCH sends location: "" when google_location is
+  // set and the row has none). Skip this
   // cycle entirely and let the next one retry once the query recovers.
   if (!placesByAddress) return;
   await runPush(account, accessToken, placesByAddress);
