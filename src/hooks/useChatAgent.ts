@@ -15,6 +15,7 @@ import { useChatActivity } from '../lib/chat/chatActivityContext';
 import { getTimezone } from '../lib/timezone';
 import { useDbChangeFeed } from './useDbChangeFeed';
 import { TurnQueue } from '../lib/chat/turnQueue';
+import { createSerialWriter } from '../lib/chat/serialWrites';
 import {
   classifyTurnPrefix,
   parseDbChangeItems,
@@ -74,6 +75,7 @@ export function useChatAgent() {
   >([]);
   const queueRef = useRef(new TurnQueue<QueuedChatTurn>());
   const turnCounterRef = useRef(0);
+  const writeHistoryRef = useRef(createSerialWriter());
   // Which confirmation buttons have already been clicked — shared across
   // every mounted ChatPanel (desktop rail, mobile sheet, /assistant route)
   // since they're all views over this one agent, and reset on clearHistory
@@ -114,6 +116,11 @@ export function useChatAgent() {
     async (content: string, { silent }: { silent?: boolean } = {}) => {
       setIsSending(true);
       if (!silent) setAssistantProcessing(true);
+      // If "Clear" is clicked while this turn is in flight, its result
+      // belongs to a conversation that no longer exists: it must be neither
+      // shown nor saved.
+      const generation = queueRef.current.generation;
+      const isStale = () => queueRef.current.generation !== generation;
 
       const newUserAgentMessage: AgentMessage = {
         role: 'user',
@@ -135,6 +142,7 @@ export function useChatAgent() {
       try {
         const { updatedHistory: rawUpdatedHistory } =
           await runTurn(historyWithUser);
+        if (isStale()) return null;
         // runTurn's assistant/tool_result messages are freshly pushed
         // there, with no uid yet — assignUids gives each of them one
         // without touching the ones historyWithUser already carried.
@@ -147,10 +155,11 @@ export function useChatAgent() {
         // guarantees a remount's loadHistory() (AppShell unmounts on
         // /dev/vortex/*) sees the turn instead of the history as it stood
         // before it.
-        await saveHistory(updatedHistory);
+        await writeHistoryRef.current(() => saveHistory(updatedHistory));
         return updatedHistory;
       } catch (err) {
         console.error(err);
+        if (isStale()) return null;
         // isError is UI-only — stripped at the wire/storage boundary by
         // toWireMessages (lib/chat/historyCore.ts) before it can reach the
         // Messages API or the shared "chat_history" row.
@@ -246,9 +255,15 @@ export function useChatAgent() {
   // part, not the fetch itself.
   useEffect(() => {
     let cancelled = false;
+    const generation = queueRef.current.generation;
 
     loadHistory().then((history) => {
       if (cancelled) return;
+      // Cleared while the fetch was in flight: what it returned is gone.
+      if (queueRef.current.generation !== generation) {
+        setIsLoaded(true);
+        return;
+      }
       const withUids = assignUids(history);
       messagesRef.current = withUids;
       setMessages(withUids);
@@ -299,11 +314,19 @@ export function useChatAgent() {
   });
 
   // Wipes the shared conversation everywhere — web instances and Telegram
-  // alike — not just this tab's view of it.
+  // alike — not just this tab's view of it. That covers what hasn't happened
+  // yet too: queued turns are dropped, and the one in flight (if any) has its
+  // result discarded (see isStale in runWithUserContent). Tools it already
+  // called are not undone.
   const clearHistory = useCallback(() => {
+    queueRef.current.clear();
+    setPendingUserTexts([]);
+    // By hand, same as in runWithUserContent: a turn sent before the next
+    // render must not build on the wiped history.
+    messagesRef.current = [];
     setMessages([]);
     setConfirmedMessageIds(new Set());
-    clearHistoryRemote();
+    void writeHistoryRef.current(clearHistoryRemote);
   }, []);
 
   const uiMessages: ChatMessage[] = messages

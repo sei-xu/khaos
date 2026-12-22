@@ -6,6 +6,7 @@ import {
   useSections,
 } from '../../hooks/useHierarchy';
 import { useEvents } from '../../hooks/useEvents';
+import { useRoutines } from '../../hooks/useRoutines';
 import { useAllTaskLogs } from '../../hooks/useTimeTracking';
 import { InlineEntityPreview } from './InlineEntityPreview';
 import { InlineEventPreview } from './InlineEventPreview';
@@ -18,10 +19,15 @@ import type {
   Event,
   TaskLog,
   Section,
+  Routine,
 } from '../../lib/types';
 
+// 'routine' only reaches the chip from a [DB Change: ...] activity line —
+// the assistant has no [[routine:id]] token.
+type ChipEntityType = ChatEntityType | 'routine';
+
 interface EntityChipProps {
-  entityType: ChatEntityType;
+  entityType: ChipEntityType;
   id: string;
   // Shown instead of the generic "(task unavailable)" italic placeholder
   // when the entity isn't in the React Query cache — those caches are
@@ -36,13 +42,13 @@ interface EntityChipProps {
   fallbackLabel?: string | null;
 }
 
-// Shared italic placeholder for all four EntityChip branches (task, project,
-// section, event) when the entity misses the React Query cache.
+// Shared italic placeholder for all EntityChip branches (task, project,
+// section, event, routine) when the entity misses the React Query cache.
 function UnavailableChip({
   entityType,
   fallbackLabel,
 }: {
-  entityType: ChatEntityType;
+  entityType: ChipEntityType;
   fallbackLabel?: string | null;
 }) {
   return (
@@ -65,6 +71,32 @@ export function EntityChip({ entityType, id, fallbackLabel }: EntityChipProps) {
   const { data: events = [] } = useEvents() as { data: Event[] };
   const { data: taskLogs = [] } = useAllTaskLogs() as { data: TaskLog[] };
   const { data: sections = [] } = useSections() as { data: Section[] };
+  const { data: routines = [] } = useRoutines() as { data: Routine[] };
+
+  if (entityType === 'routine') {
+    const routine = routines.find((r) => r.id === id);
+    if (!routine) {
+      return (
+        <UnavailableChip entityType="routine" fallbackLabel={fallbackLabel} />
+      );
+    }
+    // There's no per-routine route, so the chip leads to the list.
+    return (
+      <button
+        onClick={() => navigate('/routines')}
+        className="my-1 block w-full max-w-xs text-left"
+      >
+        <span className="border-nyx-700 bg-nyx-900 flex min-w-0 items-center gap-1.5 rounded-md border px-2 py-1.5">
+          <span className="text-nyx-100 text-body min-w-0 flex-1 truncate">
+            {routine.name}
+          </span>
+          <span className="text-nyx-600 text-label shrink-0 tracking-wide uppercase">
+            routine
+          </span>
+        </span>
+      </button>
+    );
+  }
 
   if (entityType === 'event') {
     const event = events.find((e) => e.id === id);

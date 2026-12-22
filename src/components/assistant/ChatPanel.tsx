@@ -142,7 +142,8 @@ function ActivityLine({ items }: { items: DbChangeItem[] }) {
           item.entityType === 'task' ||
           item.entityType === 'project' ||
           item.entityType === 'section' ||
-          item.entityType === 'event'
+          item.entityType === 'event' ||
+          item.entityType === 'routine'
             ? item.entityType
             : null;
         return (

@@ -93,4 +93,30 @@ describe('TurnQueue', () => {
 
     expect(order).toEqual(['A', 'B', 'C']);
   });
+
+  it('clear() drops waiting items but keeps serving ones enqueued later', async () => {
+    const queue = new TurnQueue<string>();
+    const order: string[] = [];
+    const first = deferred<void>();
+    queue.enqueue('A');
+    queue.enqueue('B');
+    const drained = queue.drain(async (payload) => {
+      order.push(payload);
+      if (payload === 'A') await first.promise;
+    });
+
+    queue.clear();
+    queue.enqueue('C');
+    first.resolve();
+    await drained;
+
+    expect(order).toEqual(['A', 'C']);
+  });
+
+  it('clear() changes the generation an in-flight turn captured', () => {
+    const queue = new TurnQueue<string>();
+    const before = queue.generation;
+    queue.clear();
+    expect(queue.generation).not.toBe(before);
+  });
 });

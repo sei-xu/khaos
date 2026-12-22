@@ -11,6 +11,21 @@
 export class TurnQueue<T> {
   private items: T[] = [];
   private draining = false;
+  private clears = 0;
+
+  // Bumped by every clear(). A turn that captured it before starting can
+  // tell, once it resolves, that the conversation it belongs to was wiped
+  // in the meantime.
+  get generation(): number {
+    return this.clears;
+  }
+
+  // Drops everything still waiting. The turn already in flight can't be
+  // recalled; it's on its own to compare `generation`.
+  clear(): void {
+    this.items = [];
+    this.clears++;
+  }
 
   enqueue(payload: T): void {
     this.items.push(payload);

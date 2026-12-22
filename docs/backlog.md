@@ -2706,6 +2706,14 @@ Verificado nesta passada (não virou achado): o header `x-khaos-author` que
 então a estampagem de `authored_by` pelo `insert_moment()` funciona a partir
 do app, não só do edge.
 
+Dois bloqueantes já decididos e ainda não aplicados, corrigidos em
+2026-12-21. (1) "Clear" agora descarta a fila e as bolhas "Queued…",
+ignora o resultado do turno em voo (e o de um `loadHistory` pendente) e
+serializa as escritas em `chat_history`, para um save atrasado não
+ressuscitar a conversa. Ferramentas que o turno em voo já chamou não são
+desfeitas. (2) A linha de atividade ganhou a variante de routine no
+`EntityChip`, que leva à lista em `/routines`.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---
