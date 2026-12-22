@@ -206,3 +206,86 @@ describe('materializeRoutines de-dup', () => {
     expect(reported[0].message).toBe('check violation');
   });
 });
+
+describe('materializeRoutines monthly window', () => {
+  // A fake that applies the routine_day bounds, so the test sees what the
+  // query actually asks for.
+  function monthlyDb(existingDay: string) {
+    const inserted: Record<string, unknown>[] = [];
+    const builder = (table: string) => {
+      let lower = '';
+      let upper = '';
+      const b: Record<string, unknown> = {};
+      for (const m of ['select', 'eq', 'in', 'lt', 'or']) b[m] = () => b;
+      b.gte = (column: string, value: string) => {
+        if (column === 'routine_day') lower = value;
+        return b;
+      };
+      b.lte = (_column: string, value: string) => {
+        upper = value;
+        return b;
+      };
+      b.insert = (rows: Record<string, unknown>[]) => {
+        inserted.push(...rows);
+        return Promise.resolve({ error: null });
+      };
+      b.then = (resolve: (v: unknown) => unknown) => {
+        if (table === 'routines')
+          return resolve({
+            data: [
+              {
+                id: 'm1',
+                name: 'Review',
+                frequency: '1x_month',
+                preferred_time: 'morning',
+                estimate: null,
+                active: true,
+                task_id: null,
+                field_id: null,
+              },
+            ],
+            error: null,
+          });
+        const match = upper && existingDay >= lower && existingDay <= upper;
+        return resolve({
+          data: match
+            ? [
+                {
+                  id: 'e1',
+                  routine_id: 'm1',
+                  duration: null,
+                  routine_status: null,
+                  routine_day: existingDay,
+                },
+              ]
+            : [],
+          error: null,
+        });
+      };
+      return b;
+    };
+    return {
+      db: { from: builder } as unknown as SupabaseClient,
+      inserted,
+    };
+  }
+
+  // The first 28 days of December hold the routine's one monthly pick.
+  const from = new Date('2026-12-01T03:00:00Z');
+  const to = new Date('2026-12-29T03:00:00Z');
+
+  it('does not add a second occurrence when this month already has one past `to`', async () => {
+    const probe = monthlyDb('2000-01-01');
+    await materializeRoutines(probe.db, { from, to, timeZone: TZ });
+    const picked = probe.inserted[0].routine_day as string;
+
+    // End the window right after the picked day and put the existing row
+    // later in the month, outside the window.
+    const shortTo = new Date(`${picked}T03:00:00Z`);
+    shortTo.setUTCDate(shortTo.getUTCDate() + 1);
+    const later = picked === '2026-12-31' ? '2026-12-30' : '2026-12-31';
+    const { db, inserted } = monthlyDb(later);
+    await materializeRoutines(db, { from, to: shortTo, timeZone: TZ });
+    expect(inserted).toHaveLength(0);
+  });
+});

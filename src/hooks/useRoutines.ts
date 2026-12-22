@@ -16,9 +16,10 @@ import type { Id, RoutinePatch, NewRoutine } from '../lib/types';
 // Patch keys trg_routine_deactivated (20261025000000_routine_occurrences.sql,
 // 20261105010000_routine_soft_delete_tombstone.sql) actually reacts to by
 // dropping and freeing the routine's not-yet-started occurrences. Keep this
-// in sync with that trigger: any other patch (a rename, a field/task swap,
-// an active false->true) leaves the materialized week untouched, so
-// rematerializing for it is pure waste.
+// in sync with that trigger. `active` also matters false->true: there are no
+// occurrences for a reactivated routine until something materializes them.
+// A rename or a field/task swap is copied onto the existing occurrences by
+// trg_routine_fields_propagated, so it needs no rematerialization.
 const REMATERIALIZE_KEYS = [
   'frequency',
   'preferred_time',

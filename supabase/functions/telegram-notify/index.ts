@@ -43,7 +43,9 @@ const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter(
 
 const DIGEST_INSTRUCTION = `[Morning Digest job — automated, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
 
-Query the database for the current state and report only what matters. Cover, when present:
+Query the database for the current state and report only what matters. Every query of events or tasks in this briefing must filter deleted_at is null (query_rows does not do it on its own): a soft-deleted row is history, not agenda — never list it, not even as cancelled.
+
+Cover, when present:
 - overdue: tasks whose due date is in the past and whose status is not done or cancelled
 - due today
 - target today: tasks whose target window (tasks.target, a tstzrange) falls today, status not done or cancelled — same treatment as "due today", not an afterthought

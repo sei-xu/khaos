@@ -730,13 +730,20 @@ COMMENT ON FUNCTION "public"."trg_routine_deactivated"() IS 'On routines.active 
 
 
 
-CREATE OR REPLACE FUNCTION "public"."trg_routine_name_propagated"() RETURNS "trigger"
+CREATE OR REPLACE FUNCTION "public"."trg_routine_fields_propagated"() RETURNS "trigger"
     LANGUAGE "plpgsql"
     AS $$
 begin
-  if old.name is distinct from new.name then
+  if old.name is distinct from new.name
+     or old.field_id is distinct from new.field_id
+     or old.task_id is distinct from new.task_id then
     update "public"."events"
-       set name = new.name
+       set name = case when old.name is distinct from new.name
+                       then new.name else name end,
+           field_id = case when old.field_id is distinct from new.field_id
+                           then new.field_id else field_id end,
+           task_id = case when old.task_id is distinct from new.task_id
+                          then new.task_id else task_id end
      where routine_id = new.id
        and event_type = 'routine'
        and deleted_at is null
@@ -747,10 +754,10 @@ end;
 $$;
 
 
-ALTER FUNCTION "public"."trg_routine_name_propagated"() OWNER TO "postgres";
+ALTER FUNCTION "public"."trg_routine_fields_propagated"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."trg_routine_name_propagated"() IS 'On routines.name changing, renames this routine''s not-yet-started, live (not soft-deleted) event_type=''routine'' occurrences to match — in place, keeping routine_day, routine_status and the occurrence itself, unlike trg_routine_deactivated''s drop-and-regenerate. trg_google_sync_dirty already marks a renamed event sync_dirty, so the Google side gets a PATCH.';
+COMMENT ON FUNCTION "public"."trg_routine_fields_propagated"() IS 'On routines.name, field_id or task_id changing, copies the changed value(s) to this routine''s not-yet-started, live (not soft-deleted) event_type=''routine'' occurrences — in place, keeping routine_day, routine_status and the occurrence itself, unlike trg_routine_deactivated''s drop-and-regenerate. A rename is picked up by trg_google_sync_dirty, so the Google side gets a PATCH.';
 
 
 
@@ -2371,7 +2378,7 @@ CREATE OR REPLACE TRIGGER "trg_routine_deactivated" AFTER UPDATE ON "public"."ro
 
 
 
-CREATE OR REPLACE TRIGGER "trg_routine_name_propagated" AFTER UPDATE ON "public"."routines" FOR EACH ROW EXECUTE FUNCTION "public"."trg_routine_name_propagated"();
+CREATE OR REPLACE TRIGGER "trg_routine_fields_propagated" AFTER UPDATE ON "public"."routines" FOR EACH ROW EXECUTE FUNCTION "public"."trg_routine_fields_propagated"();
 
 
 
@@ -2983,9 +2990,9 @@ GRANT ALL ON FUNCTION "public"."trg_routine_deactivated"() TO "service_role";
 
 
 
-GRANT ALL ON FUNCTION "public"."trg_routine_name_propagated"() TO "anon";
-GRANT ALL ON FUNCTION "public"."trg_routine_name_propagated"() TO "authenticated";
-GRANT ALL ON FUNCTION "public"."trg_routine_name_propagated"() TO "service_role";
+GRANT ALL ON FUNCTION "public"."trg_routine_fields_propagated"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trg_routine_fields_propagated"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trg_routine_fields_propagated"() TO "service_role";
 
 
 

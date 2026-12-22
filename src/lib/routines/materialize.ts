@@ -161,13 +161,18 @@ export async function materializeRoutines(
   // touched by the sync): a Tuesday occurrence dragged to next week still
   // stands in for Tuesday here.
   //
-  // Both are upper-bounded by `to`: without it, every call reads every
-  // future routine occurrence ever materialized, no matter how far out. The
-  // cron only asks for +7d so this doesn't bite today, but
-  // materialize_routines (src/lib/chat/toolsCore.ts) accepts an arbitrary
-  // `to`, and none of the rows at or past it feed either use of `existing`
-  // below. tstzrange orders by lower bound, so the duration cut is on
-  // occurrence start, not end.
+  // Both are bounded above: without it, every call reads every future routine
+  // occurrence ever materialized, no matter how far out (materialize_routines
+  // in src/lib/chat/toolsCore.ts accepts an arbitrary `to`). `byDuration`
+  // stops at `to` (tstzrange orders by lower bound, so the cut is on
+  // occurrence start, not end). `byDay` runs to the end of `to`'s civil month:
+  // an occurrence of this month materialized by an earlier, wider window can
+  // sit past `to`, and hasExistingThisPeriod would miss it and add a second.
+  const [toYear, toMonth] = localDateString(to, timeZone)
+    .split('-')
+    .map(Number);
+  const lastDayOfToMonth = new Date(Date.UTC(toYear, toMonth, 0)).getUTCDate();
+  const dayUpperString = `${localDateString(to, timeZone).slice(0, 8)}${lastDayOfToMonth}`;
   const routineIds = routines.map((r) => r.id);
   const eventColumns = 'id,routine_id,duration,routine_status,routine_day';
   const [byDuration, byDay] = await Promise.all([
@@ -190,7 +195,7 @@ export async function materializeRoutines(
       .select(eventColumns)
       .in('routine_id', routineIds)
       .gte('routine_day', dayLookbackString)
-      .lte('routine_day', localDateString(to, timeZone)),
+      .lte('routine_day', dayUpperString),
   ]);
   if (byDuration.error)
     throw new Error(

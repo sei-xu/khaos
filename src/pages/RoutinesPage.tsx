@@ -215,12 +215,6 @@ export default function RoutinesPage() {
     );
   }
 
-  function handleDelete(routine: RoutineWithField) {
-    if (window.confirm(`Deactivate routine "${routine.name}"?`)) {
-      update.mutate({ id: routine.id, patch: { active: false } });
-    }
-  }
-
   const active = routines.filter((r) => r.active);
   const inactive = routines.filter((r) => !r.active);
 
@@ -253,7 +247,6 @@ export default function RoutinesPage() {
               key={routine.id}
               routine={routine}
               onEdit={() => setEditing(routine)}
-              onDelete={() => handleDelete(routine)}
               onToggle={() =>
                 update.mutate({ id: routine.id, patch: { active: false } })
               }
@@ -273,7 +266,6 @@ export default function RoutinesPage() {
                 key={routine.id}
                 routine={routine}
                 onEdit={() => setEditing(routine)}
-                onDelete={() => handleDelete(routine)}
                 onToggle={() =>
                   update.mutate({ id: routine.id, patch: { active: true } })
                 }

@@ -278,7 +278,9 @@ para esta tabela), e `trg_routine_deactivated` (`AFTER UPDATE`): quando
 `active` vira `true → false`, soft-deleta (`events.deleted_at`) as
 ocorrências dessa rotina ainda não iniciadas (`lower(duration) > now()`) —
 passado e ocorrências em andamento são preservados; reativar não as
-ressuscita, só volta a gerar a partir de agora.
+ressuscita, só volta a gerar a partir de agora. `trg_routine_fields_propagated`
+(`AFTER UPDATE`) copia uma mudança de `name`, `field_id` ou `task_id` para as
+ocorrências ainda não iniciadas, vivas e `event_type='routine'`, sem recriá-las.
 
 Um template de `routines` não materializa nada por si só — ocorrências
 (`events`, `event_type='routine'`) são geradas por `supabase/functions/

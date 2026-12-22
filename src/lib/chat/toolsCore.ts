@@ -14,6 +14,7 @@ import {
   DEFAULT_ROUTINE_TIMEZONE,
   ROUTINE_STATUSES,
   localDayStart,
+  localNoon,
 } from '../routines/occurrences.ts';
 
 // Everything the tool executor needs from its host, injected rather than
@@ -702,17 +703,39 @@ function mean(nums: number[]): number | null {
 // routinesApi does (trg_routine_deactivated, trg_routine_name_propagated):
 // an edit to frequency/preferred_time/estimate/active or a brand-new
 // routine leaves nothing on the calendar until the next materialization.
-// Unlike the browser's best-effort rematerialize (src/hooks/useRoutines.ts),
-// this one is allowed to throw: the model is already in a tool-call loop
-// and can retry or tell the user, rather than a save silently going stale
-// until tomorrow's cron. Same default window as the materialize_routines
-// tool case below (now..+7d, local-day snapped).
+// It never throws: by the time it runs the routine write has committed, and
+// reporting the call as failed would make the model repeat it — a repeated
+// insert_row creates a second routine. The failure is returned instead, for
+// the caller to attach to the write's own result. Same default window as the
+// materialize_routines tool case below (now..+7d, local-day snapped).
 async function rematerializeRoutinesWindow(
   db: SupabaseClient,
   timezone: string | undefined
-): Promise<void> {
+): Promise<{ rematerialize_error?: string }> {
   const timeZone = timezone || DEFAULT_ROUTINE_TIMEZONE;
-  await materializeRoutines(db, { ...defaultWindow(timeZone), timeZone });
+  try {
+    await materializeRoutines(db, { ...defaultWindow(timeZone), timeZone });
+    return {};
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('rematerialize after routine write failed', message);
+    return {
+      rematerialize_error: `The routine write WAS saved — do not repeat it. Only regenerating its occurrences failed: ${message}. Call materialize_routines to retry that step.`,
+    };
+  }
+}
+
+// A materialize_routines bound. A value with no UTC offset ('2026-11-10', or
+// with a time but no 'Z'/offset) names a local day: `new Date` would read the
+// bare date as UTC midnight, which is the previous day in America/Sao_Paulo.
+function parseWindowBound(value: string, timeZone: string): Date {
+  const local = value.match(
+    /^(\d{4}-\d{2}-\d{2})([T ]\d{2}(:\d{2}(:\d{2}(\.\d+)?)?)?)?$/
+  );
+  if (local && !Number.isNaN(new Date(local[1]).getTime())) {
+    return localNoon(local[1], timeZone)!;
+  }
+  return new Date(value);
 }
 
 export async function executeTool(
@@ -1253,10 +1276,11 @@ export async function executeTool(
         .select();
       if (error) throw new Error(error.message);
       await stampAssistantMoments(db, a.table, data, a.reason, since);
-      if (a.table === 'routines') {
-        await rematerializeRoutinesWindow(db, deps.timezone);
-      }
-      return { inserted: cleanPayload(data ?? []) };
+      const rematerialized =
+        a.table === 'routines'
+          ? await rematerializeRoutinesWindow(db, deps.timezone)
+          : {};
+      return { inserted: cleanPayload(data ?? []), ...rematerialized };
     }
     case 'update_rows': {
       const a = args as {
@@ -1271,14 +1295,27 @@ export async function executeTool(
       const { data, error } = await q.select();
       if (error) throw new Error(error.message);
       await stampAssistantMoments(db, a.table, data, a.reason, since);
-      if (a.table === 'routines') {
-        await rematerializeRoutinesWindow(db, deps.timezone);
-      }
-      return { updated: cleanPayload(data ?? []), count: data?.length ?? 0 };
+      const rematerialized =
+        a.table === 'routines'
+          ? await rematerializeRoutinesWindow(db, deps.timezone)
+          : {};
+      return {
+        updated: cleanPayload(data ?? []),
+        count: data?.length ?? 0,
+        ...rematerialized,
+      };
     }
     case 'delete_rows': {
       const a = args as { table?: unknown; filters?: unknown };
       assertAllowedTable(a.table);
+      // Occurrences reference their routine (events_routine_id_fkey, no
+      // cascade) and are history worth keeping, so routines are never
+      // deleted — say what to do instead of surfacing a raw 23503.
+      if (a.table === 'routines') {
+        throw new Error(
+          'Routines are not deleted. To remove one, call update_rows on routines with values { active: false }: its not-yet-started occurrences are dropped and past ones stay as history.'
+        );
+      }
       let q = db.from(a.table).delete();
       q = applyFilters(q, coerceFilters(a.filters));
       const { data, error } = await q.select();
@@ -1301,9 +1338,10 @@ export async function executeTool(
       // routine, planned at 08:00, called at 15:00), and offsetting `to` by
       // exactly 7 days from that instant left the 8th day half-materialized.
       // Both explicit and defaulted bounds are snapped to local-day start so
-      // an argument with a time component (or none at all, e.g. a bare
-      // '2026-11-10') can't shift the window by a few hours relative to the
-      // day-grained dedup (events.routine_day) this module and materialize.ts use.
+      // a time component can't shift the window by a few hours relative to the
+      // day-grained dedup (events.routine_day) this module and materialize.ts
+      // use. A bound without an offset is read as a local day first
+      // (parseWindowBound).
       //
       // Unparseable bounds are rejected BEFORE being snapped: localDayStart
       // goes through Intl.DateTimeFormat.formatToParts, which throws
@@ -1312,11 +1350,16 @@ export async function executeTool(
       // and surfaced that opaque RangeError to the model rather than this
       // message.
       const rawFrom =
-        typeof a.from === 'string' && a.from ? new Date(a.from) : new Date();
+        typeof a.from === 'string' && a.from
+          ? parseWindowBound(a.from, timeZone)
+          : new Date();
       // Null when the model didn't pass `to`: the default window is derived
       // from the SNAPPED `from` below, so there is nothing to parse or
       // NaN-check on that path.
-      const rawTo = typeof a.to === 'string' && a.to ? new Date(a.to) : null;
+      const rawTo =
+        typeof a.to === 'string' && a.to
+          ? parseWindowBound(a.to, timeZone)
+          : null;
       if (
         Number.isNaN(rawFrom.getTime()) ||
         (rawTo && Number.isNaN(rawTo.getTime()))
