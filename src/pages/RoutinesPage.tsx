@@ -199,7 +199,7 @@ function RoutineModal({ initial, onClose, onSave, saving }: RoutineModalProps) {
 
 export default function RoutinesPage() {
   const { data: routines = [], isLoading } = useRoutines();
-  const { create, update, remove } = useRoutineMutations();
+  const { create, update } = useRoutineMutations();
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<RoutineWithField | null>(null);
 
@@ -213,12 +213,6 @@ export default function RoutinesPage() {
       { id: editing.id, patch: payload },
       { onSuccess: () => setEditing(null) }
     );
-  }
-
-  function handleDelete(routine: RoutineWithField) {
-    if (window.confirm(`Delete routine "${routine.name}"?`)) {
-      remove.mutate(routine.id);
-    }
   }
 
   const active = routines.filter((r) => r.active);
@@ -253,7 +247,6 @@ export default function RoutinesPage() {
               key={routine.id}
               routine={routine}
               onEdit={() => setEditing(routine)}
-              onDelete={() => handleDelete(routine)}
               onToggle={() =>
                 update.mutate({ id: routine.id, patch: { active: false } })
               }
@@ -273,7 +266,6 @@ export default function RoutinesPage() {
                 key={routine.id}
                 routine={routine}
                 onEdit={() => setEditing(routine)}
-                onDelete={() => handleDelete(routine)}
                 onToggle={() =>
                   update.mutate({ id: routine.id, patch: { active: true } })
                 }
