@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { edgesFromOrder } from '../reorder';
+import { fetchAllPages } from './fetchAll';
 import type {
   Field,
   FieldPatch,
@@ -180,12 +181,18 @@ export const sectionsSequenceApi = {
 
 // ---------- Tasks ----------
 export const tasksApi = {
+  // Paginated: 'tasks' has grown past PostgREST's default 1000-row cap
+  // (db-max-rows), so a plain .select('*') silently truncates. .order('id')
+  // keeps pages stable across requests.
   list: async (): Promise<Task[]> => {
-    const response = await supabase
-      .from('tasks')
-      .select('*')
-      .is('deleted_at', null);
-    return unwrap(response);
+    return fetchAllPages<Task>(async (from, to) =>
+      supabase
+        .from('tasks')
+        .select('*')
+        .is('deleted_at', null)
+        .order('id', { ascending: true })
+        .range(from, to)
+    );
   },
   listBySection: async (sectionId: Id): Promise<Task[]> => {
     const response = await supabase
@@ -232,9 +239,17 @@ export const tasksApi = {
 };
 
 export const tasksSequenceApi = {
+  // Paginated for the same reason as tasksApi.list; ordered on both edge
+  // columns so pages stay stable.
   list: async (): Promise<TasksSequence[]> => {
-    const response = await supabase.from('tasks_sequence').select('*');
-    return unwrap(response);
+    return fetchAllPages<TasksSequence>(async (from, to) =>
+      supabase
+        .from('tasks_sequence')
+        .select('*')
+        .order('task_previous', { ascending: true })
+        .order('task_next', { ascending: true })
+        .range(from, to)
+    );
   },
 };
 

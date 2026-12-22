@@ -1,6 +1,7 @@
 import { supabase } from '../supabaseClient';
 import { todayDateStringInTz } from '../timezone';
 import type { Id, Moment } from '../types';
+import { fetchAllPages } from './fetchAll';
 
 function unwrap<T>({ data, error }: { data: T | null; error: unknown }): T {
   if (error) throw error;
@@ -34,14 +35,20 @@ export const momentsApi = {
 
   // Latest 'status' moment timestamp per task, used to fade/hide settled
   // tasks in infinite sections based on how long ago they were done/cancelled.
+  // Paginated: 'moments' can exceed PostgREST's default 1000-row cap; the
+  // tie-break order on id keeps pages stable alongside created_at.
   latestTaskStatusChanges: async (): Promise<Map<Id, string>> => {
-    const response = await supabase
-      .from('moments')
-      .select('task_id, created_at')
-      .eq('moment_type', 'status')
-      .not('task_id', 'is', null)
-      .order('created_at', { ascending: false });
-    const rows = unwrap(response) as { task_id: Id; created_at: string }[];
+    const rows = (await fetchAllPages<{ task_id: Id | null; created_at: string }>(
+      async (from, to) =>
+        supabase
+          .from('moments')
+          .select('task_id, created_at')
+          .eq('moment_type', 'status')
+          .not('task_id', 'is', null)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(from, to)
+    )) as { task_id: Id; created_at: string }[];
     const latest = new Map<Id, string>();
     for (const row of rows) {
       if (!latest.has(row.task_id)) latest.set(row.task_id, row.created_at);
@@ -99,14 +106,24 @@ export const momentsApi = {
   // resolves to marked, but for a date strictly before `beforeDate` — i.e.
   // tasks left marked on a past day and never explicitly unmarked or
   // re-marked for today. Used to fade-show stale "Marked" pills.
+  // Paginated: unbounded growth over time can exceed PostgREST's default
+  // 1000-row cap; the tie-break order on id keeps pages stable.
   taskIdsMarkedPast: async (beforeDate: string = todayDateStringInTz()): Promise<Set<Id>> => {
-    const response = await supabase
-      .from('moments')
-      .select('task_id, moment_type, value, created_at')
-      .in('moment_type', ['today', 'notToday'])
-      .not('task_id', 'is', null)
-      .order('created_at', { ascending: false });
-    const rows = unwrap(response) as {
+    const rows = (await fetchAllPages<{
+      task_id: Id | null;
+      moment_type: string;
+      value: string | null;
+      created_at: string;
+    }>(async (from, to) =>
+      supabase
+        .from('moments')
+        .select('task_id, moment_type, value, created_at')
+        .in('moment_type', ['today', 'notToday'])
+        .not('task_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to)
+    )) as {
       task_id: Id;
       moment_type: 'today' | 'notToday';
       value: string;

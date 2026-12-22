@@ -67,6 +67,7 @@ work that grows out of them. Roadmap phases live in
 | [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
 | [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
 | [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
+| [Tarefas somem do app por causa do teto de 1000 linhas do PostgREST](#tarefas-somem-do-app-por-causa-do-teto-de-1000-linhas-do-postgrest) | 2026-12-21 |
 
 ---
 
@@ -3097,6 +3098,76 @@ visto no Google e permite reconhecer a remoção. Isso substitui o que os
 parágrafos acima dizem sobre `location` ausente. A migration precisa de
 `db:push` antes do deploy da edge function; o fluxo contra um evento real do
 Google segue não verificado.
+
+---
+
+## Tarefas somem do app por causa do teto de 1000 linhas do PostgREST
+
+started 2026-12-21
+
+Pedido do usuário (`user_request`): criar tarefa na lista de seção parecia
+não retornar nada — a tarefa não aparecia na lista nem recarregando a
+página.
+
+**Investigação.** A tarefa era criada no banco normalmente; o que falhava
+era a leitura. Confirmado no Supabase (projeto Khaos): as tarefas da seção
+"Administrativo" existiam em `public.tasks` com `status = 'todo'`,
+`section_id` correto e `deleted_at null`. O trigger
+`trg_reopen_section_on_task_add` não bloqueava o insert.
+
+Causa-raiz: `public.tasks` tinha 1060 linhas vivas, e `tasksApi.list()`
+(`src/lib/api/hierarchy.ts`) fazia `.select('*').is('deleted_at', null)` sem
+`.range()`/`.limit()` e sem `.order()`. O PostgREST aplica `db-max-rows =
+1000` por padrão, e a resposta vinha truncada em 1000 linhas — confirmado
+por requisição direta à REST API: HTTP 200, header `content-range:
+0-999/*`, 1000 linhas no corpo, sem a tarefa nova. Sem `ORDER BY`, a janela
+de 1000 segue a ordem física do heap; linhas novas são as mais prováveis de
+ficar de fora, o que casa com o sintoma ("parece não retornar nada" mesmo
+recarregando). `useTasks()` alimenta ~14 pontos do app, então o efeito não
+era só nessa seção: ~60 tarefas ficavam invisíveis no app inteiro.
+
+Duas outras consultas sem paginação já tinham passado ou estavam perto de
+passar do teto: `momentsApi.latestTaskStatusChanges()` (1158 linhas em
+`moments`, ordenada por `created_at desc`, então tarefas com status antigo
+perdiam o fade de "encerrada há muito tempo") e `momentsApi.taskIdsMarkedPast`
+(225 linhas, cresce sem limite). `tasksSequenceApi.list()` (286 linhas)
+também não tinha paginação, embora ainda longe do teto. Não é regressão de
+nenhum PR recente — é um limite estrutural atingido quando a base passou de
+1000 tarefas.
+
+**Correção.** Novo helper puro `src/lib/api/fetchAll.ts`
+(`fetchAllPages(makePage)`): lê em páginas de 1000 linhas via `.range()`,
+acumulando até uma página voltar com menos de 1000, propaga o erro da
+primeira página que falhar, e tem um teto duro de 50 páginas (50 mil linhas)
+contra loop infinito se o backend devolver páginas cheias indefinidamente.
+Aplicado em `tasksApi.list()` (`.order('id')` — é a correção do bug
+relatado), `momentsApi.latestTaskStatusChanges()` e
+`momentsApi.taskIdsMarkedPast()` (mantêm `.order('created_at', desc)` e
+acrescentam `.order('id', desc)` como desempate) e `tasksSequenceApi.list()`
+(`.order('task_previous').order('task_next')`). As consultas já escopadas
+(por task, seção, projeto, intervalo de datas) ficaram como estavam, por não
+correrem risco de passar do teto.
+
+Testes novos: `src/lib/api/fetchAll.test.ts` (vitest), com um
+query-builder falso cobrindo: página curta numa única requisição; 1060
+linhas em duas requisições nos ranges certos; múltiplo exato de 1000 (2000
+linhas) sem duplicar nem perder linha na terceira página vazia; erro na
+segunda página propagado em vez de resultado parcial; e o teto de páginas
+interrompendo um backend que sempre devolve páginas cheias. É lógica pura
+com ramos e limiar — o caso que o `CLAUDE.md` pede para cobrir com teste
+automatizado.
+
+Validado com `npm run typecheck`, `npm run lint` (zero warnings),
+`npm run test` (117 testes, suíte inteira) e `npm run build`. Não validado
+nesta sessão, por falta de acesso ao app real a partir daqui: abrir o
+projeto Staging Academy e confirmar visualmente que a tarefa "teste" e as
+demais aparecem na seção "Administrativo", e que uma tarefa nova aparece na
+hora ao ser criada — fica para o dono confirmar ao revisar o PR.
+
+Mitigação imediata e sem código, caso o dono queira aplicar antes do PR
+subir: aumentar "Max rows" nas API settings do projeto no painel do
+Supabase. Resolve na hora, mas só adia o problema — por isso a paginação no
+cliente é a correção que fica.
 
 ---
 
