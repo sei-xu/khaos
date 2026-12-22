@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState } from 'react';
-import { Plus, Target, X } from 'lucide-react';
+import { useId, useMemo, useRef, useState } from 'react';
+import { CalendarRange, Plus, Target, X } from 'lucide-react';
 import clsx from 'clsx';
 import { TextInput, TimeToggle } from './ui';
 import {
@@ -16,6 +16,7 @@ import { formatDueCompact, formatTimeOnly } from '../../lib/dateUtils';
 interface TargetBadgeProps {
   target?: string | null;
   past?: boolean;
+  className?: string;
 }
 
 // Plain helper, not inlined in the component -- calling `new Date()`
@@ -41,7 +42,7 @@ function isPastTarget(target: string): boolean {
 // already stores, per effectiveEnd below) collapses to showing only the
 // start date — spelling out a start→end pair there says nothing beyond
 // "that one day".
-export function TargetBadge({ target, past }: TargetBadgeProps) {
+export function TargetBadge({ target, past, className }: TargetBadgeProps) {
   if (!target) return null;
   const { start, end } = parseRange(target);
   if (!start) return null;
@@ -55,7 +56,8 @@ export function TargetBadge({ target, past }: TargetBadgeProps) {
     <span
       className={clsx(
         'inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] tracking-tight',
-        isPast ? 'border-tartarus-300 text-tartarus-300' : 'border-nyx-600 text-nyx-400'
+        isPast ? 'border-tartarus-300 text-tartarus-300' : 'border-nyx-600 text-nyx-400',
+        className
       )}
     >
       <Target size={11} className="shrink-0" />
@@ -524,5 +526,57 @@ export default function TargetEditor({
 
       {error && <p className="text-tartarus-500 text-caption font-medium">{error}</p>}
     </div>
+  );
+}
+
+interface TargetToggleProps {
+  target?: string | null;
+  due?: string | null;
+  onChange: (next: string | null) => void;
+}
+
+const defaultPanelClassName =
+  'border-nyx-700 bg-nyx-900/50 w-full rounded-md border p-2.5';
+
+// Project header and section header each show a target pill that expands
+// into a TargetEditor panel below -- same toggle button, same panel chrome,
+// same open/closed state shape. Owns that disclosure state itself so both
+// call sites stay in sync without each re-deriving it. In the section header
+// this only renders while `!collapsed`, so collapsing the section unmounts
+// it and resets `open` to false -- collapsing a section intentionally closes
+// its target panel too, so it reopens clean. Both hosts render this inline
+// among other flex-wrap pickers in a `gap-2` row, which already spaces the
+// panel from the pickers above it (gap-2 is a row-gap too), so the panel
+// needs no spacing of its own beyond `order-last`.
+export function TargetToggle({ target, due, onChange }: TargetToggleProps) {
+  const [open, setOpen] = useState(false);
+  const panelId = useId();
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        className="text-nyx-500 hover:text-nyx-200 flex shrink-0 items-center"
+        title={open ? 'Hide target editor' : 'Edit target'}
+        aria-label={open ? 'Hide target editor' : 'Edit target'}
+        aria-expanded={open}
+        aria-controls={panelId}
+      >
+        {target ? (
+          <TargetBadge target={target} />
+        ) : (
+          <CalendarRange size={14} />
+        )}
+      </button>
+      {open && (
+        <div
+          id={panelId}
+          className={clsx('order-last', defaultPanelClassName)}
+        >
+          <TargetEditor value={target} due={due} onChange={onChange} />
+        </div>
+      )}
+    </>
   );
 }
