@@ -3315,8 +3315,11 @@ aplicada a `20261221120000` e o `db push` recusaria uma versão anterior. A
 versão era 3.7.0.
 
 `main` (3.7.1, com os PRs #103 e #107) incorporada por merge em 2026-12-22. A
-versão deste PR é 3.9.0; a 3.8.0 fica com o PR #106. A migration
-`20261221130000` continua posterior a todas as da `main`.
+migration `20261221130000` continua posterior a todas as da `main`.
+
+A versão prevista é 3.9.0, com a 3.8.0 para o PR #106. Enquanto a `main` estiver
+em 3.7.1, o Ḫprj grava 3.8.0 neste branch; o #106 precisa entrar primeiro, e a
+versão daqui precisa ser conferida de novo antes do merge.
 
 Pendente: o usuário dizer **"approved"**.
 
