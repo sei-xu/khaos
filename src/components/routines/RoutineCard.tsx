@@ -1,4 +1,4 @@
-import { CheckCircle, Pencil, Trash2 } from 'lucide-react';
+import { CheckCircle, Pencil } from 'lucide-react';
 import { FREQUENCY_OPTIONS, TIME_OPTIONS } from '../../lib/constants';
 import type { RoutineWithField } from '../../lib/types';
 
@@ -21,7 +21,6 @@ function TimeLabel({ value }: { value: string | null }) {
 interface RoutineCardProps {
   routine: RoutineWithField;
   onEdit?: () => void;
-  onDelete?: () => void;
   onToggle?: () => void;
 }
 
@@ -32,7 +31,6 @@ interface RoutineCardProps {
 export default function RoutineCard({
   routine,
   onEdit,
-  onDelete,
   onToggle,
 }: RoutineCardProps) {
   return (
@@ -70,12 +68,6 @@ export default function RoutineCard({
           className="text-nyx-500 hover:bg-nyx-700 hover:text-nyx-200 flex h-7 w-7 items-center justify-center rounded"
         >
           <Pencil size={14} />
-        </button>
-        <button
-          onClick={onDelete}
-          className="text-nyx-500 hover:bg-nyx-700 hover:text-tartarus-500 flex h-7 w-7 items-center justify-center rounded"
-        >
-          <Trash2 size={14} />
         </button>
       </div>
     </div>
