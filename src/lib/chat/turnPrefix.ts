@@ -69,9 +69,10 @@ function findMatchingBracketEnd(
 
 // A turn can stack more than one prefix (Temporal Context + UI Context, in
 // that order — see useChatAgent.ts's sendMessage). Only the FIRST prefix
-// found determines `type` (db-change/session-bootstrap turns are never
-// stacked with anything else in practice), but every leading prefix must be
-// peeled off so `rest` is the real text, not the next prefix down the stack.
+// found determines `type` (which is why the DB-change nudge puts its Temporal
+// Context AFTER the [DB Change: ...] — see appendTemporalContext), but every
+// leading prefix must be peeled off so `rest` is the real text, not the next
+// prefix down the stack.
 export function classifyTurnPrefix(text: string): ClassifiedTurn {
   let remaining = text;
   let firstType: TurnPrefixType | null = null;
@@ -97,6 +98,17 @@ export function classifyTurnPrefix(text: string): ClassifiedTurn {
 
   if (firstType === null) return { type: 'plain', rest: text };
   return { type: firstType, rest: remaining, dbChangeBody };
+}
+
+// For the DB-change nudge (useChatAgent.ts): the model needs the current time
+// to say what's overdue or due today, but the prefix has to stay first or the
+// turn would classify as 'temporal-context' and lose its activity line.
+export function appendTemporalContext(
+  content: string,
+  now: Date,
+  timezone: string
+): string {
+  return `${content}\n[Temporal Context: current_time is ${now.toISOString()}, timezone is ${timezone}]`;
 }
 
 export interface DbChangeItem {

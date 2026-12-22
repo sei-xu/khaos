@@ -17,6 +17,7 @@ import { useDbChangeFeed } from './useDbChangeFeed';
 import { TurnQueue } from '../lib/chat/turnQueue';
 import { createSerialWriter } from '../lib/chat/serialWrites';
 import {
+  appendTemporalContext,
   classifyTurnPrefix,
   parseDbChangeItems,
   type DbChangeItem,
@@ -304,7 +305,11 @@ export function useChatAgent() {
         // (useDbChangeFeed's own isTurnInFlight gate) and the batch was
         // simply lost; now it waits its turn instead.
         enqueueTurn({
-          content: prefixedContent,
+          content: appendTemporalContext(
+            prefixedContent,
+            new Date(),
+            getTimezone()
+          ),
           silent: true,
           onDone: markUnseenIfAssistantSpoke,
         });

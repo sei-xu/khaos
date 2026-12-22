@@ -2714,6 +2714,10 @@ ressuscitar a conversa. Ferramentas que o turno em voo já chamou não são
 desfeitas. (2) A linha de atividade ganhou a variante de routine no
 `EntityChip`, que leva à lista em `/routines`.
 
+O achado (a) da quarta revisão foi corrigido em 2026-12-21: o turno de nudge
+leva `[Temporal Context: ...]` depois do `[DB Change: ...]`, que continua
+sendo o primeiro prefixo para a linha de atividade não sumir.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---

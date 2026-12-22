@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { classifyTurnPrefix, parseDbChangeItems } from './turnPrefix';
+import {
+  appendTemporalContext,
+  classifyTurnPrefix,
+  parseDbChangeItems,
+} from './turnPrefix';
 
 describe('classifyTurnPrefix', () => {
   it('REGRESSION: a [DB Change: ...] batch with two moments does not leak a residue', () => {
@@ -129,5 +133,23 @@ describe('parseDbChangeItems', () => {
         authoredBy: 'user',
       },
     ]);
+  });
+});
+
+describe('appendTemporalContext', () => {
+  it('adds the time while the turn still classifies as a DB change', () => {
+    const content = appendTemporalContext(
+      '[DB Change: task a: due (2026-01-02) [user]]',
+      new Date('2026-01-01T12:00:00Z'),
+      'America/Sao_Paulo'
+    );
+    expect(content).toContain(
+      '[Temporal Context: current_time is 2026-01-01T12:00:00.000Z, timezone is America/Sao_Paulo]'
+    );
+
+    const result = classifyTurnPrefix(content);
+    expect(result.type).toBe('db-change');
+    expect(result.rest).toBe('');
+    expect(parseDbChangeItems(result.dbChangeBody ?? '')).toHaveLength(1);
   });
 });
