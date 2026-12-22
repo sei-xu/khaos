@@ -91,6 +91,8 @@ export type Database = {
           project_id: string | null
           recurrent: boolean
           routine_id: string | null
+          routine_day: string | null
+          routine_status: string | null
           sync_dirty: boolean
           task_id: string | null
           transport_mode: Database["public"]["Enums"]["transport_modes"] | null
@@ -113,6 +115,8 @@ export type Database = {
           project_id?: string | null
           recurrent?: boolean
           routine_id?: string | null
+          routine_day?: string | null
+          routine_status?: string | null
           sync_dirty?: boolean
           task_id?: string | null
           transport_mode?: Database["public"]["Enums"]["transport_modes"] | null
@@ -135,6 +139,8 @@ export type Database = {
           project_id?: string | null
           recurrent?: boolean
           routine_id?: string | null
+          routine_day?: string | null
+          routine_status?: string | null
           sync_dirty?: boolean
           task_id?: string | null
           transport_mode?: Database["public"]["Enums"]["transport_modes"] | null

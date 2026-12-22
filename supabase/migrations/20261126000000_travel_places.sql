@@ -119,7 +119,8 @@ comment on column "public"."tasks"."place_id" is
     'Where this task needs to happen, if anywhere — the entry point for "tarefas no caminho" (suggest_tasks_on_the_way, fase C): a task without a place is never a candidate.';
 
 -- trg_google_sync_dirty (20261013000000_google_calendar_sync.sql) watched
--- only name/duration/deleted_at/event_type. A ''fixed'' event's location is
+-- only name/duration/deleted_at/event_type; 20261025000000_routine_occurrences
+-- extended it to 'routine' rows, which this redefinition keeps. An event's location is
 -- just as user-visible on the Google side, so an edit that changes only the
 -- place/location must mark sync_dirty too, or it would never reach Google.
 create or replace function "public"."trg_google_sync_dirty"() returns "trigger"
@@ -127,7 +128,7 @@ create or replace function "public"."trg_google_sync_dirty"() returns "trigger"
     as $$
 begin
   if TG_OP = 'INSERT' then
-    if new.event_type = 'fixed' then
+    if new.event_type in ('fixed', 'routine') then
       new.sync_dirty := true;
     end if;
     return new;
@@ -138,7 +139,7 @@ begin
   -- (google_event_id/google_calendar_id/google_etag/google_synced_at/
   -- sync_dirty) are deliberately excluded so that writing back the result of
   -- a sync never re-marks the row dirty and loops.
-  if new.event_type = 'fixed' or old.event_type = 'fixed' then
+  if new.event_type in ('fixed', 'routine') or old.event_type in ('fixed', 'routine') then
     if old.name is distinct from new.name
       or old.duration is distinct from new.duration
       or old.deleted_at is distinct from new.deleted_at
@@ -155,4 +156,4 @@ end;
 $$;
 
 comment on function "public"."trg_google_sync_dirty"() is
-    'Marks a row sync_dirty when it is (or just stopped being) event_type=''fixed'' and a user-visible column changed (name, duration, deleted_at, event_type, place_id, location_text). A ''fixed''->other transition is flagged so google-calendar-sync deletes the Google-side event; the reverse transition is flagged so it creates one. Never fires for rows that are, and remain, ''scheduled'' or ''routine''.';
+    'Marks a row sync_dirty when it is (or just stopped being) event_type IN (''fixed'',''routine'') and a user-visible column changed (name, duration, deleted_at, event_type, place_id, location_text). A transition away from fixed/routine is flagged so google-calendar-sync deletes the Google-side event; the reverse transition is flagged so it creates one. Never fires for rows that are, and remain, ''scheduled''.';
