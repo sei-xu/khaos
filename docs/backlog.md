@@ -3167,8 +3167,9 @@ Investigação completa antes de implementar — causa raiz de cada item:
   Telegram, `renderForTelegram` (`_shared/khaos.ts` +
   `_shared/telegramRender.ts`) resolve cada token com um `SELECT`
   service-role e injeta `<a href>` via a nova env var `KHAOS_APP_URL`
-  (`parse_mode: 'HTML'`), degradando para apagar o token quando a env var
-  não está configurada ou o id não resolve.
+  (`parse_mode: 'HTML'`), apagando o token só quando o id não resolve; sem
+  `KHAOS_APP_URL` configurada (ou, no caso de `section`, sem projeto pai)
+  degrada para o nome da entidade em texto puro em vez de um link quebrado.
 - ~~(5) Bug confirmado: `useChatAgent.ts` apagava o prefixo `[DB Change:
   ...]` com um regex não-guloso ancorado no primeiro `]` — que, com mais
   de um moment no lote, parava no `]` que fecha o `[user]` do primeiro
@@ -3191,10 +3192,11 @@ nos arquivos Deno novos/alterados passaram.
 
 Suposições registradas (decidido sem parar para perguntar, por rodar sem
 supervisão): labels de botão de confirmação são mandados de volta
-verbatim como o próximo turno; sem `KHAOS_APP_URL` configurada ou id não
-resolvido, o Telegram volta a apagar o token (nunca manda link quebrado);
-`KHAOS_APP_URL` é nova env var, default ausente (sem links) — deploys
-existentes degradam em vez de quebrar.
+verbatim como o próximo turno; o Telegram só apaga o token quando o id não
+resolve — sem `KHAOS_APP_URL` configurada (ou sem projeto pai, no caso de
+`section`) ele degrada para o nome da entidade em texto puro, nunca um
+link quebrado; `KHAOS_APP_URL` é nova env var, default ausente (sem
+links) — deploys existentes degradam em vez de quebrar.
 
 Revisão do PR #100 aplicou três correções direto no branch: as opções de
 fallback do `(reply by typing: ...)` passavam sem escape num envio com
