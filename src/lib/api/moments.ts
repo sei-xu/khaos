@@ -38,16 +38,21 @@ export const momentsApi = {
   // Paginated: 'moments' can exceed PostgREST's default 1000-row cap; the
   // tie-break order on id keeps pages stable alongside created_at.
   latestTaskStatusChanges: async (): Promise<Map<Id, string>> => {
-    const rows = (await fetchAllPages<{ task_id: Id | null; created_at: string }>(
-      async (from, to) =>
-        supabase
-          .from('moments')
-          .select('task_id, created_at')
-          .eq('moment_type', 'status')
-          .not('task_id', 'is', null)
-          .order('created_at', { ascending: false })
-          .order('id', { ascending: false })
-          .range(from, to)
+    const rows = (await fetchAllPages<{
+      task_id: Id | null;
+      created_at: string;
+    }>(async (from, to, withCount) =>
+      supabase
+        .from('moments')
+        .select(
+          'task_id, created_at',
+          withCount ? { count: 'exact' } : undefined
+        )
+        .eq('moment_type', 'status')
+        .not('task_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to)
     )) as { task_id: Id; created_at: string }[];
     const latest = new Map<Id, string>();
     for (const row of rows) {
@@ -59,7 +64,10 @@ export const momentsApi = {
   // Marks a task "for today" (or any future date for planning ahead) by
   // appending a 'today' moment — never updates/deletes, so remarking after
   // an unmark just adds another entry (and grows the mark count).
-  markForDay: async (taskId: Id, date: string = todayDateStringInTz()): Promise<Moment> => {
+  markForDay: async (
+    taskId: Id,
+    date: string = todayDateStringInTz()
+  ): Promise<Moment> => {
     const response = await supabase
       .from('moments')
       .insert({ task_id: taskId, moment_type: 'today', value: date })
@@ -68,7 +76,10 @@ export const momentsApi = {
     return unwrap(response);
   },
 
-  unmarkForDay: async (taskId: Id, date: string = todayDateStringInTz()): Promise<Moment> => {
+  unmarkForDay: async (
+    taskId: Id,
+    date: string = todayDateStringInTz()
+  ): Promise<Moment> => {
     const response = await supabase
       .from('moments')
       .insert({ task_id: taskId, moment_type: 'notToday', value: date })
@@ -79,7 +90,9 @@ export const momentsApi = {
 
   // Task ids currently marked for `date` (default: today) — the latest
   // 'today'/'notToday' moment per task for that date decides the state.
-  taskIdsMarkedForDay: async (date: string = todayDateStringInTz()): Promise<Set<Id>> => {
+  taskIdsMarkedForDay: async (
+    date: string = todayDateStringInTz()
+  ): Promise<Set<Id>> => {
     const response = await supabase
       .from('moments')
       .select('task_id, moment_type, created_at')
@@ -108,16 +121,21 @@ export const momentsApi = {
   // re-marked for today. Used to fade-show stale "Marked" pills.
   // Paginated: unbounded growth over time can exceed PostgREST's default
   // 1000-row cap; the tie-break order on id keeps pages stable.
-  taskIdsMarkedPast: async (beforeDate: string = todayDateStringInTz()): Promise<Set<Id>> => {
+  taskIdsMarkedPast: async (
+    beforeDate: string = todayDateStringInTz()
+  ): Promise<Set<Id>> => {
     const rows = (await fetchAllPages<{
       task_id: Id | null;
       moment_type: string;
       value: string | null;
       created_at: string;
-    }>(async (from, to) =>
+    }>(async (from, to, withCount) =>
       supabase
         .from('moments')
-        .select('task_id, moment_type, value, created_at')
+        .select(
+          'task_id, moment_type, value, created_at',
+          withCount ? { count: 'exact' } : undefined
+        )
         .in('moment_type', ['today', 'notToday'])
         .not('task_id', 'is', null)
         .order('created_at', { ascending: false })

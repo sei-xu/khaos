@@ -185,10 +185,10 @@ export const tasksApi = {
   // (db-max-rows), so a plain .select('*') silently truncates. .order('id')
   // keeps pages stable across requests.
   list: async (): Promise<Task[]> => {
-    return fetchAllPages<Task>(async (from, to) =>
+    return fetchAllPages<Task>(async (from, to, withCount) =>
       supabase
         .from('tasks')
-        .select('*')
+        .select('*', withCount ? { count: 'exact' } : undefined)
         .is('deleted_at', null)
         .order('id', { ascending: true })
         .range(from, to)
@@ -242,10 +242,10 @@ export const tasksSequenceApi = {
   // Paginated for the same reason as tasksApi.list; ordered on both edge
   // columns so pages stay stable.
   list: async (): Promise<TasksSequence[]> => {
-    return fetchAllPages<TasksSequence>(async (from, to) =>
+    return fetchAllPages<TasksSequence>(async (from, to, withCount) =>
       supabase
         .from('tasks_sequence')
-        .select('*')
+        .select('*', withCount ? { count: 'exact' } : undefined)
         .order('task_previous', { ascending: true })
         .order('task_next', { ascending: true })
         .range(from, to)
