@@ -67,6 +67,7 @@ work that grows out of them. Roadmap phases live in
 | [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
 | [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
 | [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
+| [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento) | 2026-12-21 |
 
 ---
 
@@ -3097,6 +3098,27 @@ visto no Google e permite reconhecer a remoção. Isso substitui o que os
 parágrafos acima dizem sobre `location` ausente. A migration precisa de
 `db:push` antes do deploy da edge function; o fluxo contra um evento real do
 Google segue não verificado.
+
+---
+
+## Google Calendar: editar no Khaos apagava o local do evento
+
+started 2026-12-21
+
+Um evento pareado sem `place_id`/`location_text` mandava `location: ''` no PATCH, apagando o local no Google. Os eventos importados antes do #103 estão assim: sem local no Khaos e com `google_location` nulo.
+
+Correção, em duas partes que dependem uma da outra: o `''` só é enviado quando `google_location` não é nulo; e, quando o PATCH omite `location` e a resposta do Google traz um, ele é gravado em `place_id`/`location_text`. A gravação só acontece se o local da linha não mudou durante o push; se mudou, ou se a gravação falhar, `sync_dirty` fica marcado para a próxima rodada. A lógica foi para `supabase/functions/_shared/calendarPush.ts`, com testes.
+
+Limites conhecidos:
+
+- O pull não preenche essas linhas sozinho: o incremental só lista o que mudou no Google, e um full sync pula a linha pelo etag igual. O local aparece na próxima edição de um dos lados.
+- Um local já apagado no Google pelo bug não é recuperado por esta correção.
+- A fila de push continua sem claim (achado 1 do PR #89): uma edição de nome ou horário feita durante o push ainda pode perder a marca `sync_dirty`.
+- Um modal aberto antes de o local ser adotado, e salvo depois, grava o campo vazio por cima.
+- Numa linha com `google_location` nulo, escolher um local no Khaos e apagá-lo antes do push faz o local do Google ser adotado em vez de apagado. Apagar de novo, depois do push, funciona.
+- Pré-existente: num 412 em que o Google não tem local, o local definido só no Khaos é mantido, mas `sync_dirty` é limpo e ele só sobe na edição seguinte.
+
+Aguardando o owner: revisar e fazer merge, publicar a função, testar contra um evento real e religar o cron (pausado de propósito).
 
 ---
 
