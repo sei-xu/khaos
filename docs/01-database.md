@@ -64,6 +64,19 @@ Máquina de estado compartilhada por `projects`, `sections` e `tasks`.
 `deleted`, `renamed`, `moved`, `item`. Ver [Concepts](06-concepts.md) para o
 que cada um significa e quando é disparado.
 
+### `transport_modes`
+
+`walk`, `bike`, `transit`, `drive`, `rideshare`, `remote` — como uma perna
+entre dois lugares é (ou seria) percorrida. `remote` significa que o evento
+tem lugar mas nenhum deslocamento é calculado para ele (ex.: uma
+videochamada com endereço físico de fallback). Ver `places` e
+`travel_settings` abaixo.
+
+### `place_kinds`
+
+`home`, `work`, `client`, `other`. Para que serve um lugar — ver `places`
+abaixo.
+
 ## Tabelas
 
 ### `fields`
@@ -122,6 +135,7 @@ Uma ação executável pertencente a uma seção.
 | due, priority, target, deleted_at | — | mesmo formato acima |
 | estimate | integer | Minutos estimados |
 | backlog_rank | double precision, NULL | Posição na fila global do backlog (menor primeiro); `NULL` = fora da fila. Rank numérico esparso (não linked-list — ver nota em [Data Layer](02-data-layer.md)), mandando a ordem de exibição dentro dos grupos Marked/Target/Due no Today. Trigger `moment_backlog_tasks` registra um moment `backlog` só na transição NULL ↔ não-NULL, nunca num reorder. |
+| place_id | FK → places, NULL | Onde a tarefa precisa acontecer, se em algum lugar. Entrada usada por `suggest_tasks_on_the_way` (fase C da locomoção) — uma tarefa sem lugar nunca é candidata. |
 
 ### `task_items`
 
@@ -174,23 +188,102 @@ Compromissos e blocos de tempo na agenda.
 | google_calendar_id | text | Calendário do Google onde o evento pareado vive |
 | google_etag | text | Último etag devolvido pelo Google; compara para detectar edição concorrente |
 | google_synced_at | timestamptz | Timestamp do último push/pull bem-sucedido |
+| google_location | text, NULL | `location` do evento no Google no último push/pull; distingue um local apagado no Google de um que nunca existiu |
 | sync_dirty | boolean | default `false` — marcado pelo trigger `trg_google_sync_dirty` quando a linha precisa ser empurrada ao Google |
-| location | text | Opcional. Não-vazio marca o evento "externo" para o recurso de clima (ver [Adicionando clima](03-ai.md#clima-digest-get_weather_forecast-e-calendário)) — digest e calendário passam a mostrar temperatura/chuva daquela janela específica, não só a do dia. Sincronizado com o campo `location` do Google, só em linhas `fixed` |
+| routine_day | date | Dia local que o gerador planejou para a ocorrência (chave de dedup com `routine_id`); só o gerador grava, o Google nunca reescreve; nulo em eventos que não vieram do gerador |
+| routine_status | text | `done` \| `partial` \| `skipped`, só em linhas `event_type='routine'` (CHECK); resultado de hábito registrado depois do fato, nunca pelo gerador |
+| place_id | FK → places, NULL | Onde o evento acontece, se for um lugar catalogado. Independe de `event_type`, embora só eventos `fixed` ganhem pernas de deslocamento calculadas (fase B da locomoção). |
+| location_text | text, NULL | Endereço livre, usado quando um evento do Google carrega um `location` que não casa com nenhum place cadastrado ainda. Sincronizado nos dois sentidos com o campo `location` do Google (linhas `fixed`, e no push também `routine`) — ver abaixo. |
+| transport_mode | transport_modes, NULL | Como o usuário planeja ir/voltar deste evento. `NULL` = não definido — o assistente sugere um (`suggest_transport_mode`, fase C) em vez de o app escolher calado. |
+| arrive_early_minutes | integer, NULL | Override por evento de `travel_settings.default_arrive_early_minutes` — quanta folga antes do início o usuário quer já ter chegado. |
 
-**Sincronização com o Google Calendar** (só `event_type = 'fixed'` —
-`scheduled`/`routine` nunca saem do Khaos, e nada vindo do Google pode se
-materializar como `scheduled`/`routine`). `trg_google_sync_dirty`
-(`BEFORE INSERT OR UPDATE`) marca `sync_dirty` quando a linha é (ou acabou
-de deixar de ser) `fixed` e uma coluna observável mudou
-(`name`/`duration`/`deleted_at`/`event_type`/`location`) — as colunas que a própria
+**Sincronização com o Google Calendar** — `event_type IN ('fixed', 'routine')`
+empurram (push); só `fixed` é bidirecional de verdade. `scheduled` nunca sai
+do Khaos, e nada vindo do Google pode se materializar como `scheduled` ou
+`routine` — um pull sempre escreve `event_type='fixed'`, então uma edição do
+lado do Google numa ocorrência de rotina a "promove" a compromisso fixo em
+vez de reescrever silenciosamente o template. `trg_google_sync_dirty`
+(`BEFORE INSERT OR UPDATE`) marca `sync_dirty` quando a linha é (ou acabou de
+deixar de ser) `fixed`/`routine` e uma coluna observável mudou
+(`name`/`duration`/`deleted_at`/`event_type`/`place_id`/`location_text`) — as colunas que a própria
 sincronização escreve (`google_*`, `sync_dirty`) ficam de fora do que o
 trigger observa. Um índice único parcial em
 `(google_calendar_id, google_event_id)` (onde `google_event_id` não é nulo)
 impede importar o mesmo evento do Google duas vezes; um índice parcial em
-`(id)` onde `sync_dirty` é a fila de saída que `google-calendar-sync` lê. Ver
+`(id)` onde `sync_dirty` é a fila de saída que `google-calendar-sync` lê. Um
+segundo índice único parcial em
+`(routine_id, routine_day)` (onde `routine_day` e `routine_id` não são nulos e
+`deleted_at is null`, para qualquer `event_type`) é a chave de deduplicação do
+gerador de ocorrências — uma ocorrência viva por rotina por dia planejado.
+`routine_day` (`date`) é o dia local que o **gerador** planejou, gravado só
+por `materialize.ts` e nunca pela sincronização com o Google: um pull ou um
+412 (Google vence) que reescreva `duration` — no mesmo dia ou arrastando a
+ocorrência para outro dia — não muda a chave, então o slot original nem é
+recriado pelo cron nem colide com o índice (o movimento altera `duration`, não
+`routine_day`). Uma ocorrência promovida a `fixed` por um pull mantém
+`routine_id` e `routine_day` e continua ocupando o dia de onde veio; a query
+`existing` de `materialize.ts` não filtra `event_type` e também busca por
+`routine_day`, para achar a linha mesmo quando o Google a levou para fora da
+janela. Linhas que não vieram do gerador têm `routine_day` nulo e ficam fora
+do índice. Ver
 `supabase/functions/google-calendar-sync/README.md` para o motor completo
 (push/pull, resolução de conflito — Google sempre vence — e os casos de
-borda de evento de dia inteiro/recorrente).
+borda de evento de dia inteiro/recorrente), e
+`supabase/functions/routine-events/README.md` para o gerador de ocorrências
+de rotina.
+
+O campo `location` do Google é incluído no push: endereço do `place_id` (ou,
+sem endereço, o **nome** do place) ganha de `location_text` — `place_id` e
+`location_text` são mutuamente exclusivos na linha (`events_place_id_location_text_exclusive`),
+então a ordem só importa enquanto esse invariante não for garantido em todo
+código que escreve a linha. Sem nenhum dos dois, a chave `location` é
+**omitida** do corpo, a não ser numa atualização (`PATCH`) de uma linha com
+`google_location` preenchido, em que vai como `location: ""` para apagar o local
+no Google. Com `google_location` nulo (eventos importados antes de
+`place_id`/`location_text` existirem), omitir preserva o local do Google, e o
+que vier na resposta é gravado em `place_id`/`location_text`. No pull, tenta casar o `location`
+recebido com o
+endereço **ou o nome** de um `place` cadastrado (match exato, sem espaços nas
+pontas, case-insensitive); se achar, grava `place_id` e zera
+`location_text`; senão, grava só `location_text`. O Google **omite** o campo
+quando ele está vazio, então `location` ausente é lido junto com
+`events.google_location`: se o Google tinha um local e não tem mais, ele foi
+apagado lá e `place_id`/`location_text` são zerados; se nunca teve, os valores
+locais ficam intocados.
+
+### `places`
+
+Um lugar físico nomeado — casa, escritório de um cliente, um espaço de
+trabalho. De primeira classe para que `events` e `tasks` apontem para um
+lugar em vez de carregar endereços em texto livre.
+
+| Coluna | Tipo | Descrição |
+| --- | --- | --- |
+| id | uuid PK | |
+| name | text | |
+| address | text, NULL | |
+| lat, lng | double precision, NULL | |
+| kind | place_kinds | `home` \| `work` \| `client` \| `other`, default `other`. `work` pode apontar `field_id`/`project_id` para amarrar um espaço de trabalho à hierarquia que ele serve — é o que cobre "locais de trabalho" além de casa/clientes. |
+| radius_m | integer | default `150` — raio do geofence usado pelo check-in por geolocalização oportunista (fase D) para decidir "chegou". |
+| google_place_id | text, NULL | Id opcional do Google Places, para uma busca mais rica no futuro; não é exigido — `address`/`lat`/`lng` bastam para `travel-estimate`. |
+| field_id, project_id | FK opcionais | Hierarquia que este lugar de trabalho serve |
+| deleted_at | timestamptz | Soft delete. O trigger `trg_place_soft_delete_cleanup` (`AFTER UPDATE OF deleted_at`) zera `tasks.place_id`/`travel_settings.home_place_id` e rebaixa `events.place_id` para `location_text = address` (só quando o place tinha endereço — um nome não é endereço e não casaria com nada no Google) que apontavam para o lugar apagado — senão o vínculo sobreviveria ao delete sem aparecer em lista nenhuma. Como `place_id`/`location_text` são observados por `trg_google_sync_dirty`, um evento `fixed` que perde o lugar assim é empurrado ao Google no mesmo ciclo. |
+
+### `travel_settings`
+
+Singleton (uma linha só, `id` é `boolean` fixo em `true`, mesmo truque de
+`google_calendar_account`, seedada pela migração
+`20261203010000_travel_settings_seed.sql`) com os
+padrões de locomoção do usuário.
+
+| Coluna | Tipo | Descrição |
+| --- | --- | --- |
+| id | boolean PK | fixo em `true` |
+| home_place_id | FK → places, NULL | Lugar "casa" default, usado na resolução de origem/destino (fase B) |
+| default_transport_mode | transport_modes | default `drive` |
+| default_arrive_early_minutes | integer | default `10` — usado quando nem o evento nem o lugar sobrescrevem |
+| rain_probability_threshold | integer (0–100) | default `50` — acima disso, `suggest_transport_mode` (fase C) enviesa a sugestão para longe de walk/bike |
+| geolocation_checkin_opt_in | boolean | default `false` — opt-in explícito do check-in por geolocalização oportunista (fase D); PWA não tem geolocalização em background confiável |
 
 ### `google_calendar_account`
 
@@ -272,10 +365,25 @@ Templates para tarefas recorrentes/hábitos.
 
 `routines` não tem coluna `due`, `status` nem `priority` — o estado de ciclo
 de vida que existe é `active`. Triggers: `moment_created_routines` (criação),
-`moment_renamed_routines` (mudança de `name`) e `moment_active_routines`, que
+`moment_renamed_routines` (mudança de `name`), `moment_active_routines`, que
 registra um moment `status` com valor `active`/`paused` quando `active`
 alterna (não há `deleted_at` em `routines`, então não há moment `deleted`
-para esta tabela).
+para esta tabela), e `trg_routine_deactivated` (`AFTER UPDATE`): quando
+`active` vira `true → false`, soft-deleta (`events.deleted_at`) as
+ocorrências dessa rotina ainda não iniciadas (`lower(duration) > now()`) —
+passado e ocorrências em andamento são preservados; reativar não as
+ressuscita, só volta a gerar a partir de agora. `trg_routine_fields_propagated`
+(`AFTER UPDATE`) copia uma mudança de `name`, `field_id` ou `task_id` para as
+ocorrências ainda não iniciadas, vivas e `event_type='routine'`, sem recriá-las.
+
+Um template de `routines` não materializa nada por si só — ocorrências
+(`events`, `event_type='routine'`) são geradas por `supabase/functions/
+routine-events` (cron diário) ou pela tool `materialize_routines` do
+assistente, ambos passando pela mesma `materializeRoutines`
+(`src/lib/routines/materialize.ts`), que por sua vez chama a lógica pura e
+testada em `src/lib/routines/occurrences.ts`. Ver esse módulo e
+`docs/backlog.md`, "Rotinas devem ser criadas por cron/assistente..." para o
+mapeamento completo de frequência → dias e de `preferred_time` → horário.
 
 ### `task_logs`
 

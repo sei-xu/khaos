@@ -2,11 +2,23 @@ import { useSyncActiveEntity } from '../../lib/activeEntityContext';
 import { useState, type FormEvent } from 'react';
 import { Link2 } from 'lucide-react';
 import { Modal, TextInput, Select, Button } from '../common/ui';
-import { EVENT_TYPES } from '../../lib/constants';
+import {
+  EVENT_TYPES,
+  TRANSPORT_MODES,
+  TRANSPORT_MODE_LABELS,
+} from '../../lib/constants';
 import { toDatetimeLocalValue } from '../../lib/dateUtils';
 import { useEventMutations } from '../../hooks/useEvents';
 import { useProjects, useTasks } from '../../hooks/useHierarchy';
-import type { Event, EventType, Id, Project, Task } from '../../lib/types';
+import { PlaceSelect } from '../common/PlaceSelect';
+import type {
+  Event,
+  EventType,
+  Id,
+  Project,
+  Task,
+  TransportMode,
+} from '../../lib/types';
 
 interface EventModalProps {
   event?: Event | null;
@@ -22,7 +34,10 @@ interface EventFormState {
   end: string;
   taskId: Id | '';
   projectId: Id | '';
-  location: string;
+  placeId: Id | '';
+  locationText: string;
+  transportMode: TransportMode | '';
+  arriveEarlyMinutes: string;
 }
 
 function parseStart(rangeStr?: string | null): Date {
@@ -65,7 +80,13 @@ export default function EventModal({
     ),
     taskId: (event?.task_id as Id) || '',
     projectId: (event?.project_id as Id) || '',
-    location: event?.location || '',
+    placeId: (event?.place_id as Id) || '',
+    locationText: event?.location_text || '',
+    transportMode: (event?.transport_mode as TransportMode) || '',
+    arriveEarlyMinutes:
+      event?.arrive_early_minutes != null
+        ? String(event.arrive_early_minutes)
+        : '',
   }));
 
   // A "scheduled" (plan) event linked to a task doesn't need its own title —
@@ -90,7 +111,12 @@ export default function EventModal({
       end: form.end ? new Date(form.end) : null,
       taskId: form.taskId || null,
       projectId: form.projectId || null,
-      location: form.location.trim() || null,
+      placeId: form.placeId || null,
+      locationText: form.locationText.trim() || null,
+      transportMode: form.transportMode || null,
+      arriveEarlyMinutes: form.arriveEarlyMinutes
+        ? Math.max(0, Math.trunc(Number(form.arriveEarlyMinutes) || 0))
+        : null,
     };
     if (event) {
       update.mutate({ id: event.id, patch: payload }, { onSuccess: onClose });
@@ -137,13 +163,13 @@ export default function EventModal({
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         {event?.google_event_id && (
-          <p className="text-nyx-500 flex items-center gap-1.5 text-caption">
+          <p className="text-nyx-500 text-caption flex items-center gap-1.5">
             <Link2 size={12} className="shrink-0" />
             Synced with Google Calendar — editing here pushes the change back.
           </p>
         )}
         <div>
-          <label className="text-nyx-400 mb-1 block text-caption font-medium">
+          <label className="text-nyx-400 text-caption mb-1 block font-medium">
             Title
             {isTitleOptional &&
               ' (optional — defaults to the task\u2019s name)'}
@@ -155,19 +181,9 @@ export default function EventModal({
             autoFocus
           />
         </div>
-        <div>
-          <label className="text-nyx-400 mb-1 block text-caption font-medium">
-            Location (optional)
-          </label>
-          <TextInput
-            value={form.location}
-            onChange={(e) => setForm({ ...form, location: e.target.value })}
-            placeholder="Address or place — marks this event as external for weather"
-          />
-        </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Starts
             </label>
             <TextInput
@@ -177,7 +193,7 @@ export default function EventModal({
             />
           </div>
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Ends
             </label>
             <TextInput
@@ -189,7 +205,7 @@ export default function EventModal({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Type
             </label>
             <Select
@@ -207,7 +223,7 @@ export default function EventModal({
             </Select>
           </div>
           <div className="flex items-end pb-2">
-            <label className="text-nyx-300 flex items-center gap-2 text-body">
+            <label className="text-nyx-300 text-body flex items-center gap-2">
               <input
                 type="checkbox"
                 checked={form.recurrent}
@@ -222,7 +238,7 @@ export default function EventModal({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Linked project (optional)
             </label>
             <Select
@@ -241,7 +257,7 @@ export default function EventModal({
             </Select>
           </div>
           <div>
-            <label className="text-nyx-400 mb-1 block text-caption font-medium">
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Linked task (optional)
             </label>
             <Select
@@ -258,6 +274,76 @@ export default function EventModal({
                 </option>
               ))}
             </Select>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+              Place (optional)
+            </label>
+            <PlaceSelect
+              value={form.placeId}
+              onChange={(placeId) =>
+                setForm({
+                  ...form,
+                  placeId,
+                  locationText: placeId ? '' : form.locationText,
+                })
+              }
+              className="w-full"
+            />
+          </div>
+          <div>
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+              Address (free text — exclusive with Place)
+            </label>
+            <TextInput
+              value={form.locationText}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  locationText: e.target.value,
+                  placeId: e.target.value ? '' : form.placeId,
+                })
+              }
+            />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+              Transport (optional — the assistant will suggest one if unset)
+            </label>
+            <Select
+              value={form.transportMode}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  transportMode: e.target.value as TransportMode | '',
+                })
+              }
+              className="w-full"
+            >
+              <option value="">Unset</option>
+              {TRANSPORT_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {TRANSPORT_MODE_LABELS[m]}
+                </option>
+              ))}
+            </Select>
+          </div>
+          <div>
+            <label className="text-nyx-400 text-caption mb-1 block font-medium">
+              Arrive early (minutes, optional)
+            </label>
+            <TextInput
+              type="number"
+              min={0}
+              value={form.arriveEarlyMinutes}
+              onChange={(e) =>
+                setForm({ ...form, arriveEarlyMinutes: e.target.value })
+              }
+            />
           </div>
         </div>
       </form>

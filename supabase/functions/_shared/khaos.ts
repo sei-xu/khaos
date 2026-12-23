@@ -31,7 +31,8 @@ import type { WeatherLocation } from '../../../src/lib/weather/location.ts';
 import { SCHEMA_SQL } from './schema.sql.ts';
 
 export const MODEL_NAME = Deno.env.get('LLM_MODEL') ?? 'claude-sonnet-5';
-export const TIMEZONE = Deno.env.get('TELEGRAM_TIMEZONE') ?? 'America/Sao_Paulo';
+export const TIMEZONE =
+  Deno.env.get('TELEGRAM_TIMEZONE') ?? 'America/Sao_Paulo';
 
 const MAX_TOOL_ROUNDS = 6;
 const MAX_HISTORY_MESSAGES = 14; // window sent to the model per turn
@@ -70,7 +71,11 @@ ${CHANNEL_INSTRUCTION}
 `.trim();
 
 const SYSTEM_BLOCKS: Anthropic.TextBlockParam[] = [
-  { type: 'text', text: SYSTEM_PROMPT_TEXT, cache_control: { type: 'ephemeral' } },
+  {
+    type: 'text',
+    text: SYSTEM_PROMPT_TEXT,
+    cache_control: { type: 'ephemeral' },
+  },
 ];
 
 export type ChatMessage = Anthropic.MessageParam;
@@ -96,7 +101,10 @@ export async function resolveLocation(): Promise<WeatherLocation | null> {
     .eq('id', true)
     .maybeSingle();
   if (error) {
-    console.error('resolveLocation: failed to read weather_location row', error);
+    console.error(
+      'resolveLocation: failed to read weather_location row',
+      error
+    );
   }
   const stored = error ? null : ((data as WeatherLocation | null) ?? null);
   const resolved = await resolveWeatherLocation(
@@ -136,7 +144,13 @@ const toolDeps = {
   searchSchema: (query: string) => searchSchemaCore(SCHEMA_SQL, query),
   resolveWeatherLocation: resolveLocation,
   fetchForecast,
-  timezone: TIMEZONE,
+  weatherTimezone: TIMEZONE,
+  // No `timezone` here, deliberately: the routine grid's zone
+  // (events.routine_day, the dedup key, is the local day in this zone) must
+  // be one fixed value every caller agrees on, so this leaves it unset and lets toolsCore.ts fall
+  // back to DEFAULT_ROUTINE_TIMEZONE — the same source the browser binding
+  // (src/lib/chat/tools.ts) uses — instead of whatever TELEGRAM_TIMEZONE
+  // happens to be set to on this host.
 };
 
 export function temporalContext(): string {
@@ -252,18 +266,26 @@ export async function loadHistory(): Promise<ChatMessage[]> {
 
 async function saveHistory(history: ChatMessage[]): Promise<void> {
   const trimmed = history.slice(-MAX_STORED_MESSAGES);
-  const { error } = await db.from('chat_history').upsert(
-    { id: CHAT_ROW_ID, history: trimmed, updated_at: new Date().toISOString() },
-    { onConflict: 'id' }
-  );
+  const { error } = await db
+    .from('chat_history')
+    .upsert(
+      {
+        id: CHAT_ROW_ID,
+        history: trimmed,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
   if (error) console.error('saveHistory failed', error.message);
 }
 
 export async function clearHistory(): Promise<void> {
-  const { error } = await db.from('chat_history').upsert(
-    { id: CHAT_ROW_ID, history: [], updated_at: new Date().toISOString() },
-    { onConflict: 'id' }
-  );
+  const { error } = await db
+    .from('chat_history')
+    .upsert(
+      { id: CHAT_ROW_ID, history: [], updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
   if (error) console.error('clearHistory failed', error.message);
 }
 

@@ -31,10 +31,23 @@ import {
   resolveLocation,
   TIMEZONE,
 } from '../_shared/khaos.ts';
-import { fetchForecast, getDayForecast, getHoursForDate, type HourPoint } from '../../../src/lib/weather/forecast.ts';
-import { findDryWindows, suggestDeparture, clothingAdvice, isRainProbable } from '../../../src/lib/weather/advice.ts';
+import {
+  fetchForecast,
+  getDayForecast,
+  getHoursForDate,
+  type HourPoint,
+} from '../../../src/lib/weather/forecast.ts';
+import {
+  findDryWindows,
+  suggestDeparture,
+  clothingAdvice,
+  isRainProbable,
+} from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
-import { localDateKey, localHourKey } from '../../../src/lib/weather/localTime.ts';
+import {
+  localDateKey,
+  localHourKey,
+} from '../../../src/lib/weather/localTime.ts';
 
 const CRON_SECRET = Deno.env.get('KHAOS_CRON_SECRET') ?? '';
 const REMINDER_LEAD_MINUTES = Number(
@@ -42,18 +55,21 @@ const REMINDER_LEAD_MINUTES = Number(
 );
 const STALE_REVIEW_DAYS = Number(Deno.env.get('STALE_REVIEW_DAYS') ?? '3');
 
-const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter(
-  (n) => Number.isFinite(n)
+const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter((n) =>
+  Number.isFinite(n)
 );
 
 const DIGEST_INSTRUCTION = `[Morning Digest job — automated, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
 
-Query the database for the current state and report only what matters. Cover, when present:
+Query the database for the current state and report only what matters. Every query of events or tasks in this briefing must filter deleted_at is null (query_rows does not do it on its own): a soft-deleted row is history, not agenda — never list it, not even as cancelled.
+
+Cover, when present:
 - overdue: tasks whose due date is in the past and whose status is not done or cancelled
 - due today
 - target today: tasks whose target window (tasks.target, a tstzrange) falls today, status not done or cancelled — same treatment as "due today", not an afterthought
 - target starting soon: tasks whose target window starts within the next few days, status not done or cancelled — worth a heads-up before it's actually today
 - today's scheduled tasks: events with event_type = 'scheduled' whose duration window falls today. Each such event links a task via task_id, and the event's duration (a tstzrange) IS the scheduled window — tasks themselves have no schedule column
+- rotinas de hoje: events with event_type = 'routine' whose duration window falls today, in time order — plus events with event_type = 'fixed' AND routine_id not null (a routine occurrence the owner edited in Google Calendar is promoted to 'fixed' but keeps routine_id; it is still that routine's occurrence, so list it here too, not as a separate fixed commitment). These come from routine templates (table routines) materialized by a daily cron (or the materialize_routines tool) — a routine occurrence has NO status/done-ness of its own in the usual sense; it's just today's agenda item, not a task to chase. It DOES have a separate habit outcome, routine_status (done/partial/skipped, null until someone records it) — if a routine's most recent occurrences show a 'skipped' pattern, a brief, low-key mention is fine (never a scolding, never a suggested write), but do not propose marking status yourself; that's the kind of write this read-only briefing never makes
 - scheduled windows that already ended (today or earlier) while the linked task is still not done
 - tasks whose target window has already elapsed while the task is not done or cancelled
 - important open tasks that have no scheduled event yet (unscheduled)
@@ -119,11 +135,21 @@ function windowLabel(
 interface ExternalEventRow {
   id: string;
   name: string;
-  location: string | null;
+  location_text: string | null;
   duration: string;
+  place: { address: string | null; name: string } | null;
 }
 
-async function todaysExternalEvents(today: string): Promise<ExternalEventRow[]> {
+// Same precedence as the push side of google-calendar-sync: a linked
+// place's address wins, falling back to its name, then to the free-text
+// location_text — see _shared/location.ts.
+function displayLocation(ev: ExternalEventRow): string {
+  return ev.place?.address || ev.place?.name || ev.location_text || '';
+}
+
+async function todaysExternalEvents(
+  today: string
+): Promise<ExternalEventRow[]> {
   // Narrow to the window that can possibly hold today's local day before
   // the limit applies — without it the limit truncates an arbitrary 100 of
   // every external event ever created, and today's may not be among them.
@@ -134,17 +160,16 @@ async function todaysExternalEvents(today: string): Promise<ExternalEventRow[]> 
   const window = `[${new Date(now - 86_400_000).toISOString()},${new Date(now + 86_400_000).toISOString()})`;
   const { data, error } = await db
     .from('events')
-    .select('id,name,location,duration')
+    .select('id,name,location_text,duration,place:places(address,name)')
     .is('deleted_at', null)
-    .not('location', 'is', null)
+    .or('place_id.not.is.null,location_text.not.is.null')
     .filter('duration', 'ov', window)
     .limit(100);
   if (error) {
     console.error('todaysExternalEvents query failed', error.message);
     return [];
   }
-  return (data ?? []).filter((ev: ExternalEventRow) => {
-    if (!ev.location?.trim()) return false;
+  return ((data ?? []) as unknown as ExternalEventRow[]).filter((ev) => {
     const start = parseRangeLower(ev.duration);
     if (!start) return false;
     return localDateKey(start, TIMEZONE) === today;
@@ -156,7 +181,11 @@ async function buildWeatherBlock(): Promise<string | null> {
     const location = await resolveLocation();
     if (!location) return null;
 
-    const forecast = await fetchForecast(location.latitude, location.longitude, TIMEZONE);
+    const forecast = await fetchForecast(
+      location.latitude,
+      location.longitude,
+      TIMEZONE
+    );
     const today = localDate();
     const day = getDayForecast(forecast, today);
     const hours = getHoursForDate(forecast, today);
@@ -171,7 +200,9 @@ async function buildWeatherBlock(): Promise<string | null> {
     // is the rain flag feeding it, or a chuvisco at 04:00 with 0% chance the
     // rest of the day still triggers "leve guarda-chuva" at 08:00.
     const visibleHours = hours.slice(Math.max(nowIndex, 0));
-    const rainy = visibleHours.some((h) => isRainProbable(h.precipitationProbability));
+    const rainy = visibleHours.some((h) =>
+      isRainProbable(h.precipitationProbability)
+    );
     const clothing = clothingAdvice(visibleHours, rainy);
     const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
     const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
@@ -223,7 +254,7 @@ async function buildWeatherBlock(): Promise<string | null> {
           ? `, ${hour.precipitationProbability}% de chuva`
           : '';
       lines.push(
-        `"${ev.name}" (${ev.location}) às ${formatTime(start)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
+        `"${ev.name}" (${displayLocation(ev)}) às ${formatTime(start)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
       );
     }
 
@@ -306,7 +337,10 @@ async function runReminders(): Promise<void> {
     // Only remind for windows that haven't started yet (starting within lead).
     if (start < now || start > leadEnd) continue;
 
-    const mins = Math.max(0, Math.round((start.getTime() - now.getTime()) / 60_000));
+    const mins = Math.max(
+      0,
+      Math.round((start.getTime() - now.getTime()) / 60_000)
+    );
     const text = `Reminder: "${ev.name}" starts at ${formatTime(start)} (in ${mins} min).`;
 
     for (const chatId of CHAT_IDS) {

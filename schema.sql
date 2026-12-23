@@ -86,6 +86,21 @@ COMMENT ON TYPE "public"."moment_types" IS 'Enum defining valid types of life cy
 
 
 
+CREATE TYPE "public"."place_kinds" AS ENUM (
+    'home',
+    'work',
+    'client',
+    'other'
+);
+
+
+ALTER TYPE "public"."place_kinds" OWNER TO "postgres";
+
+
+COMMENT ON TYPE "public"."place_kinds" IS 'What a place is for. ''work'' can point at field_id/project_id to tie a workspace to the hierarchy it serves (covers "locais de trabalho").';
+
+
+
 CREATE TYPE "public"."priority" AS ENUM (
     'urgent',
     'high',
@@ -129,6 +144,23 @@ COMMENT ON TYPE "public"."status" IS 'Global lifecycle state machine. Values:
 - paused: Temporarily halted or put on hold.
 - cancelled: Aborted, no longer needed or pursued.
 - waiting: Blocked because another entity or dependent step needs to be completed first.';
+
+
+
+CREATE TYPE "public"."transport_modes" AS ENUM (
+    'walk',
+    'bike',
+    'transit',
+    'drive',
+    'rideshare',
+    'remote'
+);
+
+
+ALTER TYPE "public"."transport_modes" OWNER TO "postgres";
+
+
+COMMENT ON TYPE "public"."transport_modes" IS 'How a leg between two places is (or would be) travelled. ''remote'' means the event has a place but no travel is computed for it (e.g. a videocall with a physical fallback address).';
 
 
 
@@ -656,18 +688,19 @@ CREATE OR REPLACE FUNCTION "public"."trg_google_sync_dirty"() RETURNS "trigger"
     AS $$
 begin
   if TG_OP = 'INSERT' then
-    if new.event_type = 'fixed' then
+    if new.event_type in ('fixed', 'routine') then
       new.sync_dirty := true;
     end if;
     return new;
   end if;
 
-  if new.event_type = 'fixed' or old.event_type = 'fixed' then
+  if new.event_type in ('fixed', 'routine') or old.event_type in ('fixed', 'routine') then
     if old.name is distinct from new.name
       or old.duration is distinct from new.duration
       or old.deleted_at is distinct from new.deleted_at
       or old.event_type is distinct from new.event_type
-      or old.location is distinct from new.location
+      or old.place_id is distinct from new.place_id
+      or old.location_text is distinct from new.location_text
     then
       new.sync_dirty := true;
     end if;
@@ -681,7 +714,102 @@ $$;
 ALTER FUNCTION "public"."trg_google_sync_dirty"() OWNER TO "postgres";
 
 
-COMMENT ON FUNCTION "public"."trg_google_sync_dirty"() IS 'Marks a row sync_dirty when it is (or just stopped being) event_type=''fixed'' and a user-visible column changed (name, duration, deleted_at, event_type, location). A ''fixed''->other transition is flagged so google-calendar-sync deletes the Google-side event; the reverse transition is flagged so it creates one. Never fires for rows that are, and remain, ''scheduled'' or ''routine''.';
+COMMENT ON FUNCTION "public"."trg_google_sync_dirty"() IS 'Marks a row sync_dirty when it is (or just stopped being) event_type IN (''fixed'',''routine'') and a user-visible column changed (name, duration, deleted_at, event_type, place_id, location_text). A transition away from fixed/routine is flagged so google-calendar-sync deletes the Google-side event; the reverse transition is flagged so it creates one. Never fires for rows that are, and remain, ''scheduled''.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."trg_place_soft_delete_cleanup"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  update "public"."events" set "place_id" = null, "location_text" = old."address" where "place_id" = old.id;
+  update "public"."tasks" set "place_id" = null where "place_id" = old.id;
+  update "public"."travel_settings" set "home_place_id" = null where "home_place_id" = old.id;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."trg_place_soft_delete_cleanup"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."trg_place_soft_delete_cleanup"() IS 'On a place soft-delete, downgrades every events.place_id that pointed at it to location_text = that place''s address (or to no location at all when the place had none), and nulls tasks.place_id/travel_settings.home_place_id that pointed at it — the dangling reference never outlives the delete, and an address-bearing event keeps its address as free text instead of losing it.';
+
+
+CREATE OR REPLACE FUNCTION "public"."trg_routine_deactivated"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if old.active and not new.active then
+    -- Deactivated: drop every not-yet-started generated occurrence and free
+    -- its slot (routine_day := null) -- nothing should regenerate it, but a
+    -- future reactivation must be free to replan the same day.
+    update "public"."events"
+       set deleted_at = now(),
+           routine_day = null
+     where routine_id = new.id
+       and event_type = 'routine'
+       and deleted_at is null
+       and lower(duration) > now();
+  elsif new.active
+    and (old.frequency is distinct from new.frequency
+      or old.preferred_time is distinct from new.preferred_time
+      or old.estimate is distinct from new.estimate)
+  then
+    -- Definition changed: drop the not-yet-started occurrences laid out by
+    -- the old definition and free their slots so the next materialization
+    -- regenerates them from the new definition. Rows that carry a habit
+    -- outcome (routine_status) or that a Google pull already promoted to
+    -- 'fixed' are the user's own and are kept.
+    update "public"."events"
+       set deleted_at = now(),
+           routine_day = null
+     where routine_id = new.id
+       and event_type = 'routine'
+       and routine_status is null
+       and deleted_at is null
+       and lower(duration) > now();
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."trg_routine_deactivated"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."trg_routine_deactivated"() IS 'On routines.active true->false, soft-deletes this routine''s not-yet-started generated occurrences (lower(duration) > now()) and clears routine_day so the slot is free to be replanned. On an edit of an active routine''s frequency, preferred_time or estimate, does the same to the not-yet-started occurrences that have no routine_status and are still event_type=''routine'' (promoted/marked rows are kept) so the next materialization regenerates them from the new definition. Past/in-progress occurrences are preserved — Khaos keeps history instead of erasing it. Reactivating does not restore them; the generator produces new ones going forward. Contrast with a soft-delete from elsewhere (events API, Google pull of a cancelled event): those leave routine_day set, so the slot stays claimed and materialize.ts never refills it — that is how the owner''s own cancellation of a single day is distinguished from this trigger''s "please regenerate" delete.';
+
+
+
+CREATE OR REPLACE FUNCTION "public"."trg_routine_fields_propagated"() RETURNS "trigger"
+    LANGUAGE "plpgsql"
+    AS $$
+begin
+  if old.name is distinct from new.name
+     or old.field_id is distinct from new.field_id
+     or old.task_id is distinct from new.task_id then
+    update "public"."events"
+       set name = case when old.name is distinct from new.name
+                       then new.name else name end,
+           field_id = case when old.field_id is distinct from new.field_id
+                           then new.field_id else field_id end,
+           task_id = case when old.task_id is distinct from new.task_id
+                          then new.task_id else task_id end
+     where routine_id = new.id
+       and event_type = 'routine'
+       and deleted_at is null
+       and lower(duration) > now();
+  end if;
+  return new;
+end;
+$$;
+
+
+ALTER FUNCTION "public"."trg_routine_fields_propagated"() OWNER TO "postgres";
+
+
+COMMENT ON FUNCTION "public"."trg_routine_fields_propagated"() IS 'On routines.name, field_id or task_id changing, copies the changed value(s) to this routine''s not-yet-started, live (not soft-deleted) event_type=''routine'' occurrences — in place, keeping routine_day, routine_status and the occurrence itself, unlike trg_routine_deactivated''s drop-and-regenerate. A rename is picked up by trg_google_sync_dirty, so the Google side gets a PATCH.';
 
 
 
@@ -1246,8 +1374,18 @@ CREATE TABLE IF NOT EXISTS "public"."events" (
     "google_etag" "text",
     "google_synced_at" timestamp with time zone,
     "sync_dirty" boolean DEFAULT false NOT NULL,
-    "location" "text",
-    CONSTRAINT "duration_must_be_bounded" CHECK (((NOT "lower_inf"("duration")) AND (NOT "upper_inf"("duration")) AND (NOT "isempty"("duration"))))
+    "routine_status" "text",
+    "routine_day" "date",
+    "place_id" "uuid",
+    "location_text" "text",
+    "transport_mode" "public"."transport_modes",
+    "arrive_early_minutes" integer,
+    "google_location" "text",
+    CONSTRAINT "duration_must_be_bounded" CHECK (((NOT "lower_inf"("duration")) AND (NOT "upper_inf"("duration")) AND (NOT "isempty"("duration")))),
+    CONSTRAINT "chk_routine_status_values" CHECK ((("routine_status" IS NULL) OR ("routine_status" = ANY (ARRAY['done'::"text", 'partial'::"text", 'skipped'::"text"])))),
+    CONSTRAINT "chk_routine_status_only_on_routine" CHECK ((("routine_status" IS NULL) OR ("event_type" = 'routine'::"public"."event_types"))),
+    CONSTRAINT "events_arrive_early_minutes_non_negative" CHECK ((("arrive_early_minutes" IS NULL) OR ("arrive_early_minutes" >= 0))),
+    CONSTRAINT "events_place_id_location_text_exclusive" CHECK ((("place_id" IS NULL) OR ("location_text" IS NULL)))
 );
 
 
@@ -1274,7 +1412,19 @@ COMMENT ON COLUMN "public"."events"."google_synced_at" IS 'Timestamp of the last
 
 
 
-COMMENT ON COLUMN "public"."events"."sync_dirty" IS 'Set by trg_google_sync_dirty when a fixed event needs to be pushed to Google (created, edited, deleted, or just became/stopped being fixed). Cleared by the google-calendar-sync function once the push succeeds.';
+COMMENT ON COLUMN "public"."events"."google_location" IS 'The Google Calendar event''s location as of the last push or pull. When it is set and Google no longer reports a location, the user deleted it there, so place_id/location_text are cleared.';
+
+
+
+COMMENT ON COLUMN "public"."events"."sync_dirty" IS 'Set by trg_google_sync_dirty when a fixed or routine event needs to be pushed to Google (created, edited, deleted, or just became/stopped being fixed/routine). Cleared by the google-calendar-sync function once the push succeeds.';
+
+
+
+COMMENT ON COLUMN "public"."events"."routine_status" IS 'Habit-tracking outcome for a routine occurrence (event_type=''routine''): done, partial, or skipped. Null for ungenerated/not-yet-reviewed occurrences and always null for scheduled/fixed events. Set by the user or assistant after the fact — never by the generator. A ''skipped'' Nx_week occurrence is what src/lib/routines/occurrences.ts reschedules as a makeup on a later free day that same (or the following) week.';
+
+
+
+COMMENT ON COLUMN "public"."events"."routine_day" IS 'Local day (in the timezone the generator ran with) a routine occurrence was PLANNED for. Written only by the generator (src/lib/routines/materialize.ts), never by Google sync, so it stays put when a Google pull or 412 rewrites `duration` (including to another day). With routine_id it is the de-dup key (idx_events_routine_dedup). Null on events that were not produced by the generator.';
 
 
 
@@ -1319,6 +1469,22 @@ COMMENT ON COLUMN "public"."events"."routine_id" IS 'Optional foreign key linkin
 
 
 COMMENT ON COLUMN "public"."events"."deleted_at" IS 'Soft delete timestamptz. If not null, the event is archived/deleted.';
+
+
+
+COMMENT ON COLUMN "public"."events"."place_id" IS 'Where this event happens, if it is a cataloged place. Independent of event_type, though only ''fixed'' events (external commitments) get travel legs computed in fase B.';
+
+
+
+COMMENT ON COLUMN "public"."events"."location_text" IS 'Free-text address, used when a Google Calendar event carries a location that doesn''t match any cataloged place yet. Pushed/pulled with Google''s own ''location'' field (see google-calendar-sync).';
+
+
+
+COMMENT ON COLUMN "public"."events"."transport_mode" IS 'How the user plans to get to/from this event. Null means unset — the assistant suggests one (suggest_transport_mode, fase C) instead of the app silently picking.';
+
+
+
+COMMENT ON COLUMN "public"."events"."arrive_early_minutes" IS 'Per-event override of travel_settings.default_arrive_early_minutes — how much slack before the start the user wants to have already arrived.';
 
 
 
@@ -1581,6 +1747,45 @@ COMMENT ON COLUMN "public"."oversight_notes"."severity" IS 'How much this is wor
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."places" (
+    "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
+    "name" "text" NOT NULL,
+    "address" "text",
+    "lat" double precision,
+    "lng" double precision,
+    "kind" "public"."place_kinds" DEFAULT 'other'::"public"."place_kinds" NOT NULL,
+    "radius_m" integer DEFAULT 150 NOT NULL,
+    "google_place_id" "text",
+    "field_id" "uuid",
+    "project_id" "uuid",
+    "deleted_at" timestamp with time zone,
+    CONSTRAINT "places_radius_m_positive" CHECK (("radius_m" > 0))
+);
+
+
+ALTER TABLE "public"."places" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."places" IS 'A named physical place the user goes to — home, a client''s office, a workspace. First-class so events and tasks can point at one instead of carrying free-text addresses.';
+
+
+
+COMMENT ON COLUMN "public"."places"."kind" IS 'home | work | client | other. ''work'' can point at field_id/project_id to tie a workspace to the hierarchy it serves (covers "locais de trabalho").';
+
+
+
+COMMENT ON COLUMN "public"."places"."radius_m" IS 'Geofence radius in meters used by the opportunistic geolocation check-in (fase D) to decide "arrived".';
+
+
+
+COMMENT ON COLUMN "public"."places"."google_place_id" IS 'Optional Google Places id, for a future richer lookup. Not required — address/lat/lng are enough for travel-estimate.';
+
+
+
+COMMENT ON COLUMN "public"."places"."deleted_at" IS 'Soft delete timestamptz, same convention as events/tasks.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."projects" (
     "name" "text" NOT NULL,
     "status" "public"."status" DEFAULT 'planning'::"public"."status" NOT NULL,
@@ -1840,6 +2045,7 @@ CREATE TABLE IF NOT EXISTS "public"."tasks" (
     "deleted_at" timestamp with time zone,
     "target" "tstzrange",
     "backlog_rank" double precision,
+    "place_id" "uuid",
     CONSTRAINT "tasks_schedule_valid" CHECK ((("target" IS NULL) OR ((NOT "isempty"("target")) AND (NOT "lower_inf"("target")) AND (("due" IS NULL) OR (("lower"("target") < "due") AND ("upper_inf"("target") OR ("upper"("target") <= "due")))))))
 );
 
@@ -1892,6 +2098,10 @@ COMMENT ON COLUMN "public"."tasks"."target" IS 'The planned timeline window or d
 
 
 
+COMMENT ON COLUMN "public"."tasks"."place_id" IS 'Where this task needs to happen, if anywhere — the entry point for "tarefas no caminho" (suggest_tasks_on_the_way, fase C): a task without a place is never a candidate.';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."tasks_sequence" (
     "task_previous" "uuid" NOT NULL,
     "task_next" "uuid" NOT NULL
@@ -1939,6 +2149,38 @@ ALTER TABLE "public"."telegram_notifications" OWNER TO "postgres";
 
 
 COMMENT ON TABLE "public"."telegram_notifications" IS 'Idempotency ledger for the Telegram scheduled notifier (digest + reminders). Written only by that function via the service-role key.';
+
+
+
+CREATE TABLE IF NOT EXISTS "public"."travel_settings" (
+    "id" boolean DEFAULT true NOT NULL,
+    "home_place_id" "uuid",
+    "default_transport_mode" "public"."transport_modes" DEFAULT 'drive'::"public"."transport_modes" NOT NULL,
+    "default_arrive_early_minutes" integer DEFAULT 10 NOT NULL,
+    "rain_probability_threshold" integer DEFAULT 50 NOT NULL,
+    "geolocation_checkin_opt_in" boolean DEFAULT false NOT NULL,
+    CONSTRAINT "travel_settings_default_arrive_early_minutes_non_negative" CHECK (("default_arrive_early_minutes" >= 0)),
+    CONSTRAINT "travel_settings_rain_probability_threshold_range" CHECK (("rain_probability_threshold" BETWEEN 0 AND 100)),
+    CONSTRAINT "travel_settings_singleton" CHECK ("id")
+);
+
+
+ALTER TABLE "public"."travel_settings" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."travel_settings" IS 'Singleton row (id is a boolean fixed to true, same trick as google_calendar_account) holding the user''s travel defaults: home place, default transport mode, how early they want to arrive by default, the rain-probability threshold that biases transport suggestions, and the geolocation check-in opt-in.';
+
+
+
+COMMENT ON COLUMN "public"."travel_settings"."default_arrive_early_minutes" IS 'Default slack before an event''s start the user wants to have already arrived by, used when neither the event nor its place overrides it.';
+
+
+
+COMMENT ON COLUMN "public"."travel_settings"."rain_probability_threshold" IS 'Precipitation probability (0-100) above which suggest_transport_mode (fase C) leans the recommendation away from walk/bike.';
+
+
+
+COMMENT ON COLUMN "public"."travel_settings"."geolocation_checkin_opt_in" IS 'Explicit opt-in for the opportunistic (app-foreground-only) geolocation check-in built in fase D. Off by default — PWA has no reliable background geolocation.';
 
 
 
@@ -2091,6 +2333,11 @@ ALTER TABLE ONLY "public"."oversight_notes"
 
 
 
+ALTER TABLE ONLY "public"."places"
+    ADD CONSTRAINT "places_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."projects"
     ADD CONSTRAINT "projects_pkey" PRIMARY KEY ("id");
 
@@ -2146,6 +2393,11 @@ ALTER TABLE ONLY "public"."telegram_notifications"
 
 
 
+ALTER TABLE ONLY "public"."travel_settings"
+    ADD CONSTRAINT "travel_settings_pkey" PRIMARY KEY ("id");
+
+
+
 ALTER TABLE ONLY "public"."weather_location"
     ADD CONSTRAINT "weather_location_pkey" PRIMARY KEY ("id");
 
@@ -2175,6 +2427,13 @@ CREATE UNIQUE INDEX "idx_events_google_pairing" ON "public"."events" USING "btre
 
 
 CREATE INDEX "idx_events_sync_dirty" ON "public"."events" USING "btree" ("id") WHERE "sync_dirty";
+
+
+
+CREATE UNIQUE INDEX "idx_events_routine_dedup" ON "public"."events" USING "btree" ("routine_id", "routine_day") WHERE (("routine_day" IS NOT NULL) AND ("routine_id" IS NOT NULL) AND ("deleted_at" IS NULL));
+
+
+COMMENT ON INDEX "public"."idx_events_routine_dedup" IS 'One live occurrence per routine per planned day: (routine_id, routine_day). routine_day is written only by the generator, so a Google-side edit of `duration` (same day or another day) neither frees the slot for the generator to refill nor collides with it. Soft-deleted rows are excluded so a deactivated or edited routine can regenerate the slot.';
 
 
 
@@ -2310,6 +2569,14 @@ CREATE OR REPLACE TRIGGER "moment_active_routines" AFTER UPDATE ON "public"."rou
 
 
 
+CREATE OR REPLACE TRIGGER "trg_routine_deactivated" AFTER UPDATE ON "public"."routines" FOR EACH ROW EXECUTE FUNCTION "public"."trg_routine_deactivated"();
+
+
+
+CREATE OR REPLACE TRIGGER "trg_routine_fields_propagated" AFTER UPDATE ON "public"."routines" FOR EACH ROW EXECUTE FUNCTION "public"."trg_routine_fields_propagated"();
+
+
+
 CREATE OR REPLACE TRIGGER "moment_backlog_tasks" AFTER UPDATE ON "public"."tasks" FOR EACH ROW WHEN (("new"."deleted_at" IS NULL)) EXECUTE FUNCTION "public"."trg_moment_backlog"();
 
 
@@ -2434,6 +2701,10 @@ CREATE OR REPLACE TRIGGER "trg_google_sync_dirty" BEFORE INSERT OR UPDATE ON "pu
 
 
 
+CREATE OR REPLACE TRIGGER "trg_place_soft_delete_cleanup" AFTER UPDATE OF "deleted_at" ON "public"."places" FOR EACH ROW WHEN ((("old"."deleted_at" IS NULL) AND ("new"."deleted_at" IS NOT NULL))) EXECUTE FUNCTION "public"."trg_place_soft_delete_cleanup"();
+
+
+
 CREATE OR REPLACE TRIGGER "trg_reopen_project_on_section_add" BEFORE INSERT OR UPDATE OF "project_id" ON "public"."sections" FOR EACH ROW EXECUTE FUNCTION "public"."trg_reopen_project_on_section_add"();
 
 
@@ -2538,6 +2809,26 @@ ALTER TABLE ONLY "public"."events"
 
 
 
+ALTER TABLE ONLY "public"."events"
+    ADD CONSTRAINT "events_place_id_fkey" FOREIGN KEY ("place_id") REFERENCES "public"."places"("id");
+
+
+
+ALTER TABLE ONLY "public"."places"
+    ADD CONSTRAINT "places_field_id_fkey" FOREIGN KEY ("field_id") REFERENCES "public"."fields"("id");
+
+
+
+ALTER TABLE ONLY "public"."places"
+    ADD CONSTRAINT "places_project_id_fkey" FOREIGN KEY ("project_id") REFERENCES "public"."projects"("id");
+
+
+
+ALTER TABLE ONLY "public"."travel_settings"
+    ADD CONSTRAINT "travel_settings_home_place_id_fkey" FOREIGN KEY ("home_place_id") REFERENCES "public"."places"("id");
+
+
+
 ALTER TABLE ONLY "public"."moment_tag_entities"
     ADD CONSTRAINT "moment_tag_entities_new_event_id_fkey" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE CASCADE;
 
@@ -2618,6 +2909,11 @@ ALTER TABLE ONLY "public"."tasks"
 
 
 
+ALTER TABLE ONLY "public"."tasks"
+    ADD CONSTRAINT "tasks_place_id_fkey" FOREIGN KEY ("place_id") REFERENCES "public"."places"("id");
+
+
+
 ALTER TABLE ONLY "public"."tasks_sequence"
     ADD CONSTRAINT "tasks_sequence_task_next_fkey" FOREIGN KEY ("task_next") REFERENCES "public"."tasks"("id");
 
@@ -2691,6 +2987,10 @@ CREATE POLICY "allow all" ON "public"."oversight_notes" USING (true) WITH CHECK 
 
 
 
+CREATE POLICY "allow all" ON "public"."places" USING (true) WITH CHECK (true);
+
+
+
 CREATE POLICY "allow all" ON "public"."projects" USING (true) WITH CHECK (true);
 
 
@@ -2720,6 +3020,10 @@ CREATE POLICY "allow all" ON "public"."tasks" USING (true) WITH CHECK (true);
 
 
 CREATE POLICY "allow all" ON "public"."tasks_sequence" USING (true) WITH CHECK (true);
+
+
+
+CREATE POLICY "allow all" ON "public"."travel_settings" USING (true) WITH CHECK (true);
 
 
 
@@ -2765,6 +3069,9 @@ ALTER TABLE "public"."oversight_cursor" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "public"."oversight_notes" ENABLE ROW LEVEL SECURITY;
 
 
+ALTER TABLE "public"."places" ENABLE ROW LEVEL SECURITY;
+
+
 ALTER TABLE "public"."projects" ENABLE ROW LEVEL SECURITY;
 
 
@@ -2793,6 +3100,9 @@ ALTER TABLE "public"."telegram_chats" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."telegram_notifications" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."travel_settings" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."weather_location" ENABLE ROW LEVEL SECURITY;
@@ -2919,6 +3229,18 @@ GRANT ALL ON FUNCTION "public"."trg_moment_active_routines"() TO "service_role";
 
 
 
+GRANT ALL ON FUNCTION "public"."trg_routine_deactivated"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trg_routine_deactivated"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trg_routine_deactivated"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."trg_routine_fields_propagated"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trg_routine_fields_propagated"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trg_routine_fields_propagated"() TO "service_role";
+
+
+
 GRANT ALL ON FUNCTION "public"."trg_moment_backlog"() TO "anon";
 GRANT ALL ON FUNCTION "public"."trg_moment_backlog"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."trg_moment_backlog"() TO "service_role";
@@ -2976,6 +3298,12 @@ GRANT ALL ON FUNCTION "public"."trg_moment_stopped"() TO "service_role";
 GRANT ALL ON FUNCTION "public"."trg_moment_target"() TO "anon";
 GRANT ALL ON FUNCTION "public"."trg_moment_target"() TO "authenticated";
 GRANT ALL ON FUNCTION "public"."trg_moment_target"() TO "service_role";
+
+
+
+GRANT ALL ON FUNCTION "public"."trg_place_soft_delete_cleanup"() TO "anon";
+GRANT ALL ON FUNCTION "public"."trg_place_soft_delete_cleanup"() TO "authenticated";
+GRANT ALL ON FUNCTION "public"."trg_place_soft_delete_cleanup"() TO "service_role";
 
 
 
@@ -3123,6 +3451,12 @@ GRANT ALL ON TABLE "public"."oversight_notes" TO "service_role";
 
 
 
+GRANT ALL ON TABLE "public"."places" TO "anon";
+GRANT ALL ON TABLE "public"."places" TO "authenticated";
+GRANT ALL ON TABLE "public"."places" TO "service_role";
+
+
+
 GRANT ALL ON TABLE "public"."projects" TO "anon";
 GRANT ALL ON TABLE "public"."projects" TO "authenticated";
 GRANT ALL ON TABLE "public"."projects" TO "service_role";
@@ -3179,6 +3513,12 @@ GRANT ALL ON TABLE "public"."telegram_chats" TO "service_role";
 GRANT ALL ON TABLE "public"."telegram_notifications" TO "anon";
 GRANT ALL ON TABLE "public"."telegram_notifications" TO "authenticated";
 GRANT ALL ON TABLE "public"."telegram_notifications" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."travel_settings" TO "anon";
+GRANT ALL ON TABLE "public"."travel_settings" TO "authenticated";
+GRANT ALL ON TABLE "public"."travel_settings" TO "service_role";
 
 
 

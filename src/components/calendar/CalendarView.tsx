@@ -154,7 +154,9 @@ export default function CalendarView({
     () => Array.from({ length: daysToShow }, (_, i) => addDays(anchor, i)),
     [anchor, daysToShow]
   );
-  const gridColsStyle = { gridTemplateColumns: `48px repeat(${daysToShow}, 1fr)` };
+  const gridColsStyle = {
+    gridTemplateColumns: `48px repeat(${daysToShow}, 1fr)`,
+  };
 
   const tasksById = useMemo(
     () => new Map(tasks.map((t) => [t.id, t])),
@@ -237,7 +239,8 @@ export default function CalendarView({
     for (const t of tasks) {
       if (!t.due || !OPEN_STATUSES.includes(t.status)) continue;
       const key = dayKey(t.due);
-      if (key && map.has(key)) map.get(key)!.push({ type: 'task', id: t.id, name: t.name });
+      if (key && map.has(key))
+        map.get(key)!.push({ type: 'task', id: t.id, name: t.name });
     }
     for (const p of projects) {
       if (!p.due || !OPEN_STATUSES.includes(p.status)) continue;
@@ -303,8 +306,7 @@ export default function CalendarView({
         top: (minutesFromMidnight(seg.start) / 60) * HOUR_HEIGHT,
         height: Math.max(
           2,
-          ((seg.end.getTime() - seg.start.getTime()) / 60000 / 60) *
-            HOUR_HEIGHT
+          ((seg.end.getTime() - seg.start.getTime()) / 60000 / 60) * HOUR_HEIGHT
         ),
         matched: seg.matched,
       }));
@@ -343,7 +345,10 @@ export default function CalendarView({
     let earliestMinutes = Infinity;
     for (const evs of eventsByDay.values()) {
       for (const ev of evs) {
-        earliestMinutes = Math.min(earliestMinutes, minutesFromMidnight(ev.start));
+        earliestMinutes = Math.min(
+          earliestMinutes,
+          minutesFromMidnight(ev.start)
+        );
       }
     }
     const targetMinutes = Number.isFinite(earliestMinutes)
@@ -387,18 +392,18 @@ export default function CalendarView({
           </button>
           <button
             onClick={() => setAnchor(defaultAnchorFor(daysToShow))}
-            className="border-nyx-700 text-nyx-300 hover:bg-nyx-800 rounded border px-2 py-1 text-caption sm:py-0.5"
+            className="border-nyx-700 text-nyx-300 hover:bg-nyx-800 text-caption rounded border px-2 py-1 sm:py-0.5"
           >
             Today
           </button>
-          <span className="text-nyx-300 ml-1 text-body sm:ml-2">
+          <span className="text-nyx-300 text-body ml-1 sm:ml-2">
             {format(days[0], 'MMM d')} –{' '}
             {format(days[days.length - 1], 'MMM d, yyyy')}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-          <div className="border-nyx-700 flex overflow-hidden rounded border text-caption">
+          <div className="border-nyx-700 text-caption flex overflow-hidden rounded border">
             {DAY_COUNT_OPTIONS.map((n) => (
               <button
                 key={n}
@@ -418,7 +423,7 @@ export default function CalendarView({
           </div>
           <button
             onClick={() => setShowLoggedTime((v) => !v)}
-            className="text-nyx-300 flex items-center gap-2 text-caption"
+            className="text-nyx-300 text-caption flex items-center gap-2"
           >
             <span
               className={`relative inline-block h-[17px] w-[30px] shrink-0 rounded-full transition-colors ${showLoggedTime ? 'bg-eros-500' : 'bg-nyx-700'}`}
@@ -511,7 +516,7 @@ export default function CalendarView({
               <div
                 key={h}
                 style={{ top: h * HOUR_HEIGHT }}
-                className="text-nyx-600 absolute right-1.5 -translate-y-2 text-label"
+                className="text-nyx-600 text-label absolute right-1.5 -translate-y-2"
               >
                 {h === 0
                   ? ''
@@ -550,8 +555,10 @@ export default function CalendarView({
                 ))}
                 {todayColumn && (
                   <div
-                    style={{ top: (minutesFromMidnight(now) / 60) * HOUR_HEIGHT }}
-                    className="pointer-events-none absolute z-20 h-0.5 w-full bg-eros-400"
+                    style={{
+                      top: (minutesFromMidnight(now) / 60) * HOUR_HEIGHT,
+                    }}
+                    className="bg-eros-400 pointer-events-none absolute z-20 h-0.5 w-full"
                   >
                     <span className="bg-eros-400 absolute top-1/2 -left-1 h-2 w-2 -translate-y-1/2 rounded-full" />
                   </div>
@@ -576,7 +583,7 @@ export default function CalendarView({
                       style={{ top, height, opacity: ev.isDone ? 0.38 : 1 }}
                       className={`absolute left-1 flex flex-col overflow-hidden rounded border-l-2 px-1.5 py-0.5 text-left text-[11px] leading-tight ${showLoggedTime ? 'right-2.5' : 'right-1'} ${meta.bg} ${meta.text} ${meta.border} ${meta.borderStyle} ${
                         ev.isLate && !ev.isDone
-                          ? 'border-tartarus-500! border-solid! animate-pulse'
+                          ? 'border-tartarus-500! animate-pulse border-solid!'
                           : ''
                       }`}
                     >
@@ -605,7 +612,7 @@ export default function CalendarView({
                           className="mt-0.5 shrink-0"
                         />
                       )}
-                      {ev.location &&
+                      {(ev.place_id || ev.location_text) &&
                         dayHours.length > 0 &&
                         (() => {
                           const hour = nearestHour(dayHours, ev.start);
@@ -665,7 +672,7 @@ export default function CalendarView({
             return (
               <div
                 key={day.toISOString()}
-                className="border-nyx-700 flex items-center justify-between gap-1 border-l px-2 py-1.5 font-mono text-label"
+                className="border-nyx-700 text-label flex items-center justify-between gap-1 border-l px-2 py-1.5 font-mono"
               >
                 <span className={summary.scheduledColorClass}>
                   {minutesToHuman(summary.scheduledMinutes)}

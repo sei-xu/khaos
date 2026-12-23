@@ -1,9 +1,18 @@
-// Bidirectional Google Calendar sync, restricted to events.event_type =
-// 'fixed'. 'scheduled' (task time blocks) and 'routine' (template-generated)
-// events never touch Google — see docs/backlog.md, "Integração bidirecional
-// com o Google Calendar (somente eventos fixed)", and the trigger
-// trg_google_sync_dirty (20261013000000_google_calendar_sync.sql) that is
-// the only thing marking a row for this function to push.
+// Google Calendar sync for events.event_type IN ('fixed', 'routine').
+// 'scheduled' (task time blocks) never touches Google. 'fixed' events are
+// fully bidirectional; generated 'routine' occurrences (see
+// src/lib/routines/occurrences.ts and docs/backlog.md, "Rotinas devem ser
+// criadas por cron/assistente...") are PUSH-ONLY — see the trigger
+// trg_google_sync_dirty (20261013000000_google_calendar_sync.sql,
+// extended by 20261025000000_routine_occurrences.sql) that is the only
+// thing marking a row for this function to push.
+//
+// Why push-only for routine: a pull (see fromGoogleEvent/applyPulledItem
+// below) always writes event_type='fixed', never 'routine' — an edit made
+// on the Google side of a generated occurrence "promotes" it into a real
+// fixed commitment instead of silently rewriting a routine template's
+// occurrence. That keeps the GOOGLE WINS rule below meaningful without
+// inventing separate two-way semantics for a cron-generated row.
 //
 // Cron-invoked (same X-Khaos-Cron-Secret / KHAOS_CRON_SECRET pattern as
 // telegram-notify), never by a browser — see supabase/config.toml and
@@ -16,14 +25,15 @@
 // Conflict rule: GOOGLE WINS. A 'fixed' event is a commitment made with
 // other people; the copy they see is authoritative. A local edit that loses
 // a conflict is logged (google_calendar_sync_log, action='conflict'), never
-// silently dropped.
+// silently dropped. The same rule applies if a push PATCH on a 'routine'
+// occurrence 412s — the occurrence's name/duration gets overwritten with
+// whatever Google currently has, same as 'fixed'.
 //
 // Echo avoidance: trg_google_sync_dirty excludes the google_* / sync_dirty
 // columns from its watched set, so a push that only writes those back never
 // re-marks a row dirty. A pull, though, writes name/duration/event_type/
-// deleted_at/location — columns the trigger DOES watch — so every pull
-// mutation here goes through applySyncedUpdate(), which does the data write
-// and then a
+// deleted_at — columns the trigger DOES watch — so every pull mutation here
+// goes through applySyncedUpdate(), which does the data write and then a
 // second write touching only sync_dirty. The trigger can only force
 // sync_dirty back to true, never force it false, so that second write always
 // sticks. Skipping this would start a push/pull ping-pong that re-sends
@@ -31,7 +41,9 @@
 // attendees of a no-op "update".
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { parseRange, rangeLiteral } from '../_shared/range.ts';
+import { recordPatchResult, toGoogleEventBody, type PushWriter } from '../_shared/calendarPush.ts';
+import { rangeLiteral } from '../_shared/range.ts';
+import { buildPlacesByAddress, locationFieldPatchForExisting, locationPatch } from '../_shared/location.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -67,7 +79,9 @@ interface EventRow {
   google_event_id: string | null;
   google_calendar_id: string | null;
   google_etag: string | null;
-  location: string | null;
+  location_text: string | null;
+  google_location: string | null;
+  place: { address: string | null; name: string } | null;
 }
 
 interface GoogleEventItem {
@@ -128,7 +142,8 @@ function conflictDetail(discardedName: string): string {
 }
 
 // Writes a change that touches a trigger-watched column (name, duration,
-// event_type, deleted_at) and then clears sync_dirty in a second write, so
+// event_type, deleted_at, place_id, location_text) and then clears
+// sync_dirty in a second write, so
 // the trigger's forced re-dirty doesn't start a ping-pong. See file header.
 async function applySyncedUpdate(id: string, patch: Record<string, unknown>): Promise<void> {
   const { error } = await db.from('events').update(patch).eq('id', id);
@@ -195,21 +210,54 @@ async function googleFetch(path: string, init: RequestInit, accessToken: string)
   });
 }
 
-// --- push (Khaos -> Google) ---------------------------------------------
+// --- place matching (shared by push conflicts and pull) ------------------
 
-function toGoogleEventBody(row: EventRow): Record<string, unknown> {
-  const range = parseRange(row.duration);
-  if (!range) throw new Error(`event ${row.id} has no bounded duration`);
-  return {
-    summary: row.name,
-    location: row.location ?? '',
-    start: { dateTime: range.start.toISOString() },
-    end: { dateTime: range.end.toISOString() },
-    extendedProperties: { private: { khaos_event_id: row.id } },
-  };
+// Loaded once per sync run (not once per pulled/conflicted item): places is
+// small, so this is a single round-trip. buildPlacesByAddress (_shared/
+// location.ts) does the actual address/name matching, kept pure and free of
+// Deno globals so vitest can cover its branches directly.
+//
+// Returns null (not an empty map) when the places query itself fails, so
+// callers can tell "no places matched" from "couldn't check" — a transient
+// query error must not be read as "no places exist" and wipe every pulled
+// event's place_id. See locationPatch.
+async function loadPlacesByAddress(): Promise<Map<string, string> | null> {
+  const { data, error } = await db
+    .from('places')
+    .select('id,address,name')
+    .is('deleted_at', null);
+  if (error) {
+    console.error('loadPlacesByAddress failed', error.message);
+    return null;
+  }
+  return buildPlacesByAddress((data ?? []) as { id: string; address: string | null; name: string }[]);
 }
 
-async function handlePushConflict(row: EventRow, calendarId: string, accessToken: string): Promise<void> {
+// --- push (Khaos -> Google) ---------------------------------------------
+
+const pushWriter: PushWriter = {
+  async adoptLocation(id, patch, readLocationText) {
+    const update = db.from('events').update(patch).eq('id', id).is('place_id', null);
+    const guarded =
+      readLocationText === null
+        ? update.is('location_text', null)
+        : update.eq('location_text', readLocationText);
+    const { data, error } = await guarded.select('id');
+    if (error) {
+      console.error('adoptLocation failed', id, error.message);
+      return 'failed';
+    }
+    return data.length > 0 ? 'written' : 'changed';
+  },
+  writeSyncState: patchEvent,
+};
+
+async function handlePushConflict(
+  row: EventRow,
+  calendarId: string,
+  accessToken: string,
+  placesByAddress: Map<string, string>
+): Promise<void> {
   if (!row.google_event_id) return;
   const res = await googleFetch(
     eventPath(calendarId, row.google_event_id),
@@ -229,16 +277,30 @@ async function handlePushConflict(row: EventRow, calendarId: string, accessToken
   if (parsed) {
     patch.name = parsed.name;
     patch.duration = parsed.duration;
-    patch.location = parsed.location;
+    // locationFieldPatchForExisting leaves place_id/location_text untouched
+    // when Google has no location and never had one, and
+    // also when the refetched text still normalizes to the place this row
+    // is already linked to — see its comment in _shared/location.ts for why
+    // resolving blindly through the (possibly ambiguous) address/name map
+    // can re-point place_id with no edit on either side.
+    const locPatch = locationFieldPatchForExisting(current, placesByAddress, row.place, row.google_location);
+    if (locPatch) Object.assign(patch, locPatch);
+    patch.google_location = current.location || null;
   }
   const detail = conflictDetail(row.name);
   await applySyncedUpdate(row.id, patch);
   await logSync('push', 'conflict', row.id, row.google_event_id, detail);
 }
 
-async function pushOne(row: EventRow, account: Account, accessToken: string): Promise<void> {
+async function pushOne(
+  row: EventRow,
+  account: Account,
+  accessToken: string,
+  placesByAddress: Map<string, string>
+): Promise<void> {
   const calendarId = row.google_calendar_id ?? account.calendar_id;
-  const needsDelete = row.deleted_at !== null || row.event_type !== 'fixed';
+  const isSyncable = row.event_type === 'fixed' || row.event_type === 'routine';
+  const needsDelete = row.deleted_at !== null || !isSyncable;
 
   if (needsDelete) {
     if (!row.google_event_id) {
@@ -255,6 +317,7 @@ async function pushOne(row: EventRow, account: Account, accessToken: string): Pr
         google_event_id: null,
         google_calendar_id: null,
         google_etag: null,
+        google_location: null,
         google_synced_at: new Date().toISOString(),
         sync_dirty: false,
       });
@@ -267,7 +330,7 @@ async function pushOne(row: EventRow, account: Account, accessToken: string): Pr
 
   let body: Record<string, unknown>;
   try {
-    body = toGoogleEventBody(row);
+    body = toGoogleEventBody(row, { forPatch: Boolean(row.google_event_id) });
   } catch (err) {
     await logSync('push', 'error', row.id, row.google_event_id, String(err));
     await patchEvent(row.id, { sync_dirty: false });
@@ -285,7 +348,7 @@ async function pushOne(row: EventRow, account: Account, accessToken: string): Pr
       accessToken
     );
     if (res.status === 412) {
-      await handlePushConflict(row, calendarId, accessToken);
+      await handlePushConflict(row, calendarId, accessToken, placesByAddress);
       return;
     }
     if (!res.ok) {
@@ -293,12 +356,21 @@ async function pushOne(row: EventRow, account: Account, accessToken: string): Pr
       return;
     }
     const updated = (await res.json()) as GoogleEventItem;
-    await patchEvent(row.id, {
-      google_etag: updated.etag ?? null,
-      google_synced_at: new Date().toISOString(),
-      sync_dirty: false,
-    });
-    await logSync('push', 'updated', row.id, row.google_event_id, null);
+    const adopted = await recordPatchResult(
+      pushWriter,
+      row,
+      body,
+      updated,
+      placesByAddress,
+      new Date().toISOString()
+    );
+    await logSync(
+      'push',
+      'updated',
+      row.id,
+      row.google_event_id,
+      adopted && `adopt Google location: ${adopted}`
+    );
   } else {
     const res = await googleFetch(
       `/calendars/${encodeURIComponent(calendarId)}/events`,
@@ -314,6 +386,7 @@ async function pushOne(row: EventRow, account: Account, accessToken: string): Pr
       google_event_id: created.id,
       google_calendar_id: calendarId,
       google_etag: created.etag ?? null,
+      google_location: created.location || null,
       google_synced_at: new Date().toISOString(),
       sync_dirty: false,
     });
@@ -321,26 +394,30 @@ async function pushOne(row: EventRow, account: Account, accessToken: string): Pr
   }
 }
 
-async function runPush(account: Account, accessToken: string): Promise<void> {
+async function runPush(
+  account: Account,
+  accessToken: string,
+  placesByAddress: Map<string, string>
+): Promise<void> {
   const { data, error } = await db
     .from('events')
-    .select('id,name,event_type,duration,deleted_at,google_event_id,google_calendar_id,google_etag,location')
+    .select(
+      'id,name,event_type,duration,deleted_at,google_event_id,google_calendar_id,google_etag,location_text,google_location,place:places(address,name)'
+    )
     .eq('sync_dirty', true)
     .limit(200);
   if (error) {
     console.error('push query failed', error.message);
     return;
   }
-  for (const row of (data ?? []) as EventRow[]) {
-    await pushOne(row, account, accessToken);
+  for (const row of (data ?? []) as unknown as EventRow[]) {
+    await pushOne(row, account, accessToken, placesByAddress);
   }
 }
 
 // --- pull (Google -> Khaos) ----------------------------------------------
 
-function fromGoogleEvent(
-  item: GoogleEventItem
-): { name: string; duration: string; start: Date; location: string | null } | null {
+function fromGoogleEvent(item: GoogleEventItem): { name: string; duration: string; start: Date; locationText: string | null } | null {
   let start: Date;
   let end: Date;
   if (item.start?.dateTime && item.end?.dateTime) {
@@ -360,7 +437,7 @@ function fromGoogleEvent(
     name: item.summary || '(sem título)',
     duration: rangeLiteral(start, end),
     start,
-    location: item.location || null,
+    locationText: item.location || null,
   };
 }
 
@@ -369,11 +446,16 @@ function isDeclinedBySelf(item: GoogleEventItem): boolean {
   return self?.responseStatus === 'declined';
 }
 
-async function applyPulledItem(item: GoogleEventItem, calendarId: string, windowStart: Date): Promise<void> {
+async function applyPulledItem(
+  item: GoogleEventItem,
+  calendarId: string,
+  windowStart: Date,
+  placesByAddress: Map<string, string>
+): Promise<void> {
   const googleId = item.id;
   const { data: existing, error } = await db
     .from('events')
-    .select('id,name,sync_dirty,google_etag')
+    .select('id,name,sync_dirty,google_etag,google_location,place:places(address,name)')
     .eq('google_calendar_id', calendarId)
     .eq('google_event_id', googleId)
     .maybeSingle();
@@ -410,15 +492,37 @@ async function applyPulledItem(item: GoogleEventItem, calendarId: string, window
   if (existing) {
     const conflict = Boolean(existing.sync_dirty && existing.google_etag && existing.google_etag !== (item.etag ?? null));
     const detail = conflict ? conflictDetail(existing.name) : null;
-    await applySyncedUpdate(existing.id, {
+    const patch: Record<string, unknown> = {
       name: parsed.name,
       duration: parsed.duration,
       event_type: 'fixed',
+      // Promoting a routine occurrence to 'fixed' — chk_routine_status_only_on_routine
+      // forbids a non-null routine_status outside event_type='routine', and this
+      // row is leaving that type, so any habit outcome recorded on it is dropped
+      // here (tracked as debt in docs/backlog.md).
+      routine_status: null,
       deleted_at: null,
-      location: parsed.location,
       google_etag: item.etag ?? null,
+      google_location: item.location || null,
       google_synced_at: new Date().toISOString(),
-    });
+    };
+    // locationFieldPatchForExisting leaves place_id/location_text alone
+    // when Google has no location and never had one (instead of
+    // wiping a place the user linked by hand, or a locally-edited
+    // location_text, on every sync), and also when the pulled text still
+    // normalizes to the place already linked — see its comment in
+    // _shared/location.ts for why resolving blindly through the (possibly
+    // ambiguous) address/name map can re-point place_id with no edit on
+    // either side, e.g. on the echo of our own push round-tripping back.
+    const locPatch = locationFieldPatchForExisting(
+      item,
+      placesByAddress,
+      // A many-to-one embed is an object; untyped supabase-js infers an array.
+      (existing.place as unknown as EventRow['place']) ?? null,
+      existing.google_location
+    );
+    if (locPatch) Object.assign(patch, locPatch);
+    await applySyncedUpdate(existing.id, patch);
     await logSync('pull', conflict ? 'conflict' : 'updated', existing.id, googleId, detail);
     return;
   }
@@ -435,10 +539,11 @@ async function applyPulledItem(item: GoogleEventItem, calendarId: string, window
       name: parsed.name,
       event_type: 'fixed',
       duration: parsed.duration,
-      location: parsed.location,
+      ...locationPatch(parsed.locationText, placesByAddress),
       google_event_id: googleId,
       google_calendar_id: calendarId,
       google_etag: item.etag ?? null,
+      google_location: item.location || null,
       google_synced_at: new Date().toISOString(),
     })
     .select('id')
@@ -465,7 +570,8 @@ interface ListEventsPage {
 async function runPullOnce(
   account: Account,
   accessToken: string,
-  syncToken: string | undefined
+  syncToken: string | undefined,
+  placesByAddress: Map<string, string>
 ): Promise<'ok' | 'fullSyncRequired'> {
   const isFull = !syncToken;
   const windowStart = new Date(Date.now() - WINDOW_DAYS * 24 * 3600_000);
@@ -501,7 +607,7 @@ async function runPullOnce(
 
     const page = (await res.json()) as ListEventsPage;
     for (const item of page.items ?? []) {
-      await applyPulledItem(item, account.calendar_id, windowStart);
+      await applyPulledItem(item, account.calendar_id, windowStart, placesByAddress);
     }
     pageToken = page.nextPageToken;
     if (page.nextSyncToken) nextSyncToken = page.nextSyncToken;
@@ -520,11 +626,15 @@ async function runPullOnce(
   return 'ok';
 }
 
-async function runPull(account: Account, accessToken: string): Promise<void> {
+async function runPull(
+  account: Account,
+  accessToken: string,
+  placesByAddress: Map<string, string>
+): Promise<void> {
   let syncToken = account.sync_token ?? undefined;
   // At most one retry: a full sync (no syncToken) can't itself 410.
   for (let attempt = 0; attempt < 2; attempt++) {
-    const result = await runPullOnce(account, accessToken, syncToken);
+    const result = await runPullOnce(account, accessToken, syncToken, placesByAddress);
     if (result === 'fullSyncRequired') {
       // Do NOT wipe local events (unlike Google's own sample code) — events
       // not sourced from Google live here too. Reconciliation on the retry
@@ -552,8 +662,16 @@ async function runSync(): Promise<void> {
     return;
   }
 
-  await runPush(account, accessToken);
-  await runPull(account, accessToken);
+  const placesByAddress = await loadPlacesByAddress();
+  // A failed places query must not run push/pull with partial location data:
+  // that null would otherwise flow into every write path (insert, PATCH,
+  // location reconciliation), and a later edit could blank out a location
+  // Google already has (PATCH sends location: "" when google_location is
+  // set and the row has none). Skip this
+  // cycle entirely and let the next one retry once the query recovers.
+  if (!placesByAddress) return;
+  await runPush(account, accessToken, placesByAddress);
+  await runPull(account, accessToken, placesByAddress);
 }
 
 Deno.serve(async (req) => {

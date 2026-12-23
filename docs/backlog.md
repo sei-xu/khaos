@@ -38,34 +38,37 @@ work that grows out of them. Roadmap phases live in
 
 ## Open
 
-| title | started |
-|---|---|
-| [Task items — couldn't add from frontend](#task-items--couldnt-add-from-frontend) | 2026-08-29 |
-| [Cosmogony compliance sweep (post-merge)](#cosmogony-compliance-sweep-post-merge) | 2026-07-23 |
-| [Components — column chips](#components--column-chips) | 2026-07-23 |
-| [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue) | 2026-07-23 |
-| [Components — entity chips](#components--entity-chips) | 2026-07-23 |
-| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history) | 2026-09-30 |
-| [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted) | 2026-10-02 |
-| [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram) | 2026-10-07 |
-| [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas) | 2026-10-07 |
-| [Quick add — dialog atualizado e tarefa aberta após criar](#quick-add--dialog-atualizado-e-tarefa-aberta-após-criar) | 2026-10-07 |
-| [Backlog ordenado de tarefas (ordem do Today)](#backlog-ordenado-de-tarefas-ordem-do-today) | 2026-10-08 |
-| [Today: reordenar pills sem posição na fila (Marked)](#today-reordenar-pills-sem-posição-na-fila-marked) | 2026-10-14 |
-| [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito) | 2026-10-14 |
-| [Nine unmerged branches — triage before cleanup](#nine-unmerged-branches--triage-before-cleanup) | 2026-09-30 |
-| [Daily review — stale in-review prioritization](#daily-review--stale-in-review-prioritization) | 2026-08-06 |
-| [`npm run lint` fails on main](#npm-run-lint-fails-on-main) | 2026-09-30 |
-| [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed) | 2026-10-12 |
-| [Assistente sugere projeto, seção e estimativa ao criar tarefa](#assistente-sugere-projeto-seção-e-estimativa-ao-criar-tarefa) | 2026-10-13 |
-| [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação) | 2026-10-24 |
-| [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
-| [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
-| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
-| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
-| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
-| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
-| [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário) | 2026-11-18 |
+| title                                                                                                                                                                          | started    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| [Task items — couldn't add from frontend](#task-items--couldnt-add-from-frontend)                                                                                              | 2026-08-29 |
+| [Cosmogony compliance sweep (post-merge)](#cosmogony-compliance-sweep-post-merge)                                                                                              | 2026-07-23 |
+| [Components — column chips](#components--column-chips)                                                                                                                         | 2026-07-23 |
+| [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue)                                                             | 2026-07-23 |
+| [Components — entity chips](#components--entity-chips)                                                                                                                         | 2026-07-23 |
+| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
+| [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted)                                                 | 2026-10-02 |
+| [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram)                                                                              | 2026-10-07 |
+| [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas)                              | 2026-10-07 |
+| [Quick add — dialog atualizado e tarefa aberta após criar](#quick-add--dialog-atualizado-e-tarefa-aberta-após-criar)                                                           | 2026-10-07 |
+| [Backlog ordenado de tarefas (ordem do Today)](#backlog-ordenado-de-tarefas-ordem-do-today)                                                                                    | 2026-10-08 |
+| [Today: reordenar pills sem posição na fila (Marked)](#today-reordenar-pills-sem-posição-na-fila-marked)                                                                       | 2026-10-14 |
+| [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito)                                                               | 2026-10-14 |
+| [Nine unmerged branches — triage before cleanup](#nine-unmerged-branches--triage-before-cleanup)                                                                               | 2026-09-30 |
+| [Daily review — stale in-review prioritization](#daily-review--stale-in-review-prioritization)                                                                                 | 2026-08-06 |
+| [`npm run lint` fails on main](#npm-run-lint-fails-on-main)                                                                                                                    | 2026-09-30 |
+| [Assistente sugere projeto, seção e estimativa ao criar tarefa](#assistente-sugere-projeto-seção-e-estimativa-ao-criar-tarefa)                                                 | 2026-10-13 |
+| [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação)                                                      | 2026-10-24 |
+| [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile)                                                                    | 2026-10-28 |
+| [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow)                                                                    | 2026-10-29 |
+| [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed)                                  | 2026-10-12 |
+| [Rotinas devem ser criadas por cron/assistente e devem entrar no resumo diário matinal](#rotinas-devem-ser-criadas-por-cronassistente-e-devem-entrar-no-resumo-diário-matinal) | 2026-10-24 |
+| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação)                               | 2026-11-17 |
+| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)                                                                                     | 2026-12-04 |
+| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente)                                                           | 2026-11-26 |
+| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir)                                | 2026-12-01 |
+| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in)                    | 2026-11-18 |
+| [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento)                                                       | 2026-12-21 |
+| [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário)                                                      | 2026-11-18 |
 
 ---
 
@@ -79,7 +82,7 @@ checklist item to a task silently did nothing, no visible error.
 Root cause found: `public.task_items.order` is a smallint backed by a
 single table-wide `IDENTITY` sequence (`task_items_order_seq`) plus a
 table-wide `UNIQUE` constraint (`task_items_order_key`) — enforcing
-uniqueness of `order` across *all* tasks combined, not per task. This
+uniqueness of `order` across _all_ tasks combined, not per task. This
 already broke once before (migration `20260812000000`): the sequence
 fell behind `max(order)`, so every insert collided with a `409 duplicate
 key` error. That fix only did a one-time resync, so it was structurally
@@ -96,6 +99,7 @@ PR [#66](https://github.com/sei-xu/khaos/pull/66) on branch
 `claude/task-items-frontend-inclusion-kqu4tm`.~~ (done)
 
 **Still open:**
+
 - The frontend's silent-error pattern (no toast/alert anywhere in the
   app) is a separate, broader issue — not fixed here, flagged for a
   future pass.
@@ -238,6 +242,7 @@ question, not a sign-off on the chamber's content). Wired into the nav,
 chamber index, and routes. Pushed as `9c091a7`.
 
 **Done this round:**
+
 - Fixed the icon spinning off-center (was rotating around the glyph's
   own asymmetric font-metrics box, not a true-square container).
 - Fixed the password-gate hero not spinning at all (referenced a CSS
@@ -315,6 +320,7 @@ is really an expanded task chip, not a gap needing a new atomic one).
 Pushed as `9c091a7`, `0f276f8`, `c9d46e6`.
 
 Entity outcomes confirmed with the user:
+
 - **Event** already had a chat card (`InlineEventPreview` +
   `EntityChip`); all three `event_type` variants demoed live (solid
   Pontus border fixed, dotted Hypnos scheduled, dotted Pontus routine).
@@ -377,7 +383,7 @@ Entity outcomes confirmed with the user:
   request.~~
 - ~~Project name bold wherever it renders as a reference (`ProjectChip`,
   `ProjectRow`, `SectionRow` breadcrumb) — color unchanged. Project name
-  *input* in `ProjectDetailPage.tsx` given `font-normal` (it had inherited
+  _input_ in `ProjectDetailPage.tsx` given `font-normal` (it had inherited
   the display font's heavy default). Pushed as `ee76dfb` / `0012676` /
   `af1a976`.~~
 - ~~Spacing normalized to the spacing ladder: `pl-2.5` → `px-2` in
@@ -469,6 +475,7 @@ changelog from the history later, not in the same change.
 The rebuild looks feasible from the history alone: 31 commits touched
 `version` in `package.json` (`chore: release v1.0.1` … `v1.0.30`), out of
 ~430 commits since 2026-06-22. Plan when picked up:
+
 - Create `docs/history/CHANGELOG.md` (same location the other managed apps
   use — Etto and Ḫprj), one entry per released version, newest first, with
   date, what changed and why, taken from the release commits and the PRs
@@ -603,6 +610,7 @@ esse item registrado, então o roadmap foi atualizado (retirado de
 Concluído, nota explicando a remoção) em vez de editado em silêncio.
 
 **Pendências manuais, fora do repo — a fazer pelo usuário:**
+
 1. `supabase functions deploy telegram-notify` para o ramo `deploy` sair
    do ar de fato.
 2. Apagar os secrets de repo do GitHub Actions `VERCEL_TOKEN`,
@@ -652,7 +660,7 @@ Pedido do usuário, seis pontos no mesmo item (`src/components/common/TargetEdit
    renderizar o botão/badge de target e o `TargetEditor`, `SectionRow.tsx`
    deixou de renderizar `TargetBadge`/`DueBadge`. Ligar o modo infinito pelo
    menu agora limpa `target`/`due` no mesmo patch (`is_infinite: true,
-   target: null, due: null`), para não deixar valor órfão invisível;
+target: null, due: null`), para não deixar valor órfão invisível;
    desligar não restaura nada. `docs/01-database.md` (nota da coluna
    `is_infinite`) atualizado para registrar isso.
 
@@ -1095,23 +1103,23 @@ future but not the backlog of 56 remote branches it left.
 
 **46 of them are already merged into `main`.** Those are pure clutter and are
 safe to delete in bulk — the content is all on `main`. Not done yet: a 46-branch
-deletion is worth doing deliberately, and it should come *after* the triage
+deletion is worth doing deliberately, and it should come _after_ the triage
 below, not before.
 
 **Nine are NOT merged.** This is the part that matters — it is work that never
 reached `main`, and deleting them would lose it:
 
-| branch | last commit | commits ahead | files vs main |
-|---|---|---|---|
-| `claude/anthropic-proxy-cleanup` | 2026-07-13 | 1 | 1 |
-| `claude/khaos-telegram-bot-yolc9z` | 2026-07-23 | 2 | **0** |
-| `claude/review-tasks-stale-priority-f02xyi` | 2026-08-07 | 1 | 1 |
-| `claude/task-logging-broken-5b9exk` | 2026-08-07 | 1 | 1 |
-| `claude/infinite-sections-sorting-na7nql` | 2026-08-29 | 1 | 3 |
-| `claude/task-items-frontend-inclusion-kqu4tm` | 2026-08-29 | 1 | 1 |
-| `claude/task-logs-editable-18yaqw` | 2026-08-30 | 3 | 1 |
-| `claude/mobile-task-drag-today-opaf6k` | 2026-09-04 | 1 | 6 |
-| `claude/unificar-targets-view-zm599h` | 2026-09-19 | 2 | 4 |
+| branch                                        | last commit | commits ahead | files vs main |
+| --------------------------------------------- | ----------- | ------------- | ------------- |
+| `claude/anthropic-proxy-cleanup`              | 2026-07-13  | 1             | 1             |
+| `claude/khaos-telegram-bot-yolc9z`            | 2026-07-23  | 2             | **0**         |
+| `claude/review-tasks-stale-priority-f02xyi`   | 2026-08-07  | 1             | 1             |
+| `claude/task-logging-broken-5b9exk`           | 2026-08-07  | 1             | 1             |
+| `claude/infinite-sections-sorting-na7nql`     | 2026-08-29  | 1             | 3             |
+| `claude/task-items-frontend-inclusion-kqu4tm` | 2026-08-29  | 1             | 1             |
+| `claude/task-logs-editable-18yaqw`            | 2026-08-30  | 3             | 1             |
+| `claude/mobile-task-drag-today-opaf6k`        | 2026-09-04  | 1             | 6             |
+| `claude/unificar-targets-view-zm599h`         | 2026-09-19  | 2             | 4             |
 
 Three things stand out:
 
@@ -1247,14 +1255,14 @@ Per-group root cause:
 1. **`no-explicit-any` × 9 in `toolsCore.ts`** — not a typing gap in the
    domain, just friction. `executeTool(deps, rawName, args)` already receives
    `args: Record<string, unknown>`, and each `case` does `const a = args as
-   any` purely so `a.table` / `a.filters` / `a.limit` read without complaint.
-   The file's *first* case already demonstrates the correct in-house idiom —
+any` purely so `a.table` / `a.filters` / `a.limit` read without complaint.
+   The file's _first_ case already demonstrates the correct in-house idiom —
    `const a = args as { date?: unknown }` followed by `typeof` guards — so
    this is applying a pattern the file already owns to the other six cases.
    The last two sites are `cleanPayload(obj: any): any` (a recursive JSON
    scrubber that wants `unknown`) and `db.rpc(a.name as any, …)`.
 2. **`set-state-in-effect` × 2** — both are "reset state when something
-   changes", the exact case React's *You Might Not Need an Effect* covers.
+   changes", the exact case React's _You Might Not Need an Effect_ covers.
    Important finding: the escape hatch of adjusting state during render is
    **also blocked**, because the same recommended config enables
    `react-hooks/set-state-in-render` as `error`. Both fixes therefore have to
@@ -1262,12 +1270,12 @@ Per-group root cause:
 3. **`strokeWidth` warning** — the prop is destructured deliberately, to
    swallow it: the mark is fill-only (`fill="none"` on the `<svg>`,
    `fill={color}` on the paths), so a stroke width would be meaningless on the
-   DOM node. Verified by probe that `ignoreRestSiblings` does *not* cover
+   DOM node. Verified by probe that `ignoreRestSiblings` does _not_ cover
    function parameters (the `...rest` sibling doesn't exempt it) but that an
    `_` prefix does, matching the configured `argsIgnorePattern: '^_'`.
 4. **`react-refresh/only-export-components` × 4** — the three context modules
    (`activeEntityContext.tsx`, `chat/chatActivityContext.tsx`,
-   `processingContext.tsx`) each export a Provider component *and* its
+   `processingContext.tsx`) each export a Provider component _and_ its
    consumer hook from one file. Standard, deliberate React practice; the
    warning is only about dev-time HMR granularity.
 
@@ -1291,9 +1299,9 @@ documents becomes real. Behaviour-preserving throughout — no feature change.
    membership check against `ALLOWED_TABLES` anyway, and it is not exported),
    guard `select` / `orderBy` with `typeof x === 'string'`, pass `args`
    straight to `coerceValues` (its parameter is already `Record<string,
-   unknown>`), and retype `cleanPayload` as `(value: unknown) => unknown`.
+unknown>`), and retype `cleanPayload` as `(value: unknown) => unknown`.
    `search_schema` guards `args.query` instead of casting. For `db.rpc(a.name
-   as any, …)`: try dropping the cast first and only fall back to a narrower
+as any, …)`: try dropping the cast first and only fall back to a narrower
    cast with a one-line justification if the untyped `SupabaseClient` won't
    accept a plain `string`. `executeTool`'s exported signature does **not**
    change, so `src/lib/chat/tools.ts` and
@@ -1313,13 +1321,13 @@ documents becomes real. Behaviour-preserving throughout — no feature change.
 5. **`src/components/icons/StagingAcademyIcon.tsx`** — rename the swallowed
    prop to `_strokeWidth` (verified to satisfy `argsIgnorePattern`) with a
    short comment saying why a fill-only mark drops it.
-6. **`react-refresh/only-export-components`** — recommendation: *don't* split
+6. **`react-refresh/only-export-components`** — recommendation: _don't_ split
    the three context modules. Splitting Provider from hook would add three
    files and churn 12 import sites to buy a dev-only HMR nicety, against a
    pattern the whole React ecosystem uses. Instead add a `files`-scoped block
    in `eslint.config.ts` covering those modules that passes `allowExportNames:
-   ['useActiveEntity', 'useSyncActiveEntity', 'useChatActivity',
-   'useProcessingContext']` to the rule — the rule stays `warn` everywhere
+['useActiveEntity', 'useSyncActiveEntity', 'useChatActivity',
+'useProcessingContext']` to the rule — the rule stays `warn` everywhere
    else, and only these named hook exports are exempted. (To verify during
    implementation: `allowExportNames` is supported by the installed
    `eslint-plugin-react-refresh@0.5.3`.)
@@ -1329,7 +1337,7 @@ documents becomes real. Behaviour-preserving throughout — no feature change.
    a policy call rather than a defect fix, so it was taken to the user; the
    other five steps have a single correct fix and needed no decision. What the
    warning actually costs was the deciding factor: Vite's Fast Refresh can
-   only hot-swap a module whose exports are *all* components, so with a hook
+   only hot-swap a module whose exports are _all_ components, so with a hook
    exported alongside the Provider, editing one of these three files during
    `npm run dev` triggers a full page reload instead of a surgical swap. That
    is the entire cost — nothing in the build or in production. Splitting would
@@ -1355,7 +1363,7 @@ verification is typecheck + lint + build + manual checks):
   **empty** query after a previous search (the behaviour the deleted effect
   provided); the Staging Academy icon still renders in `FIELDS_CONFIG`.
 - Agent smoke test for step 2, exercising the coercion paths the retyping
-  touches: a `query_rows` with `filters` as a real array, as a JSON *string*,
+  touches: a `query_rows` with `filters` as a real array, as a JSON _string_,
   and as a `{column: value}` map, plus one `update_rows` with a `reason` so
   `backfillReason` is covered.
 
@@ -1411,14 +1419,14 @@ regra reporta na linha da chamada, não na do hook.
    `{ …?: unknown }` com guards `typeof`, seguindo o idioma que o próprio
    arquivo já usava no primeiro `case`. O `db.rpc` aceitou `string` sem cast
    nenhum, então o fallback previsto não foi necessário.
-4. ~~`CommandPalette` agora é montada condicionalmente pelo `AppShell`~~ e
+3. ~~`CommandPalette` agora é montada condicionalmente pelo `AppShell`~~ e
    perdeu a prop `open`, o early-return e o efeito que limpava a query.
    Verificado no browser: ⌘K abre com a busca **vazia** depois de uma busca
    anterior. Ganho de brinde — o `autoFocus` só dispara na montagem, então
    antes a paleta não refocava ao reabrir; agora refoca.
-5. ~~`strokeWidth` virou `_strokeWidth`~~ no `StagingAcademyIcon`. Ícone
+4. ~~`strokeWidth` virou `_strokeWidth`~~ no `StagingAcademyIcon`. Ícone
    verificado renderizando no app.
-6. ~~Isenção `allowExportNames` para os três módulos de contexto~~, como
+5. ~~Isenção `allowExportNames` para os três módulos de contexto~~, como
    decidido. Verificado que a isenção é **por nome, não por arquivo**: um
    export não listado dentro de um arquivo de contexto continua avisando, e a
    regra segue disparando em qualquer outro arquivo do app.
@@ -1522,218 +1530,6 @@ valem checar com o usuário antes de fechar.
 
 ---
 
-## Integração bidirecional com o Google Calendar (somente eventos fixed)
-
-started 2026-10-12
-
-Pedido do usuário (`user_request`): criar integração com o Google Calendar.
-
-**Requisito decidido pelo usuário (2026-10-12), respondendo pergunta de
-esclarecimento da rodada anterior:** integração **bidirecional**, restrita a
-`events.event_type = 'fixed'`. `scheduled` e `routine` nunca sincronizam —
-nada vindo do Google pode se materializar como `scheduled`/`routine`, e
-eventos desses dois tipos nunca saem do Khaos. Essa é a regra mais importante
-da feature.
-
-**Investigação.** `fixed` já é definido no enum como "compromisso rígido e
-não-movível (reunião, aula, voo)" — exatamente o que mora num Google
-Calendar. Achados principais: (1) não existe camada de backend própria — o
-agente de chat (app e bot do Telegram) escreve direto em `events` com a
-service-role key, então o gatilho de push só podia viver num **trigger de
-Postgres**, nunca na camada de API do frontend, que o agente ignora
-completamente; (2) `trg_moment_scheduled` já descarta eventos sem
-`task_id`/`project_id` — confirmado por leitura — então importar em massa não
-cria `moments` nem alimenta o oversight-agent; (3) a API incremental do
-Google (`syncToken`) é incompatível com `timeMin`/`timeMax`/
-`privateExtendedProperty` no mesmo request — a janela de 90 dias só pode ser
-aplicada do lado do Khaos, e um `410 fullSyncRequired` exige refazer o full
-sync **sem apagar** os eventos que já existem localmente (ao contrário do
-exemplo oficial do Google), já que a tabela `events` também guarda dados
-que não vêm do Google; (4) não há Supabase Auth (`[auth] enabled = false`),
-então o OAuth do Google teve que ser implementado à mão, com uma pegadinha
-operacional real: enquanto a tela de consentimento ficar em "Testing", o
-refresh token expira em 7 dias — é preciso publicá-la ("In Production").
-
-**Implementado.**
-
-- **Migrations** —
-  `supabase/migrations/20261013000000_google_calendar_sync.sql` adiciona
-  `google_event_id`/`google_calendar_id`/`google_etag`/`google_synced_at`/
-  `sync_dirty` em `events`, um índice único parcial em
-  `(google_calendar_id, google_event_id)` (impede importar o mesmo evento
-  duas vezes) e o trigger `trg_google_sync_dirty`: marca `sync_dirty` só
-  quando a linha é (ou acabou de deixar de ser) `fixed` **e** uma coluna
-  observável mudou (`name`/`duration`/`deleted_at`/`event_type`) — as
-  colunas que a própria sincronização escreve ficam de fora do que o trigger
-  observa, para uma escrita de sync não se remarcar sozinha como suja.
-  `20261013010000_google_calendar_account.sql` cria `google_calendar_account`
-  (singleton, refresh/access token, `sync_token`, RLS sem policy — só
-  service-role lê) e `google_calendar_sync_log` (trace append-only, podado a
-  cada 30 dias), mais a RPC `google_calendar_status()` (SECURITY DEFINER,
-  projeta só `connected`/`calendar_id`/`last_sync_at`/`last_error`, nunca os
-  tokens).
-- **Edge Functions** — `supabase/functions/google-calendar-oauth` (fluxo
-  OAuth manual, uma vez: `?start=<secret>` redireciona para o consentimento,
-  `?code=&state=` troca pelo refresh token; `state` assinado por HMAC para
-  não aceitar um replay). `supabase/functions/google-calendar-sync` (motor
-  cron, mesmo padrão `X-Khaos-Cron-Secret` do `telegram-notify`): PUSH antes
-  do PULL em cada execução. PUSH lê as linhas `sync_dirty`, insere/atualiza/
-  apaga no Google, grava o `extendedProperties.private.khaos_event_id`. PULL
-  faz `events.list` com `singleEvents=true` (o Khaos não tem RRULE — um
-  evento recorrente do Google vira instâncias separadas), reconcilia por
-  `google_event_id`, recupera de um `410` sem apagar eventos locais, e trata
-  evento de dia inteiro como `[00:00 local, 00:00 do dia seguinte)`.
-  **Conflito: Google sempre vence** (um compromisso fixo é um fato combinado
-  com terceiros) — a edição local perdedora é descartada e registrada em
-  `google_calendar_sync_log` com `action='conflict'`, nunca silenciosamente.
-  Um detalhe de implementação não previsto no plano original e corrigido
-  durante a implementação: como o trigger força `sync_dirty=true` sempre que
-  `name`/`duration`/`event_type`/`deleted_at` mudam — mesmo quando é o
-  próprio PULL escrevendo esses campos —, cada mutação do PULL usa uma
-  segunda escrita (só `sync_dirty=false`, sem tocar colunas observadas) para
-  realmente limpar a marca, senão a próxima execução reenviaria o dado
-  idêntico ao Google e poderia re-notificar os participantes de um "update"
-  vazio. Ver o cabeçalho de `google-calendar-sync/index.ts` para o raciocínio
-  completo.
-- **Frontend** — `database.types.ts` editado à mão (sem `supabase gen
-  types` neste ambiente — sem instância linkada); `types.ts` herda sozinho.
-  `events.ts`/`useEvents.ts` não precisaram de mudança (`select('*')` já
-  traz as colunas novas; nenhum patch as sobrescreve). Badge discreto
-  (`Link2`) nos blocos do `CalendarView` e no `EventModal` para eventos com
-  `google_event_id` — continuam editáveis no Khaos, editar e empurrar de
-  volta é o ponto de ser bidirecional. `CalendarPage` ganhou uma faixa de
-  status no cabeçalho (`useGoogleCalendarStatus` → RPC
-  `google_calendar_status()`): conectado/desconectado, último sync, último
-  erro.
-- **Documentação** — `docs/01-database.md` (colunas novas, tabelas novas,
-  trigger, RPC), `docs/04-setup.md` (projeto Google Cloud, OAuth client,
-  escopo, secrets, aviso de publicar a tela de consentimento),
-  `docs/05-roadmap.md` (registrado em Concluído),
-  `supabase/functions/google-calendar-sync/README.md` novo (setup completo,
-  pg_cron, verificação manual).
-
-**Fora de escopo, registrado para não se perder:** botão "Sincronizar agora"
-na UI (o browser não tem, e não deve ter, o cron secret — não há Supabase
-Auth para gatear uma rota interativa); push notifications do Google (watch
-channels) no lugar do poll a cada ~5 min; sincronizar mais de um calendário;
-mapear calendário do Google para um `field` do Khaos; e recorrência real
-(RRULE) em vez de instâncias importadas.
-
-**Verificação.** Não há suíte de testes neste repo (confirmado:
-sem vitest/jest, sem `*.test.ts`, sem script `test` em `package.json`) —
-conforme `CLAUDE.md`, nenhuma foi criada. `npm run typecheck`, `npm run
-lint` (zero warnings) e `npm run build` limpos. `deno check
---node-modules-dir=auto` limpo nas duas Edge Functions novas (contra o
-`import_map.json` do repo). **Não verificado neste sandbox, por exigir uma
-instância Supabase linkada e credenciais reais do Google:** aplicar as
-migrations (`npm run db:push`), o teste manual do trigger via SQL (inserir/
-atualizar um evento `fixed` e confirmar `sync_dirty`), o `npm run db:dump` (
-para atualizar `schema.sql`/`_shared/schema.sql.ts` — feito à mão nesta PR
-em vez disso, ver nota abaixo), e o teste ponta a ponta contra um calendário
-Google real (criar/mover/apagar dos dois lados, dia inteiro, recorrência,
-recuperação de `410`, execução concorrente, e a asserção central: um evento
-`scheduled` ligado a uma task nunca aparece no Google em várias rodadas de
-cron). Recomendo rodar esse roteiro manual depois do merge, antes de
-aprovar o item.
-
-**Nota sobre `schema.sql`:** `npm run db:dump` precisa de um projeto Supabase
-linkado, que não existe neste ambiente de implementação. `schema.sql` e
-`supabase/functions/_shared/schema.sql.ts` foram atualizados à mão para
-refletir as duas migrations novas, para o `search_schema` do agente já
-reconhecer as colunas/tabelas novas; rodar `npm run db:dump` de verdade após
-o merge, contra o projeto real, é o jeito correto de confirmar que a cópia à
-mão bate com o schema de fato.
-
-**Nota sobre changelog e versão:** não há `CHANGELOG.md` neste repo — o item
-[No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)
-registrou essa dívida em 2026-09-30 e decidiu explicitamente reconstruí-lo
-depois, não nesta mudança, então não há arquivo para atualizar aqui. O bump
-de versão em `package.json` também não é manual: é automatizado por
-`.github/workflows/bump-version.yml` a cada merge em `main` (ver "Release
-versioning" em `supabase/functions/telegram-bot/README.md`) — bumpá-lo à mão
-nesta PR colidiria com esse workflow. Nenhum dos dois foi tocado aqui por
-estarem fora do escopo real deste PR, não por omissão.
-
-**Revisão automatizada do PR #89 (2026-10-13).** Revisão só do diff, sem o
-contexto das decisões tomadas durante a implementação.
-
-Corrigido direto no branch do PR (sem mudança de comportamento):
-
-- ~~`[functions.google-calendar-sync]` em `supabase/config.toml` não tinha
-  `import_map`~~ — toda função que importa um especificador bare o declara
-  (`telegram-bot`/`telegram-notify`/`oversight-agent`), e não existe
-  `deno.json` de projeto; sem essa linha o `supabase functions deploy`
-  não resolveria `@supabase/supabase-js`. O deploy quebraria, não a
-  typecheck local (que resolve via `node_modules`).
-- ~~Parsing de `tstzrange` duplicado~~ — `parseRange`/`rangeLiteral` saíram
-  de `google-calendar-sync/index.ts` para
-  `supabase/functions/_shared/range.ts`, junto com o `parseRangeLower` que
-  era uma terceira cópia dentro de `telegram-notify/index.ts`; as duas
-  funções agora importam de lá.
-- ~~Boilerplate repetido em `google-calendar-sync`~~ — `eventPath()` para a
-  URL de um evento do Google (4 ocorrências), `patchEvent()` para o
-  `update(...).eq('id', ...)` em `events` (5 ocorrências) e
-  `conflictDetail()` para a string de conflito (2 ocorrências).
-- ~~`text-xs` na faixa de status do `CalendarPage`~~ → `text-caption`, que é
-  o token do design system (165 usos no `src/`, contra 15 de `text-xs`) e o
-  que o próprio `EventModal` desta PR usa.
-
-Como a PR #89 **já estava merged** (merge commit `20b59a3`, 2026-10-13
-05:17Z, seguido do `chore: release v3.0.1`) quando a revisão rodou, esses
-quatro consertos não cabiam mais no branch dela: foram para um PR de
-follow-up a partir do `main`. Os achados bloqueantes abaixo estão como
-comentários de revisão na #89, ancorados no commit `81ce453`.
-
-Achados **bloqueantes** comentados no PR, para o usuário decidir:
-
-1. **A fila de push não tem claim.** `runPush` lê as linhas `sync_dirty` e só
-   limpa a marca depois do round-trip ao Google. Duas execuções sobrepostas
-   (o cron é a cada 5 min e o `waitUntil` responde 200 na hora, então
-   sobreposição é possível assim que uma rodada passar de 5 min) fazem dois
-   `POST` para a mesma linha e deixam um evento órfão no Google; e uma edição
-   do usuário que caia entre o `SELECT` e o `update` final é perdida para
-   sempre (`sync_dirty` volta a `false`). Opções: lock de execução
-   (`pg_try_advisory_lock`), ou claim por linha antes do push.
-2. **O full sync é um N+1 sem progresso persistido.** Cada item do `pull` faz
-   seu próprio `SELECT` + 2–3 writes, e o `sync_token` só é gravado no fim de
-   todas as páginas; com `singleEvents=true` e sem `timeMax`, um calendário
-   com recorrências gera milhares de instâncias — se a execução estourar o
-   tempo da Edge Function, nada é gravado e o full sync recomeça do zero
-   indefinidamente. Opções: batelada por página, progresso resumível, ou
-   limitar o full sync com `timeMax`.
-3. **Evento de dia inteiro vira evento com hora no round-trip.** O `pull`
-   importa dia inteiro como `[00:00, 00:00 do dia seguinte)`; qualquer edição
-   local depois disso faz o `push` mandar `start.dateTime`/`end.dateTime`, e
-   o Google converte o evento de dia inteiro em evento com hora — para todos
-   os participantes. Opções: registrar a all-day-ness numa coluna, inferir
-   pelos limites, ou mandar no `PATCH` só os campos que mudaram.
-4. **A afirmação de que importar em massa não cria `moments` é falsa.**
-   `trg_moment_scheduled` não descarta eventos sem `task_id`/`project_id`:
-   cai no ramo `else v_column := 'event_id'` e grava o moment mesmo assim
-   (`insert_moment` aceita `'event_id'` na whitelist). Cada evento importado
-   gera um `moments` do tipo `scheduled`, e cada mudança de `duration` vinda
-   do `pull` gera outro. O `oversight-agent` escapa por acidente (não
-   seleciona `event_id`, então `entityRef()` devolve `null` e ele pula a
-   linha), mas o raciocínio registrado na investigação acima e a verificação
-   manual do README estão errados.
-5. **O bump manual de `package.json` para 3.0.0** contradizia a própria nota
-   desta PR e o `.github/workflows/bump-version.yml` (que faz `version patch`
-   a partir do `main` depois do merge), e deixou o `package-lock.json` em
-   2.1.2. Já consumado: o workflow patchou o 3.0.0 manual e o `main` saiu em
-   **3.0.1**, pulando a linha 2.x inteira sem nenhuma decisão de major
-   registrada (o lockfile se corrigiu sozinho, porque o workflow commita os
-   dois). Resta decidir se 3.0.1 é a versão desejada ou se vale um
-   `3.0.x`→ correção explícita, e manter o bump fora das PRs.
-
-**Verificação da revisão.** `npm run typecheck`, `npm run lint` (zero
-warnings) e `deno check` limpos depois dos quatro consertos acima. Nota: o
-`prettier --check` já acusava `google-calendar-sync/index.ts` e
-`CalendarPage.tsx` **antes** desta revisão (o script `format` só cobre
-`src/**/*`, e o gate de CI é só o eslint), então o estilo dos dois arquivos
-foi deixado como estava em vez de reformatar e inflar o diff.
-
----
-
 ## Assistente sugere projeto, seção e estimativa ao criar tarefa
 
 Hoje, se o usuário pede "cria uma tarefa X" sem dizer projeto/seção, a IA
@@ -1810,6 +1606,7 @@ real do usuário quase todas as marcadas estão sem posição (no preview, 1 de
 preview passaram justamente porque usaram pills já enfileiradas.
 
 **Opções (a decidir).**
+
 - **A — ordenar qualquer pill de Marked e enfileirar ao soltar.** Todas as
   marcadas de hoje entram no `SortableContext`; ao soltar, a pill (e as sem
   posição acima dela) ganha `backlog_rank` na ordem mostrada, encaixada na
@@ -2081,7 +1878,7 @@ melhores do que o que foi sugerido lá:
   `/dev/vortex/*` renderizam fora do shell e não têm chat nenhum; um agente
   ali carregaria histórico e poderia disparar o turno de abertura sem ninguém
   olhando. No `AppShell` a vida do agente fica idêntica à que o `ChatPanel` do
-  rail já tinha. O provider ficou *acima* do layout (`AppShell` só devolve
+  rail já tinha. O provider ficou _acima_ do layout (`AppShell` só devolve
   `<ChatAgentProvider><AppShellLayout /></ChatAgentProvider>`), para que uma
   mudança de estado do agente re-renderize só os painéis que leem o contexto —
   `<AppShellLayout />` é o mesmo elemento entre esses renders, então o React
@@ -2140,7 +1937,6 @@ anterior, no teste vizinho.
 A **checagem manual em browser segue pendente** e inalterada: é o que falta
 para fechar o item.
 
-
 ---
 
 ## Versionamento do khaos: bump no PR, não por workflow
@@ -2169,6 +1965,619 @@ fora das PRs" descrevem a regra anterior.
 Pendente: o usuário dizer **"approved"**. Não verificado: o fluxo real do
 Ḫprj bumpando um PR do khaos depois desta mudança (só confere no próximo
 PR gerenciado).
+
+---
+
+## Integração bidirecional com o Google Calendar (somente eventos fixed)
+
+started 2026-10-12
+
+Pedido do usuário (`user_request`): criar integração com o Google Calendar.
+
+**Requisito decidido pelo usuário (2026-10-12), respondendo pergunta de
+esclarecimento da rodada anterior:** integração **bidirecional**, restrita a
+`events.event_type = 'fixed'`. `scheduled` e `routine` nunca sincronizam —
+nada vindo do Google pode se materializar como `scheduled`/`routine`, e
+eventos desses dois tipos nunca saem do Khaos. Essa é a regra mais importante
+da feature.
+
+**Investigação.** `fixed` já é definido no enum como "compromisso rígido e
+não-movível (reunião, aula, voo)" — exatamente o que mora num Google
+Calendar. Achados principais: (1) não existe camada de backend própria — o
+agente de chat (app e bot do Telegram) escreve direto em `events` com a
+service-role key, então o gatilho de push só podia viver num **trigger de
+Postgres**, nunca na camada de API do frontend, que o agente ignora
+completamente; (2) `trg_moment_scheduled` já descarta eventos sem
+`task_id`/`project_id` — confirmado por leitura — então importar em massa não
+cria `moments` nem alimenta o oversight-agent; (3) a API incremental do
+Google (`syncToken`) é incompatível com `timeMin`/`timeMax`/
+`privateExtendedProperty` no mesmo request — a janela de 90 dias só pode ser
+aplicada do lado do Khaos, e um `410 fullSyncRequired` exige refazer o full
+sync **sem apagar** os eventos que já existem localmente (ao contrário do
+exemplo oficial do Google), já que a tabela `events` também guarda dados
+que não vêm do Google; (4) não há Supabase Auth (`[auth] enabled = false`),
+então o OAuth do Google teve que ser implementado à mão, com uma pegadinha
+operacional real: enquanto a tela de consentimento ficar em "Testing", o
+refresh token expira em 7 dias — é preciso publicá-la ("In Production").
+
+**Implementado.**
+
+- **Migrations** —
+  `supabase/migrations/20261013000000_google_calendar_sync.sql` adiciona
+  `google_event_id`/`google_calendar_id`/`google_etag`/`google_synced_at`/
+  `sync_dirty` em `events`, um índice único parcial em
+  `(google_calendar_id, google_event_id)` (impede importar o mesmo evento
+  duas vezes) e o trigger `trg_google_sync_dirty`: marca `sync_dirty` só
+  quando a linha é (ou acabou de deixar de ser) `fixed` **e** uma coluna
+  observável mudou (`name`/`duration`/`deleted_at`/`event_type`) — as
+  colunas que a própria sincronização escreve ficam de fora do que o trigger
+  observa, para uma escrita de sync não se remarcar sozinha como suja.
+  `20261013010000_google_calendar_account.sql` cria `google_calendar_account`
+  (singleton, refresh/access token, `sync_token`, RLS sem policy — só
+  service-role lê) e `google_calendar_sync_log` (trace append-only, podado a
+  cada 30 dias), mais a RPC `google_calendar_status()` (SECURITY DEFINER,
+  projeta só `connected`/`calendar_id`/`last_sync_at`/`last_error`, nunca os
+  tokens).
+- **Edge Functions** — `supabase/functions/google-calendar-oauth` (fluxo
+  OAuth manual, uma vez: `?start=<secret>` redireciona para o consentimento,
+  `?code=&state=` troca pelo refresh token; `state` assinado por HMAC para
+  não aceitar um replay). `supabase/functions/google-calendar-sync` (motor
+  cron, mesmo padrão `X-Khaos-Cron-Secret` do `telegram-notify`): PUSH antes
+  do PULL em cada execução. PUSH lê as linhas `sync_dirty`, insere/atualiza/
+  apaga no Google, grava o `extendedProperties.private.khaos_event_id`. PULL
+  faz `events.list` com `singleEvents=true` (o Khaos não tem RRULE — um
+  evento recorrente do Google vira instâncias separadas), reconcilia por
+  `google_event_id`, recupera de um `410` sem apagar eventos locais, e trata
+  evento de dia inteiro como `[00:00 local, 00:00 do dia seguinte)`.
+  **Conflito: Google sempre vence** (um compromisso fixo é um fato combinado
+  com terceiros) — a edição local perdedora é descartada e registrada em
+  `google_calendar_sync_log` com `action='conflict'`, nunca silenciosamente.
+  Um detalhe de implementação não previsto no plano original e corrigido
+  durante a implementação: como o trigger força `sync_dirty=true` sempre que
+  `name`/`duration`/`event_type`/`deleted_at` mudam — mesmo quando é o
+  próprio PULL escrevendo esses campos —, cada mutação do PULL usa uma
+  segunda escrita (só `sync_dirty=false`, sem tocar colunas observadas) para
+  realmente limpar a marca, senão a próxima execução reenviaria o dado
+  idêntico ao Google e poderia re-notificar os participantes de um "update"
+  vazio. Ver o cabeçalho de `google-calendar-sync/index.ts` para o raciocínio
+  completo.
+- **Frontend** — `database.types.ts` editado à mão (sem `supabase gen
+types` neste ambiente — sem instância linkada); `types.ts` herda sozinho.
+  `events.ts`/`useEvents.ts` não precisaram de mudança (`select('*')` já
+  traz as colunas novas; nenhum patch as sobrescreve). Badge discreto
+  (`Link2`) nos blocos do `CalendarView` e no `EventModal` para eventos com
+  `google_event_id` — continuam editáveis no Khaos, editar e empurrar de
+  volta é o ponto de ser bidirecional. `CalendarPage` ganhou uma faixa de
+  status no cabeçalho (`useGoogleCalendarStatus` → RPC
+  `google_calendar_status()`): conectado/desconectado, último sync, último
+  erro.
+- **Documentação** — `docs/01-database.md` (colunas novas, tabelas novas,
+  trigger, RPC), `docs/04-setup.md` (projeto Google Cloud, OAuth client,
+  escopo, secrets, aviso de publicar a tela de consentimento),
+  `docs/05-roadmap.md` (registrado em Concluído),
+  `supabase/functions/google-calendar-sync/README.md` novo (setup completo,
+  pg_cron, verificação manual).
+
+**Fora de escopo, registrado para não se perder:** botão "Sincronizar agora"
+na UI (o browser não tem, e não deve ter, o cron secret — não há Supabase
+Auth para gatear uma rota interativa); push notifications do Google (watch
+channels) no lugar do poll a cada ~5 min; sincronizar mais de um calendário;
+mapear calendário do Google para um `field` do Khaos; e recorrência real
+(RRULE) em vez de instâncias importadas.
+
+**Verificação.** Não há suíte de testes neste repo (confirmado:
+sem vitest/jest, sem `*.test.ts`, sem script `test` em `package.json`) —
+conforme `CLAUDE.md`, nenhuma foi criada. `npm run typecheck`, `npm run
+lint` (zero warnings) e `npm run build` limpos. `deno check
+--node-modules-dir=auto` limpo nas duas Edge Functions novas (contra o
+`import_map.json` do repo). **Não verificado neste sandbox, por exigir uma
+instância Supabase linkada e credenciais reais do Google:** aplicar as
+migrations (`npm run db:push`), o teste manual do trigger via SQL (inserir/
+atualizar um evento `fixed` e confirmar `sync_dirty`), o `npm run db:dump` (
+para atualizar `schema.sql`/`_shared/schema.sql.ts` — feito à mão nesta PR
+em vez disso, ver nota abaixo), e o teste ponta a ponta contra um calendário
+Google real (criar/mover/apagar dos dois lados, dia inteiro, recorrência,
+recuperação de `410`, execução concorrente, e a asserção central: um evento
+`scheduled` ligado a uma task nunca aparece no Google em várias rodadas de
+cron). Recomendo rodar esse roteiro manual depois do merge, antes de
+aprovar o item.
+
+**Nota sobre `schema.sql`:** `npm run db:dump` precisa de um projeto Supabase
+linkado, que não existe neste ambiente de implementação. `schema.sql` e
+`supabase/functions/_shared/schema.sql.ts` foram atualizados à mão para
+refletir as duas migrations novas, para o `search_schema` do agente já
+reconhecer as colunas/tabelas novas; rodar `npm run db:dump` de verdade após
+o merge, contra o projeto real, é o jeito correto de confirmar que a cópia à
+mão bate com o schema de fato.
+
+**Nota sobre changelog e versão:** não há `CHANGELOG.md` neste repo — o item
+[No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)
+registrou essa dívida em 2026-09-30 e decidiu explicitamente reconstruí-lo
+depois, não nesta mudança, então não há arquivo para atualizar aqui. O bump
+de versão em `package.json` também não é manual: é automatizado por
+`.github/workflows/bump-version.yml` a cada merge em `main` (ver "Release
+versioning" em `supabase/functions/telegram-bot/README.md`) — bumpá-lo à mão
+nesta PR colidiria com esse workflow. Nenhum dos dois foi tocado aqui por
+estarem fora do escopo real deste PR, não por omissão.
+
+**Revisão automatizada do PR #89 (2026-10-13).** Revisão só do diff, sem o
+contexto das decisões tomadas durante a implementação.
+
+Corrigido direto no branch do PR (sem mudança de comportamento):
+
+- ~~`[functions.google-calendar-sync]` em `supabase/config.toml` não tinha
+  `import_map`~~ — toda função que importa um especificador bare o declara
+  (`telegram-bot`/`telegram-notify`/`oversight-agent`), e não existe
+  `deno.json` de projeto; sem essa linha o `supabase functions deploy`
+  não resolveria `@supabase/supabase-js`. O deploy quebraria, não a
+  typecheck local (que resolve via `node_modules`).
+- ~~Parsing de `tstzrange` duplicado~~ — `parseRange`/`rangeLiteral` saíram
+  de `google-calendar-sync/index.ts` para
+  `supabase/functions/_shared/range.ts`, junto com o `parseRangeLower` que
+  era uma terceira cópia dentro de `telegram-notify/index.ts`; as duas
+  funções agora importam de lá.
+- ~~Boilerplate repetido em `google-calendar-sync`~~ — `eventPath()` para a
+  URL de um evento do Google (4 ocorrências), `patchEvent()` para o
+  `update(...).eq('id', ...)` em `events` (5 ocorrências) e
+  `conflictDetail()` para a string de conflito (2 ocorrências).
+- ~~`text-xs` na faixa de status do `CalendarPage`~~ → `text-caption`, que é
+  o token do design system (165 usos no `src/`, contra 15 de `text-xs`) e o
+  que o próprio `EventModal` desta PR usa.
+
+Como a PR #89 **já estava merged** (merge commit `20b59a3`, 2026-10-13
+05:17Z, seguido do `chore: release v3.0.1`) quando a revisão rodou, esses
+quatro consertos não cabiam mais no branch dela: foram para um PR de
+follow-up a partir do `main`. Os achados bloqueantes abaixo estão como
+comentários de revisão na #89, ancorados no commit `81ce453`.
+
+Achados **bloqueantes** comentados no PR, para o usuário decidir:
+
+1. **A fila de push não tem claim.** `runPush` lê as linhas `sync_dirty` e só
+   limpa a marca depois do round-trip ao Google. Duas execuções sobrepostas
+   (o cron é a cada 5 min e o `waitUntil` responde 200 na hora, então
+   sobreposição é possível assim que uma rodada passar de 5 min) fazem dois
+   `POST` para a mesma linha e deixam um evento órfão no Google; e uma edição
+   do usuário que caia entre o `SELECT` e o `update` final é perdida para
+   sempre (`sync_dirty` volta a `false`). Opções: lock de execução
+   (`pg_try_advisory_lock`), ou claim por linha antes do push.
+2. **O full sync é um N+1 sem progresso persistido.** Cada item do `pull` faz
+   seu próprio `SELECT` + 2–3 writes, e o `sync_token` só é gravado no fim de
+   todas as páginas; com `singleEvents=true` e sem `timeMax`, um calendário
+   com recorrências gera milhares de instâncias — se a execução estourar o
+   tempo da Edge Function, nada é gravado e o full sync recomeça do zero
+   indefinidamente. Opções: batelada por página, progresso resumível, ou
+   limitar o full sync com `timeMax`.
+3. **Evento de dia inteiro vira evento com hora no round-trip.** O `pull`
+   importa dia inteiro como `[00:00, 00:00 do dia seguinte)`; qualquer edição
+   local depois disso faz o `push` mandar `start.dateTime`/`end.dateTime`, e
+   o Google converte o evento de dia inteiro em evento com hora — para todos
+   os participantes. Opções: registrar a all-day-ness numa coluna, inferir
+   pelos limites, ou mandar no `PATCH` só os campos que mudaram.
+4. **A afirmação de que importar em massa não cria `moments` é falsa.**
+   `trg_moment_scheduled` não descarta eventos sem `task_id`/`project_id`:
+   cai no ramo `else v_column := 'event_id'` e grava o moment mesmo assim
+   (`insert_moment` aceita `'event_id'` na whitelist). Cada evento importado
+   gera um `moments` do tipo `scheduled`, e cada mudança de `duration` vinda
+   do `pull` gera outro. O `oversight-agent` escapa por acidente (não
+   seleciona `event_id`, então `entityRef()` devolve `null` e ele pula a
+   linha), mas o raciocínio registrado na investigação acima e a verificação
+   manual do README estão errados.
+5. **O bump manual de `package.json` para 3.0.0** contradizia a própria nota
+   desta PR e o `.github/workflows/bump-version.yml` (que faz `version patch`
+   a partir do `main` depois do merge), e deixou o `package-lock.json` em
+   2.1.2. Já consumado: o workflow patchou o 3.0.0 manual e o `main` saiu em
+   **3.0.1**, pulando a linha 2.x inteira sem nenhuma decisão de major
+   registrada (o lockfile se corrigiu sozinho, porque o workflow commita os
+   dois). Resta decidir se 3.0.1 é a versão desejada ou se vale um
+   `3.0.x`→ correção explícita, e manter o bump fora das PRs.
+
+**Verificação da revisão.** `npm run typecheck`, `npm run lint` (zero
+warnings) e `deno check` limpos depois dos quatro consertos acima. Nota: o
+`prettier --check` já acusava `google-calendar-sync/index.ts` e
+`CalendarPage.tsx` **antes** desta revisão (o script `format` só cobre
+`src/**/*`, e o gate de CI é só o eslint), então o estilo dos dois arquivos
+foi deixado como estava em vez de reformatar e inflar o diff.
+
+**Extensão (2026-10-25) — ocorrências de rotina agora também sincronizam.**
+Decisão do dono (ressalva obrigatória no item "Rotinas devem ser criadas por
+cron/assistente...", abaixo): a restrição original a `event_type = 'fixed'`
+foi revertida parcialmente. Ocorrências geradas de rotina (`event_type =
+'routine'`) agora **empurram** para o Google (`trg_google_sync_dirty`
+estendido, `google-calendar-sync`'s `pushOne` trata `fixed`/`routine` como
+elegíveis), mas continuam **sem pull de volta como `routine`** — uma edição
+do lado do Google numa ocorrência de rotina a promove para `fixed` no próximo
+pull, em vez de reescrever silenciosamente a ocorrência do template. O título
+deste item ("somente eventos fixed") ficou com essa ressalva implícita em vez
+de renomeado, para não quebrar a referência por título; `scheduled` continua
+nunca saindo do Khaos. Ver `supabase/migrations/20261025000000_routine_occurrences.sql`
+e o cabeçalho de `google-calendar-sync/index.ts`.
+
+---
+
+## Rotinas devem ser criadas por cron/assistente e devem entrar no resumo diário matinal
+
+started 2026-10-24
+
+Pedido do usuário (`user_request`): rotinas devem ser criadas por
+cron/assistente e devem entrar no resumo diário matinal — app khaos.
+
+**Investigação.** Requisito (feature, não bug): rotinas eram só templates
+mortos. `routines` (name, frequency, preferred_time, estimate, constraints,
+active, task_id, field_id) já existia com CRUD completo no app
+(RoutinesPage + routinesApi + useRoutines) e o enum `event_types` já tinha
+o valor `'routine'` documentado como "ocorrência gerada periodicamente a
+partir de um routine template" — mas nada no repositório gerava essas
+ocorrências. Varredura confirmada: a única escrita de `event_type: 'routine'`
+em todo o código era um mock da página de dev `SigilsPage.tsx`;
+`routinesApi.listWithEvents()`, que lê `events` com `event_type='routine'` da
+semana, era código morto (nenhum chamador). Por isso `docs/05-roadmap.md`
+estava factualmente errado ao listar em "Concluído" — corrigido no mesmo PR
+(ver nota datada ali). O lado do resumo matinal (`DIGEST_INSTRUCTION` em
+`supabase/functions/telegram-notify/index.ts`) também não mencionava rotina
+em nenhuma seção, porque não havia ocorrência nenhuma no banco para
+consultar — as duas metades do pedido eram portanto uma só.
+
+**Restrições que moldaram a solução:** sem backend próprio (o agente de chat
+escreve direto em `events`/`routines` com tools genéricas, então a geração só
+podia viver num lugar que o agente não contorna); `events.duration` exige
+início **e** fim (`duration_must_be_bounded`); `trg_moment_scheduled` só
+resolve a entidade do moment por `task_id`→`project_id`→descarta, então
+gerar em massa não cria `moments`; `trg_google_sync_dirty` só marcava
+`sync_dirty` para `fixed` (revisado nesta PR — ver abaixo); `frequency` é
+texto livre no banco mas a UI só emite um conjunto fechado de valores
+(contrato real); não havia nenhum conceito de "rotina concluída" no banco.
+
+**Ressalvas obrigatórias do dono (Fase 10a) que mudaram o plano original:**
+
+1. **Distribuição, não dia fixo.** `1x_week` não é sempre segunda, `4x_week`
+   não é sempre seg-qui (sobrecarregava o mesmo dia toda semana) — mensais
+   (`1x_month`/`2x_month`) não são sempre dia 1/15, pela mesma razão.
+   `weekday` e `weekend` passaram a existir como frequências próprias (antes
+   só existiam como ideia implícita dentro de Nx_week).
+2. **Rotina precisa de status de hábito.** Sem isso era impossível registrar
+   "fiz 45min na terça, pulei a quarta, 1h20 na quinta, 1h na sexta" de uma
+   meta de "1h de academia, 4x/semana" — e pular um dia precisa reagendar
+   para outro dia livre da semana, não só ficar perdido.
+3. **Ocorrência de rotina DEVE sincronizar com o Google Calendar** — reverte
+   a restrição original da integração (ver o item do Google Calendar, que
+   ganhou uma nota de extensão na mesma data).
+
+**Implementado.**
+
+- `src/lib/routines/occurrences.ts` — módulo puro, sem import de runtime
+  (mesmo padrão de `src/lib/chat/toolsCore.ts`), exporta
+  `plannedOccurrences(routines, from, to, timezone, existing?)`.
+  Determinístico: mesma entrada, mesma saída (sem `Date.now()` interno).
+  Frequências reconhecidas: `daily`, `weekday`, `weekend`, `every_2_days`,
+  `1x_week`..`5x_week`, `1x_month`, `2x_month` — qualquer outro texto (a
+  coluna ainda admite cron) é **pulado com `console.warn`** nomeando a
+  rotina, nunca adivinhado. `every_2_days` resolve por paridade de dia desde
+  uma época fixa (estável entre execuções, não escorrega quando uma
+  ocorrência é apagada). `Nx_week` escolhe N dias da semana aproximadamente
+  equidistantes, deslocados por um hash estável por rotina — duas rotinas
+  `1x_week` diferentes não colidem no mesmo dia. Mensais escolhem
+  dia-do-mês (1-28, nunca >28) evitando os dias-da-semana mais carregados
+  pelas rotinas semanais já ativas — uma aproximação de "quando há mais
+  tempo livre" construída só a partir da lista de rotinas (o módulo não tem
+  acesso a banco, então não analisa densidade real do calendário/histórico;
+  fica registrado como limitação conhecida, não implementada). `preferred_time`
+  mapeia para hora local fixa (morning 08:00, afternoon 14:00, evening
+  19:00, night 21:30, anytime/null 09:00); fim = início + (`estimate` ?? 30
+  ou qualquer valor ≤0) minutos, nunca igual ao início
+  (`duration_must_be_bounded`). Uma ocorrência marcada `routine_status:
+'skipped'` ganha exatamente uma reposição num dia livre da mesma semana
+  ISO (ou da seguinte, se a semana já não tiver dia livre) — `'done'`/
+  `'partial'` nunca reagendam.
+- **Testes primeiro (TDD)** — `occurrences.test.ts`, 26 casos: as 9
+  frequências da UI mais `weekday`/`weekend` numa janela fixa de 14 dias,
+  frequência desconhecida gerando zero sem lançar (e emitindo o warn),
+  cada `preferred_time`, estimate ausente/zero caindo em 30min, fim sempre
+  > início, rotina inativa não gera, duas chamadas da mesma janela dando
+  > os mesmos instantes (base da deduplicação), distribuição não-colidente
+  > entre múltiplas rotinas `1x_week`/`1x_month`, e o ciclo completo de
+  > pular→repor. Runner `vitest` já existia no repo (ver `CLAUDE.md`,
+  > configurado pelo trabalho de `changeWatcher.ts`) — não precisou ser
+  > montado agora, só usado.
+- **Migration** `supabase/migrations/20261025000000_routine_occurrences.sql`
+  — `events.routine_status` (`done`/`partial`/`skipped`, CHECK só permite
+  não-nulo em `event_type='routine'`); índice único parcial
+  `(routine_id, lower(duration))` para idempotência (insert com
+  ignore-on-conflict, seguro contra retry/overlap de cron e
+  cron+assistente gerando a mesma janela); trigger `trg_routine_deactivated`
+  (soft-delete das ocorrências futuras ainda não iniciadas quando
+  `active` vira `false` — passado preservado, reativar não ressuscita,
+  só volta a gerar a partir de agora); `trg_google_sync_dirty` estendido
+  para tratar `fixed`/`routine` como elegíveis (antes só `fixed`).
+- **Edge Function** `supabase/functions/routine-events/index.ts` — cron
+  (`X-Khaos-Cron-Secret`/`KHAOS_CRON_SECRET`, `verify_jwt` off, mesmo
+  contrato de `telegram-notify`/`oversight-agent`/`google-calendar-sync`),
+  gera sempre hoje+7 dias, trata `23505` do índice único como "já
+  materializado". Agendado 07:45 local (10:45 UTC), 15min antes do digest
+  das 08:00 — README com o SQL do `pg_cron`.
+- **`google-calendar-sync`** — `pushOne` agora trata `event_type IN
+('fixed','routine')` como elegível para push; pull continua escrevendo
+  sempre `event_type='fixed'` (uma edição do lado do Google "promove" a
+  ocorrência a compromisso fixo, em vez de reescrever o template
+  silenciosamente) — ver nota de extensão no item do Google Calendar.
+- **Assistente** — `materialize_routines(from?, to?)` e
+  `set_routine_status(event_id, status)` em `src/lib/chat/toolsCore.ts`
+  (chamam a mesma `plannedOccurrences`; disponíveis automaticamente no app
+  e no bot do Telegram, que compartilham `TOOL_DEFINITIONS`); parágrafo
+  novo em `prompts.ts` instruindo a nunca inserir ocorrência de rotina à
+  mão. `ToolDeps` ganhou `timezone?` (browser passa `getTimezone()`, o
+  lado servidor passa sua constante `TIMEZONE`).
+- **Digest** — `DIGEST_INSTRUCTION` ganhou a seção "rotinas de hoje":
+  ocorrências do dia em ordem de horário, deixando explícito que rotina
+  não tem status de tarefa (é agenda, não cobrança), que `routine_status`
+  existe separadamente para o hábito, e que o digest continua read-only —
+  no máximo uma menção discreta se o padrão recente for de `skipped`,
+  nunca uma sugestão de escrita.
+- **UI** — `FREQUENCY_OPTIONS` (`src/lib/constants.ts`) ganhou `weekday` e
+  `weekend`; `RoutinesPage`/`RoutineCard` já renderizam a partir desse
+  array, sem mudança própria. `CalendarPage` já renderiza evento de rotina
+  sem alteração (não filtra por `event_type`, `EVENT_TYPE_META.routine` já
+  tinha estilo próprio) — nenhuma UI nova foi necessária, como previsto.
+- **Documentação** — `docs/05-roadmap.md` (correção datada, não silenciosa),
+  este item, `docs/01-database.md`/`docs/02-data-layer.md`/`docs/03-ai.md`
+  atualizados, README novo da função.
+
+**Verificação.** `npm run test` (42 testes, incluindo os 26 novos),
+`npm run typecheck` e `npm run lint` (zero warnings) limpos. `npm run build`
+e `npm run db:dump` **não executados neste sandbox** (sem instância Supabase
+linkada) — `schema.sql` e `supabase/functions/_shared/schema.sql.ts` foram
+editados manualmente para refletir a migration e regenerados via
+`npm run gen:edge-schema`; aplicar a migration de fato (`npm run db:push`),
+testar o trigger de desativação e o cron em staging, e confirmar no digest
+real da manhã seguinte seguem **não verificados** por falta de acesso a uma
+instância linkada.
+
+**Suposições assumidas sem confirmação explícita do dono** (sessão não pode
+parar para perguntar — registradas aqui em vez de bloquear):
+
+- A distribuição mensal "pensando em quando há mais tempo livre" foi
+  implementada como uma aproximação (evitar os dias-da-semana mais
+  carregados por outras rotinas), não como análise real de densidade de
+  eventos passados — isso exigiria acesso a banco dentro do módulo puro de
+  agendamento, o que contradiria o próprio requisito de pureza/testabilidade
+  do plano aprovado (ponto 1). Fica registrado como limitação conhecida
+  para uma iteração futura, não como o que foi pedido.
+- Reposição de `skipped` implementada só para frequências `Nx_week`
+  (habit-style) — `daily`/`weekday`/`weekend`/mensais/`every_2_days` não
+  reagendam ao pular, por não terem uma "cota semanal" natural à qual
+  repor. Se o dono quiser reposição para outras frequências, é extensão,
+  não correção.
+
+**Revisão automatizada (2026-10-25).** Duas mudanças aplicadas direto no
+branch, sem alterar comportamento: (1) o trecho "ler rotinas → ler
+ocorrências existentes → planejar → inserir" estava duplicado entre
+`runOnce()` da Edge Function e o case `materialize_routines` de
+`toolsCore.ts` — a janela de lookback, o tratamento do `23505` e o payload
+do insert são tão parte de "o que é materializar" quanto o
+`plannedOccurrences`, então foram para `src/lib/routines/materialize.ts`,
+chamado pelos dois (a função cron passa um `onInsertError` para continuar
+contando erros em vez de lançar); (2) as ~45 linhas de aritmética de fuso
+em `localMidnight()` da Edge Function foram substituídas por
+`localDayStart()`, exportado de `occurrences.ts`, que já fazia exatamente
+isso internamente.
+
+Dois achados de correção que a revisão **não** aplicou sozinha ficaram
+como comentários `BLOQUEANTE:` no PR #97, para o dono decidir: o
+`event_type='fixed'` que o pull do Google escreve numa ocorrência que já
+tem `routine_status` viola a CHECK `chk_routine_status_only_on_routine`; e
+a chave de de-dup `(routine_id, lower(duration))` ser o instante exato (e
+não o dia) faz qualquer replanejamento — mudar `preferred_time`, ou o dia
+mensal mudar porque outra rotina entrou/saiu da conta de carga — gerar uma
+ocorrência extra em vez de reconhecer a que já existe.
+
+**Revisão automatizada (2026-11-04), três achados `BLOQUEANTE` decididos
+pelo dono via Telegram, aplicados neste PR #97:**
+
+1. **Makeup de `skipped` não era idempotente.** `makeupOccurrences`
+   escolhia o dia livre buscando em `existing` — que mistura
+   ocorrências-base e makeups já inseridos em rodadas anteriores — então um
+   makeup já cumprido contava como "dia ocupado" e o cron deslizava para o
+   próximo dia livre, inserindo um makeup extra por rodada até a semana
+   encher. Corrigido para colocação determinística (opção 1 do comentário
+   original): o dia do makeup agora depende só do dia pulado e da grade
+   base da rotina (`spreadWeekdays`), nunca de `existing` — mesma entrada,
+   mesmo instante sempre, e o índice de dedup cobre a re-inserção de
+   graça. Skips na mesma semana são processados em ordem de data e cada um
+   reserva seu dia, para não colidirem entre si. Dois testes novos em
+   `occurrences.test.ts` fixam isso: idempotência (realimentar o makeup de
+   volta em `existing` dá o mesmo instante) e dois skips na mesma semana
+   recebendo dias distintos.
+2. **Promoção a `fixed` colidia com `chk_routine_status_only_on_routine`.**
+   `applyPulledItem` (`google-calendar-sync/index.ts`) trocava
+   `event_type` para `'fixed'` sem zerar `routine_status`, e a CHECK
+   rejeitava o UPDATE sempre que a ocorrência já tinha um desfecho de
+   hábito registrado — a linha ficava `sync_dirty=true` para sempre,
+   re-empurrada e falhando a cada ciclo. Corrigido com a opção 1 do
+   comentário original: o patch do pull agora inclui
+   `routine_status: null`. **Dívida registrada aqui por decisão do dono:**
+   isso apaga o registro de "cumprido"/"pulado"/"parcial" daquele dia
+   sempre que o usuário edita no Google o evento de uma ocorrência que já
+   tinha um `routine_status` marcado — não há hoje nenhum lugar que
+   preserve esse histórico antes da promoção.
+3. **Chave de dedup por instante, não por dia.** Com `routine` sincronizável
+   com o Google, um 412 no PATCH (GOOGLE WINS) ou um pull que mude o
+   `duration` de uma ocorrência movia o evento para outro horário do mesmo
+   dia — e como `idx_events_routine_dedup` era `(routine_id,
+lower(duration))`, o `lower(duration)` da linha movida deixava de
+   casar com o que o cron planeja para aquele dia, recriando o slot
+   original ao lado do evento movido. Corrigido com a opção 1 do
+   comentário original: `idx_events_routine_dedup` foi re-criado como
+   `(routine_id, ((lower(duration) - interval '3 hours')::date))` —
+   migration `20261104000000_routine_dedup_by_day.sql`, offset fixo
+   -03:00 (mesma suposição de `TZ_OFFSET` em `google-calendar-sync`,
+   America/Sao_Paulo sem DST desde 2019) — e `existingKeys` em
+   `materialize.ts` passou a comparar por dia local (`localDayStart`), não
+   por `getTime()` exato. ~~Essa expressão não sobreviveu ao `db:push`
+   (ver passada seguinte abaixo).~~
+
+**Segunda passada de revisão automatizada (2026-11-04), decidida pelo dono
+via Telegram, aplicada neste mesmo PR #97:**
+
+1. **A migration do item 3 não é `IMMUTABLE`.** `lower(duration) - interval
+'3 hours'` ainda é `timestamptz`, e `::date` sobre `timestamptz`
+   (`timestamptz_date`) é `STABLE`, não `IMMUTABLE` — depende do
+   `TimeZone` da sessão. `create unique index` rejeita isso com `42P17`, a
+   migration inteira falha e nenhum dedup por dia chega a existir no
+   banco. Corrigido com a opção 1 do comentário original:
+   `timezone(interval, timestamptz) -> timestamp` é `IMMUTABLE`, e
+   `::date` sobre esse resultado (já um `timestamp` puro) também é —
+   `(routine_id, ((lower(duration) AT TIME ZONE INTERVAL '-03:00')::date))`.
+   Mesma semântica de dia local a -03:00, sem depender da sessão.
+   `schema.sql` e `_shared/schema.sql.ts` (via `npm run gen:edge-schema`)
+   atualizados junto.
+2. **Promoção a `fixed` no pull desarmava a dedup.** O índice do item 3 é
+   parcial (`where event_type = 'routine'`), e a query de `existing` em
+   `materialize.ts` filtrava `.eq('event_type','routine')` — então a linha
+   que o pull promove para `'fixed'` (mantendo `routine_id`) saía dos
+   dois, e o cron a recriava: duas ocorrências no mesmo dia, uma promovida
+   e uma nova. Corrigido com a opção 1 do comentário original: tirado
+   `event_type = 'routine'` do predicado do índice (chaveando por
+   `routine_id, dia local` onde `routine_id is not null and deleted_at is
+null`) e tirado o `.eq('event_type','routine')` da query de `existing`.
+3. **Janela default de `materialize_routines` divergia da do cron.** O cron
+   usa `localMidnight(0)`→`localMidnight(7)`; a tool usava `new Date()`
+   (o instante atual)→`+7d`, então uma chamada à tarde perdia as
+   ocorrências de hoje (`occ.start < from` descarta tudo antes do
+   instante exato) e o 8º dia entrava pela metade. Corrigido reaproveitando
+   `localDayStart` nos defaults, igualando cron e tool.
+4. **Query de `existing` sem limite superior.** Lia `[from-14d, ∞)` —
+   todas as ocorrências de rotina futuras, em toda execução. Inofensivo
+   com a janela de +7d do cron, mas `materialize_routines` aceita `to`
+   arbitrário, e nenhuma linha `>= to` entra em uso (nem dedup nem
+   makeup). Corrigido com `.lt('duration', '[${to},)')`.
+5. **`every_2_days` não distribuía por rotina.** A paridade era global
+   (`epochDay % 2`), sem o hash por `r.id` que `spreadWeekdays` e
+   `pickMonthlyDays` já usam — duas rotinas `every_2_days` caíam sempre
+   nos mesmos dias. Corrigido defasando por rotina:
+   `(epochDay + hashString(r.id)) % 2 === 0`.
+6. **`timezone` da tool vinha do dispositivo, não do dono.** `tools.ts`
+   passava `getTimezone()` (dispositivo/navegador) para
+   `materialize_routines`, enquanto o cron e o índice de dedup usam o
+   offset fixo -03:00 — um fuso diferente materializa/dedupa em dias
+   diferentes. Corrigido passando o mesmo fuso fixo
+   (`DEFAULT_ROUTINE_TIMEZONE`, extraído para `occurrences.ts`) em vez do
+   fuso do dispositivo.
+
+**Terceira passada de revisão automatizada (2026-11-04).** Um achado
+aplicado direto no branch, sem mudar comportamento: os imports relativos
+novos que o lado Deno passou a atravessar estavam sem a extensão `.ts`
+(`toolsCore.ts` → `../routines/materialize` e `../routines/occurrences`,
+`materialize.ts` → `./occurrences`). Até esta PR, nenhum módulo de `src/`
+alcançado por Edge Function tinha import relativo nenhum — só `import type`
+de pacote — e todo cruzamento função→`src` no repo já usa a extensão
+explícita (ver `supabase/functions/_shared/khaos.ts`). Deno não adivinha
+extensão: `deno check` numa cópia das árvores `supabase/` + `src/lib` fora
+do escopo do `package.json` da raiz falha com `TS2307 ... Maybe add a '.ts'
+extension` tanto em `routine-events` quanto em `telegram-bot` (que chega lá
+via `khaos.ts` → `toolsCore.ts`) — isto é, o risco não era só a função
+nova, era também derrubar o bot e o digest no deploy. Dentro do repo o
+check passa só porque `package.json`/`node_modules` na raiz colocam esses
+arquivos num escopo de resolução Node. Corrigido adicionando as extensões
+(o `tsconfig.json` já tem `allowImportingTsExtensions`); `typecheck`,
+`lint`, `test` (92) e `build` limpos, e o `deno check` isolado passa com a
+correção.
+
+Três achados ficaram como comentários no PR #97, para o dono decidir:
+movimento de uma ocorrência entre dias no Google (o dedup por dia só cobre
+movimento dentro do mesmo dia — mover de terça para quarta deixa terça
+vazia e o cron recria a ocorrência lá, ao lado da que o dono moveu);
+edição de `frequency`/`preferred_time` de uma rotina ativa não propaga para
+a janela já materializada (só `active: true→false` tem trigger — trocar a
+frequência deixa ocorrências órfãs nos dias que saíram da grade, e trocar
+`preferred_time` é silenciosamente ignorado por até 7 dias, porque o dedup
+por dia reconhece a ocorrência antiga como "já materializada"); e
+`parseDurationLowerBound`/`rangeLiteral` em `materialize.ts` duplicando
+`parseRangeLower`/`rangeLiteral` de `supabase/functions/_shared/range.ts`
+(duplicação consciente e comentada, mas a direção da dependência pode ser
+invertida, já que o lado Deno importa de `src/` e não o contrário).
+
+**Correção dos bloqueantes restantes (2026-11-04, a pedido do dono).** Dos
+cinco bloqueantes ainda abertos no PR #97, dois já estavam resolvidos no
+HEAD (`f86b901`: contrato do makeup restrito a `Nx_week` em
+`toolsCore.ts`/`prompts.ts`, e a dedup mensal `hasExistingThisPeriod` em
+`occurrences.ts`). Os outros três foram corrigidos aqui:
+
+1. **Movimento entre dias e dedup (opção 1 do review).** Nova coluna
+   `events.routine_day` (`date`): o dia local que o **gerador** planejou,
+   gravado só por `materialize.ts` e nunca pelo `google-calendar-sync`.
+   `idx_events_routine_dedup` passou a ser `(routine_id, routine_day)` (onde
+   `routine_day` e `routine_id` não são nulos e `deleted_at is null`, para
+   qualquer `event_type`), então arrastar a ocorrência de terça para quarta
+   no Google, ou um 412, muda `duration` mas não a chave — terça não é
+   recriada e a linha promovida a `fixed` não colide com nada. `existing`
+   busca por `duration` **e** por `routine_day` (duas queries mescladas por
+   id), para achar a linha mesmo se o Google a levou para fora da janela, e
+   âncora o `start` no meio-dia local do `routine_day`. Isso também elimina
+   a dependência do offset -03:00 cravado no índice. Migration
+   `20261105000000_routine_day_and_edit_propagation.sql` faz o backfill (dia
+   em America/Sao_Paulo; linha `routine` ganha o dia se houver colisão com
+   uma promovida).
+2. **Edição de rotina propaga (opção 1 do review).** `trg_routine_deactivated`
+   agora também dispara quando `frequency`, `preferred_time` ou `estimate`
+   de uma rotina ativa mudam: soft-delete das ocorrências ainda não
+   iniciadas, `event_type='routine'` e sem `routine_status`; a próxima
+   materialização regenera a janela com a definição nova (e o push ao
+   Google acompanha por `deleted_at`). Linhas já marcadas ou promovidas a
+   `fixed` são do dono e ficam.
+3. **Digest do Telegram.** "Rotinas de hoje" passa a incluir `event_type =
+'fixed'` com `routine_id` não nulo (ocorrência editada no Google).
+
+Testes novos: `materialize.test.ts` (grava `routine_day`; não recria o dia
+quando o Google arrastou a linha para outro dia ou para fora da janela;
+fallback para a `duration` quando `routine_day` é nulo) e dois blocos em
+`occurrences.test.ts` para `localDateString`/`localNoon`. `typecheck`,
+`lint` e `test` (59) limpos. **Pendente do dono:** `npm run db:push` aplica
+a migration (não rodei contra o banco remoto); o trigger e o backfill não
+foram exercitados em Postgres real. O terceiro achado do review
+(`parseDurationLowerBound` duplicado) segue como débito consciente.
+
+**Revisão automatizada (2026-11-05).** Duas correções aplicadas direto no
+branch, sem alterar comportamento: (1) a janela default de materialização
+("hoje até +7 dias, alinhada ao início do dia local") estava reescrita em
+quatro lugares — `runOnce()` da Edge Function cron, o case
+`materialize_routines`, `rematerializeRoutinesWindow` (caminho do
+assistente) e o `rematerialize()` do `useRoutines` — e virou
+`defaultWindow()`/`defaultWindowEnd()` em `src/lib/routines/materialize.ts`,
+ao lado de `LOOKBACK_DAYS`, com todos os quatro passando a chamá-la (quatro
+cópias eram quatro chances de divergir, exatamente o risco que os
+comentários do PR apontam); (2) `supabase/functions/_shared/schema.sql.ts`
+estava desalinhado de `schema.sql` — não tinha
+`trg_routine_name_propagated`, da última migration do PR — então a busca de
+schema do assistente no Telegram não via o trigger novo; regenerado com
+`npm run gen:edge-schema`.
+
+Achados que a revisão **não** aplicou sozinha ficaram como comentários no
+PR #97: `delete_rows` em `routines` pelo assistente (BLOQUEANTE — a FK
+`events_routine_id_fkey` não tem `on delete`, então apagar uma rotina que
+já materializou ocorrências falha com 23503; a UI foi convertida para
+desativar, o caminho do chat não) e a rematerialização do `update_rows`
+rodando em todo patch, inclusive nos que os triggers ignoram (Sugestão — o
+lado do browser já filtra por `REMATERIALIZE_KEYS`).
+
+**Sete bloqueantes da revisão corrigidos (2026-12-21),** com a `main`
+incorporada no branch e a versão em 3.6.0:
+
+- Trocar Field ou Task de uma rotina agora chega às ocorrências futuras
+  (`trg_routine_fields_propagated`, migration `20261221120000`, substitui o
+  trigger só de nome).
+- A busca por `routine_day` vai até o fim do mês de `to`, sem segunda
+  ocorrência mensal.
+- O assistente não apaga rotina (`delete_rows` recusa e indica
+  `active: false`), e a lixeira saiu da RoutinesPage.
+- Falha ao rematerializar não vira mais erro de uma escrita já gravada
+  (`rematerialize_error` no resultado).
+- `from`/`to` sem offset é lido como dia local.
+- O digest do Telegram filtra `deleted_at is null`.
+
+Pendente do dono: `npm run db:push` e o deploy das Edge Functions que mudaram
+(`telegram-notify`, `telegram-bot`, `routine-events`). O trigger novo não
+foi exercitado em Postgres real.
+
+---
 
 ## Editar nome da seção: input salva a cada toque e embaralha a digitação
 
@@ -2421,7 +2830,7 @@ Pendente: o usuário dizer **"approved"**.
   **não tocados nesta PR.** `presentBadges`/`TaskRowBadges` só têm um
   consumidor real (`TaskRow`); os outros quatro renderizadores continuam
   montando seu próprio cluster de badges à mão, com ordem e `shrink-0
-  flex-wrap` próprios — exatamente o cluster que disputa largura com o
+flex-wrap` próprios — exatamente o cluster que disputa largura com o
   nome, a parte que de fato causava truncamento. Decisão do dono: manter
   esta PR restrita ao `TaskName`, e abrir
   [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)
@@ -2530,6 +2939,191 @@ Pendente: o usuário dizer **"approved"**.
 
 ---
 
+## Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in
+
+started 2026-11-18
+
+Pedido do usuário (`user_request`): inserir integração com locomoção
+(Google Maps?). Eventos externos devem passar a incluir local, e a previsão
+de chegada e retorno deve ser calculada e indicada no calendário por uma
+linha antes e depois do evento; o evento pode registrar a forma de
+transporte ou, se não, o modelo sugere. Considerar também locais de
+trabalho. Inserir check-in em locais (inclusive por geolocalização
+automática). A partir da localização e deslocamento, sugerir tarefas
+externas no caminho. Pensar coisas que outros apps não têm: tempo de folga
+antes de chegar, evitar a chuva. Incluir local em tarefas para permitir a
+sugestão.
+
+**Investigação.** O app não tinha nenhuma noção de lugar — nenhuma coluna,
+campo de formulário ou tool de IA ligada a espaço em todo o repo. "Evento
+externo" foi lido como `event_type = 'fixed'` (o único tipo que já sincroniza
+com o Google Calendar); o Google Calendar já tem um campo `location` que o
+sync atual simplesmente descartava, tanto no push quanto no pull. A faixa de
+deslocamento antes/depois do evento reusa o padrão visual já provado pelos
+"logged time" rails do `CalendarView` (`computeLogSegments`). A sugestão de
+modal de transporte segue o padrão das tools `suggest_*` já existentes
+(read-only, ranqueadas, `{basis:'none', n:0}` sem histórico). Check-in
+"automático" só pode ser oportunista com o app em primeiro plano — PWA não
+tem geolocalização em background confiável (isso pertence à fase "App mobile
+nativo" do roadmap, não a este item). Provedor de rota: Google Routes API v2
+(`computeRoutes`), com franquia gratuita mensal (10k Essentials / 5k Pro) —
+exige conta de billing no Google Cloud mas cabe no gratuito para o volume
+esperado; chuva via Open-Meteo (sem chave, fair use não-comercial). Nenhuma
+fase do `docs/05-roadmap.md` é contradita — o trabalho se apoia em duas
+entradas já previstas lá ("Comparação planejado × realizado" e
+"Planejamento assistido").
+
+**Plano aprovado, em 4 fases** (cada uma verificável sozinha):
+
+- Fase A — `places`, `travel_settings`, local (`place_id`/`location_text`/
+  `transport_mode`/`arrive_early_minutes`) em `events`, `place_id` em
+  `tasks`, e o `location` do Google sincronizado nos dois sentidos para
+  eventos `fixed`.
+- Fase B — `travel_legs` persistidas, outbox `travel_dirty`, Edge Function
+  `travel-estimate` (Google Routes API v2, traffic-aware), fallback
+  heurístico (haversine × velocidade média por modal), resolução de
+  origem/destino por cadeia, e as faixas de ida/volta no `CalendarView`.
+- Fase C — risco de chuva (Open-Meteo) gravado na perna, detecção de
+  intervalo impossível entre eventos consecutivos, e as tools
+  `suggest_transport_mode`/`suggest_tasks_on_the_way`.
+- Fase D — `check_ins` (manual e geolocalização oportunista opt-in), nudge
+  de tarefas no caminho ao chegar, e o lembrete "hora de sair" no
+  `telegram-notify` substituindo o lead fixo de 10 min para eventos com
+  local.
+
+Premissas explícitas (para o dono refutar se discordar): `scheduled`/
+`routine` não ganham pernas de deslocamento por padrão, embora a coluna de
+local exista nos três tipos; o provedor de rota é o Google Routes API v2 com
+a chave numa Edge Function (nunca no navegador, mesmo precedente da
+`ANTHROPIC_API_KEY`), com fallback heurístico; e o check-in "automático" é
+oportunista, não passivo em background.
+
+### Fase A — places, travel_settings, local em events/tasks, location do Google
+
+Implementada em 2026-11-26. Migração
+`20261126000000_travel_places.sql`: enum `transport_modes`
+(`walk`/`bike`/`transit`/`drive`/`rideshare`/`remote`); tabela `places`
+(`name`, `address`, `lat`/`lng`, `kind` em `home`/`work`/`client`/`other`,
+`radius_m` default 150, `google_place_id`, `field_id`/`project_id`
+opcionais, `deleted_at`); singleton `travel_settings` (`home_place_id`,
+`default_transport_mode`, `default_arrive_early_minutes`,
+`rain_probability_threshold`, `geolocation_checkin_opt_in`); colunas
+`place_id`/`location_text`/`transport_mode`/`arrive_early_minutes` em
+`events`; `place_id` em `tasks`. `trg_google_sync_dirty` passou a observar
+`place_id`/`location_text` também, senão uma edição que muda só o local de
+um evento `fixed` nunca chegaria a marcar `sync_dirty` e nunca subiria ao
+Google. `place_id` e `location_text` são mutuamente exclusivos na linha
+(`events_place_id_location_text_exclusive`), e `arrive_early_minutes`/
+`default_arrive_early_minutes` ganharam `check (>= 0)`.
+
+Segunda migração, `20261203000000_place_soft_delete_cleanup.sql`: trigger
+`trg_place_soft_delete_cleanup` (`after update of deleted_at on places`)
+zera `events.place_id`, `tasks.place_id` e `travel_settings.home_place_id`
+que apontavam para o lugar recém-apagado. Sem ela o vínculo sobrevivia ao
+soft delete sem aparecer em lista nenhuma (`placesApi.list` filtra
+`deleted_at is null`), e o push continuaria mandando ao Google o endereço de
+um lugar apagado. Como `place_id` é observado por `trg_google_sync_dirty`,
+um evento `fixed` que perde o lugar assim é marcado `sync_dirty` e o Google
+é atualizado no mesmo ciclo.
+
+`google-calendar-sync` (push e pull) parou de descartar o `location`: no
+push, o endereço do `place_id` ganha de tudo, caindo para o **nome** do
+lugar (quando o lugar não tem endereço) e só então para `location_text`; sem
+nada a dizer, a chave `location` é **omitida** do corpo — mandar `''` num
+PATCH apagaria o local que já estava no Google. No pull, tenta casar o
+`location` recebido com o endereço **ou o nome** de um `place` cadastrado
+(match exato, trim, case-insensitive; endereço tem precedência sobre nome) —
+achando, grava `place_id` e zera `location_text`; não achando, grava só
+`location_text`. Um `location` ausente (campo não enviado) não mexe em
+`place_id`/`location_text` locais, para não desfazer a cada sync um vínculo
+feito à mão; um `location: ""` explícito zera os dois. Se a própria consulta
+de `places` falhar, o mapa vem `null` e as colunas de local ficam
+intocadas, em vez de "nenhum lugar casou" apagar todos os vínculos.
+
+API/hooks novos: `src/lib/api/places.ts` + `usePlaces.ts`,
+`src/lib/api/travel.ts` (singleton `travel_settings`) + `useTravelSettings.ts`.
+`EventModal` ganhou place/endereço/transporte/folga de chegada;
+`TaskDetailModal` e `QuickAddBar` ganharam o seletor de place. Página nova
+`/places` (`PlacesPage.tsx`, no nav lateral) para cadastrar lugares e ajustar
+os defaults de `travel_settings`. `places`/`travel_settings` entraram em
+`ALLOWED_TABLES` (`toolsCore.ts`) para o chat poder ler/escrever via as tools
+genéricas.
+
+Verificação: `schema.sql` foi editado à mão (sem acesso de rede a
+`db:push`/`db:dump` nesta sessão) e validado aplicando o arquivo inteiro do
+zero contra um Postgres 17 descartável via Docker — aplicou sem erro, com
+`places`/`travel_settings`/as colunas novas confirmadas por `\d`.
+`npm run gen:edge-schema` regenerado a partir do `schema.sql` editado.
+`npm run typecheck`, `npm run lint` (zero warnings), `npm run test` e
+`npm run build` — todos limpos. A resolução de local virou lógica pura em
+`supabase/functions/_shared/location.ts` (`buildPlacesByAddress`,
+`locationPatch`, `locationFieldPatch`) justamente para caber na regra de
+testes do `CLAUDE.md`: a edge function lê `Deno.env` no escopo do módulo e o
+vitest não consegue importá-la, então os ramos que decidem se um `place_id`
+feito à mão sobrevive ao sync moram fora dela, com
+`_shared/location.test.ts` (12 testes) cobrindo os seis caminhos (`location`
+ausente, `location: ""`, mapa `null`, match por endereço, match por nome,
+sem match). O resto da fase A é schema/CRUD/UI sem ramos próprios. Não
+verificado por não
+ter sido possível nesta sessão: `npm run db:push` contra o projeto real
+(falta link ao projeto Supabase/credenciais de rede aqui) — a migração e o
+`schema.sql` ficam prontos para o dono rodar `db:push`/`db:dump` e confirmar
+que batem; e o fluxo real de push/pull do `location` contra um evento do
+Google de verdade.
+
+**Passada de revisão (achados do PR #103, decididos pelo dono via
+Telegram):** `EventModal.handleSubmit` mandava `arrive_early_minutes` sem
+clamp — o `min={0}` do input não bloqueia digitação, o submit não passa
+pela validação nativa do form, e o check `events_arrive_early_minutes_non_negative`
+do banco rejeitava o write com 400 sem que o modal mostrasse erro nenhum
+(fechava só no `onSuccess`): usuário digitava negativo, clicava Save, nada
+acontecia visivelmente e o evento inteiro não salvava. Corrigido clampando
+no payload (`Math.max(0, Number(...))`), igual ao que `PlacesPage` já faz
+para os campos de `travel_settings`. Também: quando `loadPlacesByAddress()`
+falhava, a linha pull-criada ficava sem `place_id`/`location_text`
+permanentemente — nada reconcilia depois (`location` ausente no pull
+seguinte não altera nada, e o Google _tinha_ mandado um `location`), e a
+primeira edição de nome/horário desse evento dispara um PATCH que manda
+`location: ""` ao Google, apagando o endereço de verdade por causa de uma
+falha transitória de uma query anterior. Corrigido abortando `runSync`
+inteiro quando `loadPlacesByAddress()` retorna `null` (`if (!placesByAddress) return;`
+em `runSync`) — nenhum sync roda com informação parcial de lugar; o custo é
+que uma falha transitória nessa query também pausa o sync de nome/horário
+até o próximo ciclo.
+
+**Revisão do commit `0cfae8d7` (2 bloqueantes corrigidos):** um valor não
+inteiro nos campos de folga de chegada ou limiar de chuva virava uma escrita
+rejeitada sem aviso; agora é truncado antes de gravar. Apagar o local no Google
+não chegava ao Khaos, porque a API omite o campo vazio; a coluna nova
+`events.google_location` (migration `20261221000000`) guarda o último local
+visto no Google e permite reconhecer a remoção. Isso substitui o que os
+parágrafos acima dizem sobre `location` ausente. A migration precisa de
+`db:push` antes do deploy da edge function; o fluxo contra um evento real do
+Google segue não verificado.
+
+---
+
+## Google Calendar: editar no Khaos apagava o local do evento
+
+started 2026-12-21
+
+Um evento pareado sem `place_id`/`location_text` mandava `location: ''` no PATCH, apagando o local no Google. Os eventos importados antes do #103 estão assim: sem local no Khaos e com `google_location` nulo.
+
+Correção, em duas partes que dependem uma da outra: o `''` só é enviado quando `google_location` não é nulo; e, quando o PATCH omite `location` e a resposta do Google traz um, ele é gravado em `place_id`/`location_text`. A gravação só acontece se o local da linha não mudou durante o push; se mudou, ou se a gravação falhar, `sync_dirty` fica marcado para a próxima rodada. A lógica foi para `supabase/functions/_shared/calendarPush.ts`, com testes.
+
+Limites conhecidos:
+
+- O pull não preenche essas linhas sozinho: o incremental só lista o que mudou no Google, e um full sync pula a linha pelo etag igual. O local aparece na próxima edição de um dos lados.
+- Um local já apagado no Google pelo bug não é recuperado por esta correção.
+- A fila de push continua sem claim (achado 1 do PR #89): uma edição de nome ou horário feita durante o push ainda pode perder a marca `sync_dirty`.
+- Um modal aberto antes de o local ser adotado, e salvo depois, grava o campo vazio por cima.
+- Numa linha com `google_location` nulo, escolher um local no Khaos e apagá-lo antes do push faz o local do Google ser adotado em vez de apagado. Apagar de novo, depois do push, funciona.
+- Pré-existente: num 412 em que o Google não tem local, o local definido só no Khaos é mantido, mas `sync_dirty` é limpo e ele só sobe na edição seguinte.
+
+Aguardando o owner: revisar e fazer merge, publicar a função, testar contra um evento real e religar o cron (pausado de propósito).
+
+---
+
 ## Clima: temperatura, chuva e roupa no digest e no calendário
 
 started 2026-11-18
@@ -2550,13 +3144,13 @@ repo antes desta PR, e nada no roadmap a contrariar. O digest mora em
 por caminho relativo — o padrão que esta feature reaproveita para
 `src/lib/weather/`). O calendário é `src/components/calendar/
 CalendarView.tsx`. Não havia fonte de dados meteorológicos nem lugar para
-a localização do usuário (só o timezone, em `localStorage`/env), nem como
-marcar um evento como "externo" (`events` não tinha `location`). Verificado
+a localização do usuário (só o timezone, em `localStorage`/env). Verificado
 por curl nesta sessão: `api.open-meteo.com/v1/forecast` responde sem API
 key, com `access-control-allow-origin: *`, horizonte de 7 dias por hora e
 por dia — exatamente o máximo de dias que o calendário mostra.
 
 **Plano aprovado (Fase 10a) — pontos decididos com o dono**:
+
 - Provedor: Open-Meteo, sem chave, chamada direta do browser (sem proxy).
   Alternativa recusada: OpenWeatherMap/WeatherAPI (exigem chave e proxy).
 - Camada compartilhada `src/lib/weather/` (fetch/normalização, lógica de
@@ -2574,9 +3168,6 @@ por dia — exatamente o máximo de dias que o calendário mostra.
   antes da instrução do digest — temperatura, mín/máx, janelas secas, roupa,
   e por evento externo de hoje. Fail-open: erro no clima nunca atrasa ou
   derruba o digest.
-- Evento externo = `events.location` não-vazio (não inferência por
-  palavra-chave no nome, nem todo `fixed`). Sincronizado com o `location`
-  do Google, só em `fixed`, como o resto do sync.
 - Tool `get_weather_forecast` (compartilhada chat do app + bot), e no
   calendário: ícone+mín/máx+chuva no cabeçalho de cada dia dentro do
   horizonte, ribbon de fundo só no dia vigente, chip por evento externo.
@@ -2584,27 +3175,33 @@ por dia — exatamente o máximo de dias que o calendário mostra.
 **Implementação** (PR aberto em 2026-11-26, branch `worktree-weather-feature`):
 `src/lib/weather/{forecast,advice,wmo,ribbon,location,geocode}.ts` com
 testes unitários (`*.test.ts`, TDD — limiares nas bordas, série plana,
-payload curto, data fora do horizonte); migrations
-`20261126000000_weather_location.sql` e `20261126010000_events_location.sql`;
+payload curto, data fora do horizonte); migration `weather_location`;
 `src/lib/api/weather.ts` + `src/hooks/useWeatherLocation.ts`;
 `WeatherLocationPicker.tsx` no `AppShell`; bloco de clima em
 `telegram-notify/index.ts`; tool `get_weather_forecast` em `toolsCore.ts`
-(compartilhada); `location` no `EventModal` e no `google-calendar-sync`;
-`WeatherRibbon.tsx` + ícones de dia + chip de evento em `CalendarView.tsx`.
-Docs atualizados em `01-database.md`/`02-data-layer.md`/`03-ai.md`/
-`05-roadmap.md`. `npm run test`/`typecheck`/`lint`/`build` passam; os
-arquivos `.ts` das Edge Functions também passam por `deno check`.
+(compartilhada); `WeatherRibbon.tsx` + ícones de dia + chip de evento em
+`CalendarView.tsx`. Docs atualizados em `01-database.md`/`02-data-layer.md`/
+`03-ai.md`/`05-roadmap.md`.
 
-`schema.sql`/`database.types.ts`/`supabase/functions/_shared/schema.sql.ts`
-foram atualizados à mão neste PR — `npm run db:push` não roda nesta sandbox
-(projeto Supabase não linkado aqui), então a migration ainda precisa ser
-aplicada pelo dono (`npm run db:push`) antes de ir ao ar. Risco conhecido,
-registrado no PR.
+**Passada de revisão (achados decididos pelo dono via Telegram):** a
+migration `weather_location` colidia de prefixo com `20261126000000_
+travel_places.sql`, já na main (PR #103) — renomeada para
+`20261222000000_weather_location.sql`. O PR também trazia uma coluna
+`events.location` própria (migration `20261126010000_events_location.sql`,
+reescrevendo `trg_google_sync_dirty` a partir de uma versão que a main já
+tinha substituído) e um segundo campo de local duplicado no `EventModal`/
+`src/lib/api/events.ts`/`google-calendar-sync` — tudo isso foi dropado:
+"evento externo" passa a ser `place_id` ou `location_text` não-nulo (os
+campos de local que o PR #103 já trouxe para `events`), lidos via join em
+`places` no digest e em `ev.place_id || ev.location_text` no
+`CalendarView`; nenhum gatilho precisou ser redefinido, porque o da main já
+observa local. O branch foi rebaseado sobre a main (PRs #103/#104/#105/#97/
+#107) para resolver os conflitos resultantes.
 
 Não verificado nesta sessão (fora do alcance de teste automatizado, por
 depender do Supabase remoto/do browser real): a migration rodando contra o
-projeto remoto, o SVG do ribbon num navegador real, o texto do digest real
-no Telegram, e o sync de `location` ida e volta com o Google.
+projeto remoto, o SVG do ribbon num navegador real, e o texto do digest
+real no Telegram.
 
 Pendente: o dono dizer **"approved"**.
 
@@ -2612,14 +3209,14 @@ Pendente: o dono dizer **"approved"**.
 
 ## Resolved
 
-| title | started | resolved |
-|---|---|---|
-| [Forge — second critique round](#forge--second-critique-round) | 2026-07-23 | 2026-07-23 |
-| [Forge — missing inputs, divider, chevron](#forge--missing-inputs-divider-chevron) | 2026-07-23 | 2026-07-23 |
-| [The Emblem — icon/logo/wordmark polish](#the-emblem--iconlogowordmark-polish) | 2026-07-23 | 2026-07-23 |
-| [Sequence rail — sometimes not visible](#sequence-rail--sometimes-not-visible) | 2026-08-12 | 2026-08-14 |
-| [Unify target pill + input view](#unify-target-pill--input-view) | 2026-09-19 | 2026-09-19 |
-| [PWA app icon — Chrome no macOS](#pwa-app-icon--chrome-no-macos) | 2026-09-30 | 2026-09-30 |
+| title                                                                                                    | started    | resolved   |
+| -------------------------------------------------------------------------------------------------------- | ---------- | ---------- |
+| [Forge — second critique round](#forge--second-critique-round)                                           | 2026-07-23 | 2026-07-23 |
+| [Forge — missing inputs, divider, chevron](#forge--missing-inputs-divider-chevron)                       | 2026-07-23 | 2026-07-23 |
+| [The Emblem — icon/logo/wordmark polish](#the-emblem--iconlogowordmark-polish)                           | 2026-07-23 | 2026-07-23 |
+| [Sequence rail — sometimes not visible](#sequence-rail--sometimes-not-visible)                           | 2026-08-12 | 2026-08-14 |
+| [Unify target pill + input view](#unify-target-pill--input-view)                                         | 2026-09-19 | 2026-09-19 |
+| [PWA app icon — Chrome no macOS](#pwa-app-icon--chrome-no-macos)                                         | 2026-09-30 | 2026-09-30 |
 | [Cmd + Enter should submit and close the task modal](#cmd--enter-should-submit-and-close-the-task-modal) | 2026-10-12 | 2026-10-12 |
 
 Round 1 (the token layer) is archived separately in
@@ -2683,7 +3280,7 @@ with `textAnchor="middle"` + `dominantBaseline="central"`. Then the user
 caught it genuinely orbiting: timelapse screenshots showed the wrapping
 span had no explicit size, so a non-square box rotated around its own
 center. Forced to exactly 1em × 1em and re-verified — no drift. Pushed as
-`567e3e7`. (This item was later reopened — see *The Emblem* in Open.)
+`567e3e7`. (This item was later reopened — see _The Emblem_ in Open.)
 
 A compliance sweep checked site-wide before approval: zero rename residue in `src/`,
 Emblem swatches re-verified against real usage.
@@ -2776,7 +3373,7 @@ from Chrome on macOS — `~/Applications/Chrome Apps.localized/Khaos.app` showed
 Chrome's grey "K" monogram fallback instead of the copper star.
 
 **Root cause: environment, not code.** The app for the `Default` profile had
-been installed *before* the manifest existed, so Chrome committed the monogram
+been installed _before_ the manifest existed, so Chrome committed the monogram
 as the app's icon. The later manifest update then sat in Chrome's `Pending`
 stage, which is only promoted once every window of the app is closed.
 
@@ -2860,7 +3457,7 @@ Because A and B are out, nothing about the icon files changes, so the
 close-every-window caveat above does not apply to this round, and the
 verification narrows to: typecheck, lint, build, the manifest parsing with
 both new fields, and — the one that matters — confirming after deploy that the
-installed app is still the *same* app (no second `Khaos.app`, same profile
+installed app is still the _same_ app (no second `Khaos.app`, same profile
 directory `ojedpaiddfgkpgbnmlmlmagnkjbdekfk`, star icon intact). If a duplicate
 app appears or the monogram returns, `"id"` wasn't neutral and C gets reverted.
 

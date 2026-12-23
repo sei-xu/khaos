@@ -41,3 +41,9 @@ yarn-error.log*
 # and migrations/
 supabase/.branches/
 supabase/.temp/
+
+# Vite writes vite.config.ts.timestamp-*.mjs next to the config while it
+# transpiles it, and does not always clean it up (one of these was committed
+# by mistake in PR #103). It is a build artifact full of machine-local
+# absolute paths — never tracked.
+vite.config.ts.timestamp-*.mjs
