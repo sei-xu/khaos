@@ -53,9 +53,7 @@ function UnavailableChip({
 }) {
   return (
     <span className="text-nyx-600 text-caption my-1 block italic">
-      {fallbackLabel
-        ? `"${fallbackLabel}" (${entityType} unavailable)`
-        : `(${entityType} unavailable)`}
+      {fallbackLabel ? `"${fallbackLabel}"` : `(${entityType} unavailable)`}
     </span>
   );
 }
