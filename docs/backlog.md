@@ -3216,6 +3216,14 @@ o que entrar depois precisa subir a própria versão.
 modal convive com a navegação deste PR. Verificado com lint, typecheck, testes
 e build; sem verificação manual no browser nesta passada.
 
+Revisão do PR #106 (2026-12-24): as setas ‹ › andavam pela ordem como estava
+na abertura e podiam reabrir uma tarefa que já tinha saído da lista, com o
+`n/total` defasado. Setas, contador e avanço automático passam a usar o mesmo
+conjunto vivo (`aliveNavIds` + `liveNavIds`); a tarefa aberta mantém seu lugar
+mesmo liquidada. O filtro olha status e exclusão: sair da lista por outro
+motivo (desmarcar de hoje, tirar do backlog) não muda a ordem. Coberto por
+testes unitários; sem verificação manual no browser.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---

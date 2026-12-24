@@ -54,6 +54,13 @@ export function aliveNavIds(
   );
 }
 
+// The nav snapshot narrowed to what the origin list still shows. The current
+// task stays even when it's settled, so it keeps its place for the arrows
+// and the `n/total` indicator.
+export function liveNavIds(ids: Id[], currentId: Id, aliveIds: Set<Id>): Id[] {
+  return ids.filter((id) => id === currentId || aliveIds.has(id));
+}
+
 // Picks where to go after `currentId` leaves the list (done/cancelled/
 // deleted): the next id that's still alive, else the nearest alive id
 // before it, else null — nothing left to show, so the caller should close

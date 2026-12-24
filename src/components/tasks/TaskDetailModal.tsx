@@ -88,6 +88,7 @@ import {
   navPosition,
   advanceAfterSettle,
   aliveNavIds,
+  liveNavIds,
   dayBacklogOrder,
   type TaskNav,
 } from '../../lib/taskNavigation';
@@ -569,7 +570,16 @@ export default function TaskDetailModal({
     );
   }, [todayTaskIds, backlogTasks, allTasks]);
   const navIds = nav?.ids ?? fallbackNavIds;
-  const navPos = navPosition(navIds, task.id);
+  // What the origin list still shows (nav.statuses; the fallback order only
+  // holds open tasks), read from the live tasks cache so ids settled or
+  // deleted since the list was opened are out of the arrows, of `n/total`
+  // and of the auto-advance.
+  const aliveIds = aliveNavIds(
+    allTasks,
+    task.id,
+    nav?.statuses ?? OPEN_STATUSES
+  );
+  const navPos = navPosition(liveNavIds(navIds, task.id, aliveIds), task.id);
 
   const { data: seqEdges = [] } = useTasksSequence();
   const tasksById = useMemo(
@@ -795,16 +805,8 @@ export default function TaskDetailModal({
 
   // Where to land after this task is done/cancelled/deleted — computed
   // before the mutation fires, since a deleted task is gone from every
-  // query's cache once it settles. "Alive" follows what the origin list
-  // shows (nav.statuses), read from the live tasks cache so ids settled
-  // earlier in this same navigation session are judged by their current
-  // status. The fallback order only holds open tasks.
+  // query's cache once it settles.
   function nextAfterSettle(): Id | null {
-    const aliveIds = aliveNavIds(
-      allTasks,
-      task.id,
-      nav?.statuses ?? OPEN_STATUSES
-    );
     return advanceAfterSettle(navIds, task.id, aliveIds);
   }
 

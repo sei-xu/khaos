@@ -3,6 +3,7 @@ import {
   navPosition,
   advanceAfterSettle,
   aliveNavIds,
+  liveNavIds,
   dayBacklogOrder,
 } from './taskNavigation';
 import { OPEN_STATUSES, STATUSES } from './constants';
@@ -131,6 +132,62 @@ describe('aliveNavIds', () => {
       task('b', 'todo', '2026-12-01T00:00:00Z'),
     ];
     expect(aliveNavIds(withDeleted, 'a', STATUSES)).toEqual(new Set());
+  });
+});
+
+describe('liveNavIds', () => {
+  const navPosFor = (current: string, tasks: Task[]) =>
+    navPosition(
+      liveNavIds(
+        ['a', 'b', 'c'],
+        current,
+        aliveNavIds(tasks, current, OPEN_STATUSES)
+      ),
+      current
+    );
+
+  it('does not step back onto a task settled out of the list', () => {
+    const tasks = [task('a', 'done'), task('b', 'todo'), task('c', 'todo')];
+    expect(navPosFor('b', tasks)).toEqual({
+      index: 1,
+      total: 2,
+      prevId: null,
+      nextId: 'c',
+    });
+  });
+
+  it('skips settled and deleted neighbors, and unknown ids', () => {
+    const tasks = [
+      task('a', 'todo'),
+      task('b', 'todo', '2026-12-01T00:00:00Z'),
+      task('c', 'todo'),
+    ];
+    expect(navPosFor('a', tasks).nextId).toBe('c');
+    expect(navPosFor('c', [task('c', 'todo')])).toEqual({
+      index: 1,
+      total: 1,
+      prevId: null,
+      nextId: null,
+    });
+  });
+
+  it('keeps the current task in place when it is itself settled', () => {
+    const tasks = [task('a', 'todo'), task('b', 'done'), task('c', 'todo')];
+    expect(navPosFor('b', tasks)).toEqual({
+      index: 2,
+      total: 3,
+      prevId: 'a',
+      nextId: 'c',
+    });
+  });
+
+  it('keeps settled tasks for a list that shows them', () => {
+    const alive = aliveNavIds(
+      [task('a', 'done'), task('b', 'done')],
+      'b',
+      STATUSES
+    );
+    expect(liveNavIds(['a', 'b'], 'b', alive)).toEqual(['a', 'b']);
   });
 });
 
