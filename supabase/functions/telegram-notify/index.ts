@@ -41,6 +41,7 @@ import {
   findDryWindows,
   suggestDeparture,
   clothingAdviceFrom,
+  dryWindowRange,
 } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
 import {
@@ -119,16 +120,15 @@ function localDate(): string {
 // never a failed/delayed digest (the task digest is the point of the
 // message).
 
-// "HH:mm–HH:mm" for a dry window, by index into the day's hourly series.
-// The end is exclusive (start of the next hour), since each index covers a
-// full hour: [startIndex, endIndex] means dry through the end of endIndex's
-// hour, not just up to its start.
+// "HH:mm–HH:mm" for a dry window, by index into the day's hourly series —
+// the exclusive-end convention itself lives in advice.ts's dryWindowRange(),
+// shared with get_weather_forecast.
 function windowLabel(
   hours: HourPoint[],
   w: { startIndex: number; endIndex: number }
 ): string {
-  const end = hours[w.endIndex + 1]?.time.slice(-5) ?? '24:00';
-  return `${hours[w.startIndex].time.slice(-5)}–${end}`;
+  const { startTime, endTime } = dryWindowRange(hours, w);
+  return `${startTime.slice(-5)}–${endTime.slice(-5)}`;
 }
 
 interface ExternalEventRow {

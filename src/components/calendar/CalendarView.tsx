@@ -46,10 +46,16 @@ const WEATHER_ICON_BY_BUCKET: Record<WmoBucket, LucideIcon> = {
 
 // Hour nearest an event's start, for the per-event weather chip. Reads the
 // wall-clock hour in the user's configured timezone, same as the forecast's
-// own local-time hour keys.
-function nearestHour(hours: HourPoint[], date: Date): HourPoint | null {
+// own local-time hour keys — the zone is passed in because this runs once
+// per rendered event and getTimezone() re-reads localStorage (and scans
+// Intl.supportedValuesOf('timeZone')) on every call.
+function nearestHour(
+  hours: HourPoint[],
+  date: Date,
+  timezone: string
+): HourPoint | null {
   if (!hours.length) return null;
-  const key = localHourKey(date, getTimezone());
+  const key = localHourKey(date, timezone);
   return hours.find((h) => h.time === key) ?? hours[0];
 }
 
@@ -149,6 +155,7 @@ export default function CalendarView({
   const [daysToShow, setDaysToShow] = useState<number>(7);
   const [showLoggedTime, setShowLoggedTime] = useState(false);
   const now = useNow();
+  const timezone = getTimezone();
   const scrollRef = useRef<HTMLDivElement>(null);
   const days = useMemo(
     () => Array.from({ length: daysToShow }, (_, i) => addDays(anchor, i)),
@@ -615,7 +622,11 @@ export default function CalendarView({
                       {(ev.place_id || ev.location_text) &&
                         dayHours.length > 0 &&
                         (() => {
-                          const hour = nearestHour(dayHours, ev.start);
+                          const hour = nearestHour(
+                            dayHours,
+                            ev.start,
+                            timezone
+                          );
                           if (!hour || hour.temperature == null) return null;
                           return (
                             <span className="text-nyx-400 mt-0.5 shrink-0 truncate font-mono text-[10px]">

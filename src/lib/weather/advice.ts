@@ -157,3 +157,23 @@ export function clothingAdviceFrom(
     visible.some((h) => isRainProbable(h.precipitationProbability))
   );
 }
+
+// The window's wall-clock bounds, in the same "YYYY-MM-DDTHH:mm" shape
+// HourPoint.time has. The end is exclusive — the start of the hour after
+// endIndex — since each index covers a full hour: [startIndex, endIndex]
+// means dry *through the end of* endIndex's hour, not just up to its start.
+// A window ending on the last hour of the series has no next hour to read,
+// so it reports that day's "24:00". Shared because the digest block and
+// get_weather_forecast both need exactly this off-by-one and would
+// otherwise each re-derive it.
+export function dryWindowRange(
+  hours: HourPoint[],
+  window: DryWindow
+): { startTime: string; endTime: string } {
+  const startTime = hours[window.startIndex].time;
+  return {
+    startTime,
+    endTime:
+      hours[window.endIndex + 1]?.time ?? `${startTime.slice(0, 10)}T24:00`,
+  };
+}

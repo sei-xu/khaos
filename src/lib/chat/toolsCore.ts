@@ -8,6 +8,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   findDryWindows,
   clothingAdviceFrom,
+  dryWindowRange,
   type DryWindow,
 } from '../weather/advice.ts';
 import {
@@ -1518,8 +1519,7 @@ export async function executeTool(
         hours.length
           ? findDryWindows(hours).map((w) => ({
               ...w,
-              startTime: hours[w.startIndex].time,
-              endTime: hours[w.endIndex + 1]?.time ?? `${date}T24:00`,
+              ...dryWindowRange(hours, w),
             }))
           : [];
       // When `date` is today (in the host's timezone), clothing advice is

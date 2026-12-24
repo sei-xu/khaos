@@ -7,6 +7,7 @@ import {
   clothingBand,
   clothingAdvice,
   clothingAdviceFrom,
+  dryWindowRange,
   DRY_RAIN_PROB_MAX,
   DRY_PRECIP_MM_MAX,
   COLD_MAX_C,
@@ -227,5 +228,27 @@ describe('isRainProbable', () => {
   it('treats a missing reading as no rain', () => {
     expect(isRainProbable(null)).toBe(false);
     expect(isRainProbable(undefined)).toBe(false);
+  });
+});
+
+describe('dryWindowRange', () => {
+  const hours = [
+    hour({ time: '2026-11-26T09:00' }),
+    hour({ time: '2026-11-26T10:00' }),
+    hour({ time: '2026-11-26T11:00' }),
+  ];
+
+  it('reports an exclusive end: the start of the hour after endIndex', () => {
+    expect(dryWindowRange(hours, { startIndex: 0, endIndex: 1 })).toEqual({
+      startTime: '2026-11-26T09:00',
+      endTime: '2026-11-26T11:00',
+    });
+  });
+
+  it("falls back to that day's 24:00 when the window ends the series", () => {
+    expect(dryWindowRange(hours, { startIndex: 1, endIndex: 2 })).toEqual({
+      startTime: '2026-11-26T10:00',
+      endTime: '2026-11-26T24:00',
+    });
   });
 });
