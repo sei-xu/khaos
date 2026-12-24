@@ -1448,10 +1448,6 @@ COMMENT ON COLUMN "public"."events"."id" IS 'Primary key (UUID) of the event.';
 
 
 
-COMMENT ON COLUMN "public"."events"."location" IS 'Free-text location/address. A non-empty value marks the event "external" for weather purposes (per-event temperature/rain in the digest and calendar, instead of just the day''s). Synced bidirectionally with Google Calendar''s own location field, restricted to event_type = ''fixed''.';
-
-
-
 COMMENT ON COLUMN "public"."events"."task_id" IS 'Optional foreign key linking this event to a specific task.';
 
 
