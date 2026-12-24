@@ -40,8 +40,7 @@ import {
 import {
   findDryWindows,
   suggestDeparture,
-  clothingAdvice,
-  isRainProbable,
+  clothingAdviceFrom,
 } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
 import {
@@ -198,12 +197,10 @@ async function buildWeatherBlock(): Promise<string | null> {
     // Clothing advice is for what's left of the day, not hours already
     // past (e.g. the pre-dawn low the 08:00 digest will never see) — and so
     // is the rain flag feeding it, or a chuvisco at 04:00 with 0% chance the
-    // rest of the day still triggers "leve guarda-chuva" at 08:00.
-    const visibleHours = hours.slice(Math.max(nowIndex, 0));
-    const rainy = visibleHours.some((h) =>
-      isRainProbable(h.precipitationProbability)
-    );
-    const clothing = clothingAdvice(visibleHours, rainy);
+    // rest of the day still triggers "leve guarda-chuva" at 08:00. The
+    // recorte itself lives in advice.ts so get_weather_forecast applies the
+    // same one.
+    const clothing = clothingAdviceFrom(hours, nowIndex);
     const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
     const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
 

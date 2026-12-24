@@ -7,8 +7,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   findDryWindows,
-  clothingAdvice,
-  isRainProbable,
+  clothingAdviceFrom,
   type DryWindow,
 } from '../weather/advice.ts';
 import {
@@ -1524,20 +1523,18 @@ export async function executeTool(
             }))
           : [];
       // When `date` is today (in the host's timezone), clothing advice is
-      // for what's left of the day, not hours already past — same recorte
-      // as the digest block (telegram-notify/index.ts's buildWeatherBlock),
-      // so a question asked today doesn't get told "casaco" because of a
-      // 05:00 low that's already over.
-      let clothingHours = hours;
-      if (hours.length && date === localDateKey(new Date(), timezone)) {
-        const nowKey = localHourKey(new Date(), timezone);
-        const nowIndex = hours.findIndex((h) => h.time === nowKey);
-        if (nowIndex >= 0) clothingHours = hours.slice(nowIndex);
-      }
-      const clothing = clothingAdvice(
-        clothingHours,
-        clothingHours.some((h) => isRainProbable(h.precipitationProbability))
-      );
+      // for what's left of the day, not hours already past — clothingAdviceFrom
+      // applies the same recorte the digest block uses
+      // (telegram-notify/index.ts's buildWeatherBlock), so a question asked
+      // today doesn't get told "casaco" because of a 05:00 low that's
+      // already over. -1 = not today, i.e. the whole day counts.
+      const nowIndex =
+        hours.length && date === localDateKey(new Date(), timezone)
+          ? hours.findIndex(
+              (h) => h.time === localHourKey(new Date(), timezone)
+            )
+          : -1;
+      const clothing = clothingAdviceFrom(hours, nowIndex);
 
       return {
         location,

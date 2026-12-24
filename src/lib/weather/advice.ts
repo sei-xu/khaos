@@ -139,15 +139,21 @@ export function clothingAdvice(
   return rainProbable ? `${base} Leve guarda-chuva ou capa de chuva.` : base;
 }
 
-// Min/max of the hourly apparent-temperature series for a day — what
-// clothingAdvice() needs, since the daily Open-Meteo fields only carry air
-// temperature (see forecast.ts's DAILY_FIELDS).
-export function apparentTempRange(
-  hours: HourPoint[]
-): { min: number; max: number } | null {
-  const values = hours
-    .map((h) => h.apparentTemperature)
-    .filter((v): v is number => v !== null);
-  if (!values.length) return null;
-  return { min: Math.min(...values), max: Math.max(...values) };
+// clothingAdvice() for the part of the day that is still ahead: both the
+// series and the rain flag it feeds on are taken from `fromIndex` on. A
+// negative index means "the current hour is not in this series" (a day other
+// than today, or an hour the forecast does not carry) and keeps the whole
+// series. Every caller needs exactly this recorte and all of them must agree
+// on it — the digest block (telegram-notify) and get_weather_forecast would
+// otherwise each re-derive it, and a 05:00 low already past would advise
+// "casaco" at 08:00 in whichever of the two drifted.
+export function clothingAdviceFrom(
+  hours: HourPoint[],
+  fromIndex: number
+): string | null {
+  const visible = fromIndex > 0 ? hours.slice(fromIndex) : hours;
+  return clothingAdvice(
+    visible,
+    visible.some((h) => isRainProbable(h.precipitationProbability))
+  );
 }

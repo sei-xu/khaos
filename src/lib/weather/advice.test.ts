@@ -6,7 +6,7 @@ import {
   suggestDeparture,
   clothingBand,
   clothingAdvice,
-  apparentTempRange,
+  clothingAdviceFrom,
   DRY_RAIN_PROB_MAX,
   DRY_PRECIP_MM_MAX,
   COLD_MAX_C,
@@ -183,26 +183,38 @@ describe('clothingAdvice', () => {
   });
 });
 
-describe('apparentTempRange', () => {
-  it('returns the min and max apparent temperature across the hours', () => {
-    const hours = [
-      hour({ apparentTemperature: 8 }),
-      hour({ apparentTemperature: 16 }),
-      hour({ apparentTemperature: 12 }),
-    ];
-    expect(apparentTempRange(hours)).toEqual({ min: 8, max: 16 });
+describe('clothingAdviceFrom', () => {
+  const coldWetDawn = hour({
+    apparentTemperature: 5,
+    precipitationProbability: 90,
+  });
+  const warmDryAfternoon = hour({
+    apparentTemperature: 28,
+    precipitationProbability: 0,
   });
 
-  it('ignores null readings', () => {
-    const hours = [
-      hour({ apparentTemperature: null }),
-      hour({ apparentTemperature: 10 }),
-    ];
-    expect(apparentTempRange(hours)).toEqual({ min: 10, max: 10 });
+  it('ignores hours before fromIndex, in the series and in the rain flag', () => {
+    const advice = clothingAdviceFrom([coldWetDawn, warmDryAfternoon], 1);
+    expect(advice).toBe(clothingAdvice([warmDryAfternoon], false));
+    expect(advice).not.toContain('guarda-chuva');
   });
 
-  it('returns null when every reading is missing', () => {
-    expect(apparentTempRange([hour({ apparentTemperature: null })])).toBeNull();
+  it('keeps the whole series when fromIndex is negative (not today)', () => {
+    const advice = clothingAdviceFrom([coldWetDawn, warmDryAfternoon], -1);
+    expect(advice).toContain('frio');
+    expect(advice).toContain('guarda-chuva');
+  });
+
+  it('keeps the whole series when fromIndex is 0', () => {
+    expect(clothingAdviceFrom([coldWetDawn, warmDryAfternoon], 0)).toBe(
+      clothingAdviceFrom([coldWetDawn, warmDryAfternoon], -1)
+    );
+  });
+
+  it('returns null when the remaining hours carry no reading', () => {
+    expect(
+      clothingAdviceFrom([coldWetDawn, hour({ apparentTemperature: null })], 1)
+    ).toBeNull();
   });
 });
 
