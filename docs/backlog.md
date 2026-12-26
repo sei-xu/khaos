@@ -3451,6 +3451,14 @@ deste PR fica em 3.9.0, e a migration `20261221130000` continua sem colisão e
 posterior a todas as da `main`. Sem migration aplicada, deploy ou verificação
 manual no browser nesta passada.
 
+Bloqueante da revisão, corrigido em 2026-12-26: resposta HTML acima de 3900
+caracteres (o digest matinal é o caso provável) era cortada e o resto se
+perdia. A truncagem e o `repairHtmlCut` saíram; `splitMessage`
+(`telegramChunk.ts`) divide em várias mensagens sem partir tag, entidade,
+link ou emoji, e o teclado vai só na última. Um link que sozinho passe de 4096
+caracteres sai como o texto do rótulo. Falta deploy das Edge Functions e teste
+real no Telegram.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---

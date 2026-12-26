@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { findChunkEnd, repairHtmlCut } from './telegramChunk';
+import { findChunkEnd, splitMessage } from './telegramChunk';
 
 describe('findChunkEnd', () => {
   it('returns the text length when it already fits', () => {
@@ -28,27 +28,41 @@ describe('findChunkEnd', () => {
   });
 });
 
-describe('repairHtmlCut', () => {
-  it('closes an <a> whose </a> fell past the cut', () => {
-    // The shape a truncated reply hits: the limit lands in the middle of a
-    // link label, where findChunkEnd sees nothing "inside a tag" and cuts.
-    const full = `<a href="https://example.com/p">Nome bem comprido da task</a> resto`;
-    const end = findChunkEnd(full, 40);
-    expect(repairHtmlCut(full.slice(0, end))).toBe(
-      '<a href="https://example.com/p">Nome </a>'
-    );
+describe('splitMessage', () => {
+  const link = '<a href="https://example.com/p">Nome bem comprido da task</a>';
+  const openTags = (part: string) => (part.match(/<a\b/g) ?? []).length;
+  const closeTags = (part: string) => (part.match(/<\/a>/g) ?? []).length;
+
+  it('keeps every word of a long answer, in parts within the limit', () => {
+    const text = Array.from({ length: 2000 }, (_, i) => `w${i}`).join(' ');
+    const parts = splitMessage(text, 4096);
+    expect(parts.length).toBeGreaterThan(1);
+    expect(parts.every((part) => part.length <= 4096)).toBe(true);
+    expect(parts.join('')).toBe(text);
   });
 
-  it('drops a half-written tag at the end', () => {
-    expect(repairHtmlCut('texto <a href="https://exa')).toBe('texto ');
+  it('moves a link whose label straddles the limit to the next part', () => {
+    const parts = splitMessage(`${'x'.repeat(30)} ${link} fim`, 80);
+    expect(parts).toEqual([`${'x'.repeat(30)} `, `${link} fim`]);
   });
 
-  it('drops a half-written entity at the end', () => {
-    expect(repairHtmlCut('a &amp; b &a')).toBe('a &amp; b ');
+  it('never leaves a tag open when there is no space outside the links', () => {
+    const parts = splitMessage(`${link}${link}${link}`, 100);
+    expect(parts).toEqual([link, link, link]);
+    expect(parts.every((p) => openTags(p) === closeTags(p))).toBe(true);
   });
 
-  it('leaves well-formed HTML untouched', () => {
-    const ok = 'feito: <a href="https://example.com/p">Task</a> &amp; mais';
-    expect(repairHtmlCut(ok)).toBe(ok);
+  it('sends the bare label of a link too big for any part', () => {
+    const parts = splitMessage(link, 20);
+    expect(parts.join('')).toBe('Nome bem comprido da task');
+    expect(parts.every((part) => part.length <= 20)).toBe(true);
+  });
+
+  it('never splits an entity or a surrogate pair on a hard cut', () => {
+    expect(splitMessage('xxxxxxxx&amp;yy', 10)).toEqual([
+      'xxxxxxxx',
+      '&amp;yy',
+    ]);
+    expect(splitMessage('abc\u{1F600}d', 4)).toEqual(['abc', '\u{1F600}d']);
   });
 });

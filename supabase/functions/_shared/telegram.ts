@@ -2,7 +2,7 @@
 // scheduled notifier (telegram-notify).
 
 import type { InlineKeyboardButton } from './telegramRender.ts';
-import { findChunkEnd, repairHtmlCut } from './telegramChunk.ts';
+import { splitMessage } from './telegramChunk.ts';
 
 const BOT_TOKEN = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
 
@@ -16,12 +16,6 @@ export const ALLOWED_CHAT_IDS: string[] = (
 export const ALLOWED_CHAT_ID_SET = new Set(ALLOWED_CHAT_IDS);
 
 const TELEGRAM_MAX_CHARS = 4096;
-// Truncate HTML replies well under the real limit — the agent's answers
-// are meant to be short, so one running past ~3900 chars is already a
-// symptom. Keeping replies this short makes the tag-aware chunking below a
-// safety net rather than the normal path.
-const HTML_TRUNCATE_CHARS = 3900;
-
 export async function tg(
   method: string,
   payload: Record<string, unknown>
@@ -55,26 +49,11 @@ export async function sendMessage(
   text: string,
   opts: { html?: boolean; inlineKeyboard?: InlineKeyboardButton[][] } = {}
 ): Promise<void> {
-  let clean = stripTokens(text) || '(no response)';
-  if (opts.html && clean.length > HTML_TRUNCATE_CHARS) {
-    const end = findChunkEnd(clean, HTML_TRUNCATE_CHARS);
-    clean = `${repairHtmlCut(clean.slice(0, end))}…`;
-  }
-  // Telegram caps a single message at 4096 chars; chunk longer answers,
-  // preferring a break that doesn't fall inside an HTML tag or entity. An
-  // HTML reply is already truncated under that cap above, so it is always a
-  // single chunk here — which is why no repairHtmlCut is needed per chunk
-  // (and must not be: closing an <a> in one chunk would leave the next one
-  // starting with an orphaned </a>). The
-  // keyboard (if any) only makes sense attached to the last chunk — it's
-  // the reply to this specific message.
-  const chunks: string[] = [];
-  let rest = clean;
-  while (rest.length) {
-    const end = findChunkEnd(rest, TELEGRAM_MAX_CHARS);
-    chunks.push(rest.slice(0, end));
-    rest = rest.slice(end).replace(/^[\n ]+/, '');
-  }
+  const clean = stripTokens(text) || '(no response)';
+  // Telegram caps a single message at 4096 chars, so a longer answer goes out
+  // as several, in order. The keyboard (if any) is attached to the last one
+  // only — that's where the question it answers is.
+  const chunks = splitMessage(clean, TELEGRAM_MAX_CHARS);
   for (let i = 0; i < chunks.length; i++) {
     const payload: Record<string, unknown> = {
       chat_id: chatId,
