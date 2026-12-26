@@ -3224,6 +3224,23 @@ mesmo liquidada. O filtro olha status e exclusão: sair da lista por outro
 motivo (desmarcar de hoje, tirar do backlog) não muda a ordem. Coberto por
 testes unitários; sem verificação manual no browser.
 
+Revisão do PR #106 (2026-12-26): aplicado direto no branch (nenhuma mudança
+de comportamento) — `aliveNavIds` varria o cache inteiro de tarefas e montava
+um `Set` a cada render do modal, que re-renderiza a cada tecla dos drafts
+locais (nome, estimativa, item de checklist); agora é `useMemo`, junto do
+`navPosition` que depende dele. No mesmo commit, `SectionColumn` deixou de
+ter `visibleTasks.map((t) => t.id)` duas vezes: `sectionIds` passou a ser
+declarado antes do `rail` e o `buildSequenceRail` o reusa. Typecheck, lint e
+testes limpos; sem verificação manual (sessão não interativa).
+
+Achado da mesma passada, **aguardando decisão do dono** (comentado no PR, não
+aplicado por mudar comportamento): `StatusPicker` dispara `onChange` também no
+chip que já está ativo, então clicar em Done numa tarefa já Done cai no ramo
+novo de liquidação e faz o modal pular para outra tarefa (ou fechar) sem nada
+ter mudado — alcançável nas listas que exibem tarefa liquidada (seção de
+projeto, filtro "all"/"done"/"cancelled", coluna Done do Kanban). Recomendado
+guardar o ramo novo com `status !== task.status`.
+
 Pendente: o usuário dizer **"approved"**.
 
 ---
