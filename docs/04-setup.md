@@ -88,6 +88,7 @@ supabase functions deploy telegram-notify
 supabase functions deploy oversight-agent
 supabase functions deploy google-calendar-oauth
 supabase functions deploy google-calendar-sync
+supabase functions deploy place-autocomplete
 ```
 
 - **Secrets das Edge Functions** (nunca em `.env` do frontend):
@@ -103,6 +104,9 @@ supabase secrets set GOOGLE_CLIENT_ID=...
 supabase secrets set GOOGLE_CLIENT_SECRET=...
 supabase secrets set GOOGLE_OAUTH_REDIRECT_URI=https://<project-ref>.supabase.co/functions/v1/google-calendar-oauth
 supabase secrets set GOOGLE_OAUTH_SETUP_SECRET=$(openssl rand -hex 32)
+supabase secrets set PLACE_AUTOCOMPLETE_PROVIDER=photon          # opcional, é o default ('photon' | 'google' | 'none')
+supabase secrets set PLACE_AUTOCOMPLETE_PHOTON_URL=https://...   # opcional, instância própria do Photon
+supabase secrets set GOOGLE_PLACES_API_KEY=...                   # só se PLACE_AUTOCOMPLETE_PROVIDER=google
 ```
 
 Setup completo do bot do Telegram (webhook, allowlist, cron do digest e dos
