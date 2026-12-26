@@ -6,6 +6,20 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  findDryWindows,
+  clothingAdviceFrom,
+  dryWindowRange,
+  type DryWindow,
+} from '../weather/advice.ts';
+import {
+  getDayForecast,
+  getHoursForDate,
+  type Forecast,
+} from '../weather/forecast.ts';
+import { wmoLabel } from '../weather/wmo.ts';
+import type { WeatherLocation } from '../weather/location.ts';
+import { localDateKey, localHourKey } from '../weather/localTime.ts';
+import {
   defaultWindow,
   defaultWindowEnd,
   materializeRoutines,
@@ -20,10 +34,25 @@ import {
 // Everything the tool executor needs from its host, injected rather than
 // imported: the browser app supplies its anon-key client (src/lib/chat/tools.ts)
 // and the Telegram Edge Function supplies its service-role client. Keeping this
-// module import-free at runtime is what lets Deno bundle it unchanged.
+// module import-free at runtime is what lets Deno bundle it unchanged — the
+// weather/* modules above are an exception by design: pure TS, zero browser/
+// Deno globals, same "shared core" pattern as this file itself.
 export interface ToolDeps {
   db: SupabaseClient;
   searchSchema: (query: string) => unknown;
+  // Only get_weather_forecast needs these — both hosts resolve their own
+  // location (stored row -> env vars -> geocode the timezone's city; see
+  // src/lib/weather/location.ts) and know their own timezone.
+  resolveWeatherLocation?: () => Promise<WeatherLocation | null>;
+  fetchForecast?: (
+    latitude: number,
+    longitude: number,
+    timezone: string
+  ) => Promise<Forecast>;
+  // Zone get_weather_forecast reports the forecast in — the user's actual
+  // device/app zone, not the fixed routine-grid zone below. Falls back to
+  // `timezone` (and then 'UTC') only on a host that doesn't supply one.
+  weatherTimezone?: string;
   // IANA zone used by materialize_routines to resolve preferred_time into a
   // concrete instant (src/lib/routines/occurrences.ts). The Telegram/cron
   // side passes its own TIMEZONE constant; the browser binding
@@ -155,7 +184,7 @@ const looseFiltersSchema = {
 // in ("whenever you use a tool to modify an entity's status, priority, due
 // date, or estimate, you must... provide it in the 'reason' parameter") —
 // that instruction predates this property actually existing on the schema,
-// so it was silently a no-op until now. See the stampAssistantMoments()
+// so it was silently a no-op until now. See the attachMomentNote()
 // executor below for how it reaches the resulting moment row.
 const reasonSchema = {
   type: 'string',
@@ -306,6 +335,26 @@ export const READ_TOOL_DEFINITIONS: Anthropic.Tool[] = [
         },
       },
       required: ['table'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'get_weather_forecast',
+    description:
+      'Gets the weather forecast for the configured location (see the weather location picker next to the timezone picker, or env fallback) — up to 7 days ahead, from today (no history), from Open-Meteo. ' +
+      'Without "date", returns one summary row per day in the forecast horizon (min/max temperature, max rain probability, a short condition label). ' +
+      'With "date", also returns that day\'s hourly series and its dry windows (contiguous hours with low rain probability/amount) — use this to answer things like "vai chover na hora do evento X?" or to suggest a dry time to leave/return. ' +
+      'A date outside the horizon (past, or more than ~7 days ahead) returns null for that day rather than invented data — say so plainly instead of guessing.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        date: {
+          type: 'string',
+          description:
+            "A specific day as 'YYYY-MM-DD', in the user's own timezone — compute it from the Temporal Context prefix rather than guessing. Omit to get the whole available horizon as daily summaries only.",
+        },
+      },
+      required: [],
       additionalProperties: false,
     },
   },
@@ -619,25 +668,27 @@ const MOMENT_ENTITY_ID_FIELD: Partial<Record<AllowedTable, string>> = {
   task_items: 'task_id',
 };
 
-// The insert/update trigger already logged a moment with moment_note null
-// and authored_by='user' by the time this runs (Postgres AFTER triggers fire
-// synchronously, before the client sees the response). This stamps
-// authored_by='assistant' on whichever of those moments resulted from *this*
-// call — unconditionally, so the DB-change watcher (changeWatcher.ts) can
-// tell the assistant's own writes apart from the user's and not loop back on
-// itself — and additionally attaches the model's reason as moment_note when
-// one was given. Scoped by affected row id, a `since` timestamp captured
-// just before the write, and moment_note still being null, so it can't reach
-// a moment from an unrelated request or overwrite a note someone already
-// gave. Best-effort: a failed stamp shouldn't undo a write that already
-// succeeded, so errors are swallowed here rather than thrown.
-async function stampAssistantMoments(
+// The insert/update trigger already logged a moment with the right
+// authored_by by the time this runs (Postgres AFTER triggers fire
+// synchronously, before the client sees the response, and insert_moment()
+// now reads authored_by straight off the request's `x-khaos-author` header
+// — see the migration that added that read): the DB-change watcher
+// (changeWatcher.ts) already sees 'assistant' on these without help from
+// here. The one thing left for this function to do is attach the model's
+// reason as moment_note, when one was given. Scoped by affected row id, a
+// `since` timestamp captured just before the write, and moment_note still
+// being null, so it can't reach a moment from an unrelated request or
+// overwrite a note someone already gave. Best-effort: a failed stamp
+// shouldn't undo a write that already succeeded, so errors are swallowed
+// here rather than thrown.
+async function attachMomentNote(
   db: SupabaseClient,
   table: AllowedTable,
   rows: unknown,
   reason: unknown,
   since: string
 ): Promise<void> {
+  if (typeof reason !== 'string' || !reason.trim()) return;
   const entityColumn = MOMENT_ENTITY_COLUMN[table];
   if (!entityColumn) return;
   const idField = MOMENT_ENTITY_ID_FIELD[table] ?? 'id';
@@ -651,16 +702,13 @@ async function stampAssistantMoments(
   );
   if (!ids.length) return;
 
-  const patch: Record<string, unknown> = { authored_by: 'assistant' };
-  if (typeof reason === 'string' && reason.trim()) patch.moment_note = reason;
-
   const { error } = await db
     .from('moments')
-    .update(patch)
+    .update({ moment_note: reason })
     .in(entityColumn, ids)
     .gte('created_at', since)
     .is('moment_note', null);
-  if (error) console.error('stampAssistantMoments failed', error.message);
+  if (error) console.error('attachMomentNote failed', error.message);
 }
 
 // Mirrors rangeDurationMinutes() in src/lib/range.ts, duplicated rather than
@@ -1277,7 +1325,7 @@ export async function executeTool(
         .insert(coerceValues(args) as never)
         .select();
       if (error) throw new Error(error.message);
-      await stampAssistantMoments(db, a.table, data, a.reason, since);
+      await attachMomentNote(db, a.table, data, a.reason, since);
       const rematerialized =
         a.table === 'routines'
           ? await rematerializeRoutinesWindow(db, deps.timezone)
@@ -1296,7 +1344,7 @@ export async function executeTool(
       q = applyFilters(q, coerceFilters(a.filters));
       const { data, error } = await q.select();
       if (error) throw new Error(error.message);
-      await stampAssistantMoments(db, a.table, data, a.reason, since);
+      await attachMomentNote(db, a.table, data, a.reason, since);
       const rematerialized =
         a.table === 'routines'
           ? await rematerializeRoutinesWindow(db, deps.timezone)
@@ -1434,6 +1482,72 @@ export async function executeTool(
         .limit(lim);
       if (error) throw new Error(error.message);
       return { notes: cleanPayload(data ?? []) };
+    }
+    case 'get_weather_forecast': {
+      const a = args as { date?: unknown };
+      const date = typeof a.date === 'string' ? a.date : undefined;
+
+      if (!deps.resolveWeatherLocation || !deps.fetchForecast) {
+        return { error: 'weather is not configured on this host' };
+      }
+      const location = await deps.resolveWeatherLocation();
+      if (!location) {
+        return { error: 'no weather location configured yet' };
+      }
+      const timezone = deps.weatherTimezone ?? deps.timezone ?? 'UTC';
+      const forecast = await deps.fetchForecast(
+        location.latitude,
+        location.longitude,
+        timezone
+      );
+
+      if (!date) {
+        const days = forecast.days.map((d) => ({
+          date: d.date,
+          condition: wmoLabel(d.weatherCode),
+          tempMin: d.tempMin,
+          tempMax: d.tempMax,
+          precipitationProbabilityMax: d.precipitationProbabilityMax,
+        }));
+        return { location, timezone, days };
+      }
+
+      const day = getDayForecast(forecast, date);
+      const hours = getHoursForDate(forecast, date);
+      const dryWindows: (DryWindow & { startTime: string; endTime: string })[] =
+        hours.length
+          ? findDryWindows(hours).map((w) => ({
+              ...w,
+              ...dryWindowRange(hours, w),
+            }))
+          : [];
+      // When `date` is today (in the host's timezone), clothing advice is
+      // for what's left of the day, not hours already past — clothingAdviceFrom
+      // applies the same recorte the digest block uses
+      // (telegram-notify/index.ts's buildWeatherBlock), so a question asked
+      // today doesn't get told "casaco" because of a 05:00 low that's
+      // already over. -1 = not today, i.e. the whole day counts.
+      const nowIndex =
+        hours.length && date === localDateKey(new Date(), timezone)
+          ? hours.findIndex(
+              (h) => h.time === localHourKey(new Date(), timezone)
+            )
+          : -1;
+      const clothing = clothingAdviceFrom(hours, nowIndex);
+
+      return {
+        location,
+        timezone,
+        requestedDate: date,
+        day,
+        hours: hours.map((h) => ({
+          time: h.time,
+          temperature: h.temperature,
+          precipitationProbability: h.precipitationProbability,
+        })),
+        dryWindows,
+        clothingAdvice: clothing,
+      };
     }
     default:
       throw new Error(`Unknown tool "${name}"`);

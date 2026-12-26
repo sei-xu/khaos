@@ -308,6 +308,28 @@ ler esta tabela, só o service role usado pelas Edge Functions
 (`SECURITY DEFINER`) expõe só `{ connected, calendar_id, last_sync_at,
 last_error }` para a UI — nunca os tokens.
 
+### `weather_location`
+
+Singleton (mesmo padrão `id boolean` fixo em `true` de
+`google_calendar_account`) com a única localização (latitude/longitude)
+usada pelo recurso de clima — digest, `get_weather_forecast` e calendário.
+RLS habilitada com policy "allow all" (ao contrário de
+`google_calendar_account`: não guarda token, e o browser precisa ler/
+escrever para o city picker ao lado do `TimezonePicker`).
+
+| Coluna | Tipo | Descrição |
+| --- | --- | --- |
+| id | boolean PK | Sempre `true` |
+| latitude, longitude | double precision | |
+| label | text | Nome legível mostrado no picker, ex. "São Paulo, BR" |
+| updated_at | timestamptz | |
+
+Resolvida em cascata quando vazia — linha desta tabela → env vars
+(`VITE_WEATHER_LAT`/`LON` no browser, `WEATHER_LAT`/`LON` na edge function)
+→ geocodifica a cidade do timezone configurado (`src/lib/weather/
+location.ts`), persistindo o resultado aqui. Ver
+[Clima](03-ai.md#clima-digest-get_weather_forecast-e-calendário).
+
 ### `google_calendar_sync_log`
 
 Trace append-only do que cada execução de `google-calendar-sync` fez —
@@ -418,10 +440,19 @@ quando `name`/`section_id`(`project_id` para sections) de fato mudam, não em
 todo UPDATE.
 
 Toda escrita feita pelo assistente via `insert_row`/`update_rows` tem seus
-moments resultantes marcados `authored_by = 'assistant'` logo depois do
-INSERT (ver `stampAssistantMoments` em `src/lib/chat/toolsCore.ts`) — é o que
-permite ao watcher reativo (abaixo) distinguir uma mudança do usuário de um
-eco da própria escrita do assistente.
+moments resultantes marcados `authored_by = 'assistant'` **no próprio
+INSERT**: o executor de tools usa um client Supabase que manda
+`x-khaos-author: assistant` em toda requisição (`src/lib/chat/tools.ts` no
+browser, `toolDb` em `supabase/functions/_shared/khaos.ts` no Telegram) e
+`insert_moment()` lê esse header de `request.headers` para decidir o valor
+da coluna; qualquer outra origem (SQL direto, o client user-facing do app)
+cai no default `'user'`. É o que permite ao watcher reativo (abaixo)
+distinguir uma mudança do usuário de um eco da própria escrita do
+assistente — e, porque o valor já vem correto no INSERT, o payload Realtime
+que o watcher vê também já vem correto, sem a janela de corrida que existia
+quando isso era um UPDATE posterior. `attachMomentNote`
+(`src/lib/chat/toolsCore.ts`) ainda roda depois do write, mas só para
+anexar o `reason` do modelo como `moment_note`.
 
 ### `assistant_nudges`
 
