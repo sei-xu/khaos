@@ -3137,9 +3137,13 @@ nenhum PR recente — é um limite estrutural atingido quando a base passou de
 
 **Correção.** Novo helper puro `src/lib/api/fetchAll.ts`
 (`fetchAllPages(makePage)`): lê em páginas de 1000 linhas via `.range()`,
-acumulando até uma página voltar com menos de 1000, propaga o erro da
-primeira página que falhar, e tem um teto duro de 50 páginas (50 mil linhas)
-contra loop infinito se o backend devolver páginas cheias indefinidamente.
+pedindo contagem exata (`{ count: 'exact' }`) só na primeira página para
+saber de antemão quantas linhas esperar, e continua paginando até acumular
+esse total — uma página curta (ex.: `db-max-rows` reduzido abaixo de 1000)
+não é mais lida como fim dos dados. Quando a contagem não vem, cai de volta
+para parar na primeira página curta. Propaga o erro da primeira página que
+falhar, e tem um teto duro de 50 páginas (50 mil linhas) contra loop
+infinito se o backend nunca devolver nem a contagem nem uma página curta.
 Aplicado em `tasksApi.list()` (`.order('id')` — é a correção do bug
 relatado), `momentsApi.latestTaskStatusChanges()` e
 `momentsApi.taskIdsMarkedPast()` (mantêm `.order('created_at', desc)` e
@@ -3151,14 +3155,16 @@ correrem risco de passar do teto.
 Testes novos: `src/lib/api/fetchAll.test.ts` (vitest), com um
 query-builder falso cobrindo: página curta numa única requisição; 1060
 linhas em duas requisições nos ranges certos; múltiplo exato de 1000 (2000
-linhas) sem duplicar nem perder linha na terceira página vazia; erro na
-segunda página propagado em vez de resultado parcial; e o teto de páginas
-interrompendo um backend que sempre devolve páginas cheias. É lógica pura
-com ramos e limiar — o caso que o `CLAUDE.md` pede para cobrir com teste
-automatizado.
+linhas) sem uma terceira requisição vazia (`callCount() === 2`); `db-max-rows`
+reduzido abaixo de 1000 (toda página volta curta mas a contagem total é
+maior) falhando alto em vez de truncar silenciosamente; erro na segunda
+página propagado em vez de resultado parcial; e o teto de páginas
+interrompendo um backend sem contagem que sempre devolve páginas cheias. É
+lógica pura com ramos e limiar — o caso que o `CLAUDE.md` pede para cobrir
+com teste automatizado.
 
 Validado com `npm run typecheck`, `npm run lint` (zero warnings),
-`npm run test` (117 testes, suíte inteira) e `npm run build`. Não validado
+`npm run test` (118 testes, suíte inteira) e `npm run build`. Não validado
 nesta sessão, por falta de acesso ao app real a partir daqui: abrir o
 projeto Staging Academy e confirmar visualmente que a tarefa "teste" e as
 demais aparecem na seção "Administrativo", e que uma tarefa nova aparece na
