@@ -1,5 +1,6 @@
 import { supabase } from '../supabaseClient';
 import { edgesFromOrder } from '../reorder';
+import { assertNotTruncated, fetchAllByCursor } from './fetchAll';
 import type {
   Field,
   FieldPatch,
@@ -180,12 +181,21 @@ export const sectionsSequenceApi = {
 
 // ---------- Tasks ----------
 export const tasksApi = {
+  // Paginated by `id` (keyset — see fetchAll.ts): 'tasks' has grown past
+  // PostgREST's default 1000-row cap (db-max-rows), so a plain .select('*')
+  // silently truncates. The cursor is the uuid primary key rather than an
+  // offset window, so creating or soft-deleting a task mid-read — the very
+  // thing the reported bug was about — can't shift a later page and drop a
+  // row that was already on its way.
   list: async (): Promise<Task[]> => {
-    const response = await supabase
-      .from('tasks')
-      .select('*')
-      .is('deleted_at', null);
-    return unwrap(response);
+    return fetchAllByCursor<Task>(
+      async (after, size) => {
+        const base = supabase.from('tasks').select('*').is('deleted_at', null);
+        const scoped = after === null ? base : base.gt('id', after);
+        return scoped.order('id', { ascending: true }).limit(size);
+      },
+      (task) => task.id
+    );
   },
   listBySection: async (sectionId: Id): Promise<Task[]> => {
     const response = await supabase
@@ -232,9 +242,19 @@ export const tasksApi = {
 };
 
 export const tasksSequenceApi = {
+  // Not paginated: 287 rows today, far below PostgREST's 1000-row cap, and
+  // the primary key is the (task_previous, task_next) *pair* — there is no
+  // single unique column to use as a keyset cursor, and a composite cursor
+  // here would mean a hand-written .or() filter string for a table that
+  // never splits into two pages. The count guard turns a future crossing of
+  // the cap into a loud error instead of silently missing dependency edges
+  // (which would show tasks as unblocked when they aren't).
   list: async (): Promise<TasksSequence[]> => {
-    const response = await supabase.from('tasks_sequence').select('*');
-    return unwrap(response);
+    const { data, error, count } = await supabase
+      .from('tasks_sequence')
+      .select('*', { count: 'exact' });
+    if (error) throw error;
+    return assertNotTruncated('tasksSequenceApi.list', data ?? [], count);
   },
 };
 
