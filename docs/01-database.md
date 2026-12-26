@@ -237,10 +237,11 @@ sem endereço, o **nome** do place) ganha de `location_text` — `place_id` e
 `location_text` são mutuamente exclusivos na linha (`events_place_id_location_text_exclusive`),
 então a ordem só importa enquanto esse invariante não for garantido em todo
 código que escreve a linha. Sem nenhum dos dois, a chave `location` é
-**omitida** do corpo quando o evento ainda não tem `google_event_id` (criação); numa
-atualização (`PATCH`), vai como `location: ""` em vez de omitida — o `If-Match`
-com o etag já garante que ninguém mexeu no Google desde o último sync, então
-não há risco de apagar um local concorrente. No pull, tenta casar o `location`
+**omitida** do corpo, a não ser numa atualização (`PATCH`) de uma linha com
+`google_location` preenchido, em que vai como `location: ""` para apagar o local
+no Google. Com `google_location` nulo (eventos importados antes de
+`place_id`/`location_text` existirem), omitir preserva o local do Google, e o
+que vier na resposta é gravado em `place_id`/`location_text`. No pull, tenta casar o `location`
 recebido com o
 endereço **ou o nome** de um `place` cadastrado (match exato, sem espaços nas
 pontas, case-insensitive); se achar, grava `place_id` e zera

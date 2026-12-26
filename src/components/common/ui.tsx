@@ -513,6 +513,11 @@ interface ModalProps {
   onClose: () => void;
   onSubmit?: () => void;
   title: ReactNode;
+  // When given, the header becomes two lines: the title alone on the
+  // first (so it never has to share width with badges/toggles), actions
+  // + the close button on the second. Without it, the header stays the
+  // single title+close row it's always been.
+  actions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   width?: string;
@@ -523,6 +528,7 @@ export function Modal({
   onClose,
   onSubmit,
   title,
+  actions,
   children,
   footer,
   width = 'max-w-lg',
@@ -574,13 +580,27 @@ export function Modal({
         )}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="border-nyx-700 flex items-center justify-between border-b px-5 py-4">
-          <h2 className="font-display text-nyx-100 min-w-0 flex-1 text-display">
-            {title}
-          </h2>
-          <IconButton label="Close" onClick={onClose}>
-            <X size={18} />
-          </IconButton>
+        <div className="border-nyx-700 border-b px-5 py-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-nyx-100 min-w-0 flex-1 truncate text-display">
+              {title}
+            </h2>
+            {!actions && (
+              <IconButton label="Close" onClick={onClose}>
+                <X size={18} />
+              </IconButton>
+            )}
+          </div>
+          {actions && (
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                {actions}
+              </div>
+              <IconButton label="Close" onClick={onClose}>
+                <X size={18} />
+              </IconButton>
+            </div>
+          )}
         </div>
         <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
         {footer && (

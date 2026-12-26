@@ -10,6 +10,8 @@ import {
   X,
   CornerUpLeft,
   CornerDownRight,
+  ChevronLeft,
+  ChevronRight,
   Flag,
   Target,
   DraftingCompass,
@@ -76,10 +78,20 @@ import {
 import {
   useBacklogMutations,
   useBacklogPosition,
+  useBacklogTasks,
 } from '../../hooks/useBacklog';
 import { useTaskSequence, useSequenceMutations } from '../../hooks/useSequence';
 import { useDebouncedField } from '../../hooks/useDebouncedField';
 import { wouldCreateCycle } from '../../lib/sequenceGraph';
+import { OPEN_STATUSES } from '../../lib/constants';
+import {
+  navPosition,
+  advanceAfterSettle,
+  aliveNavIds,
+  liveNavIds,
+  dayBacklogOrder,
+  type TaskNav,
+} from '../../lib/taskNavigation';
 import type {
   Id,
   Moment,
@@ -482,7 +494,16 @@ interface TaskDetailModalProps {
   taskId: Id;
   task: Task;
   onClose: () => void;
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
+  // The ordered list of task ids the modal was opened from (the list/
+  // board/backlog the user was looking at) — attached by the container
+  // that opened it. Missing when opened directly (URL/reload) or from a
+  // context with no such list (e.g. QuickAddBar's own preview), in which
+  // case the Today/Backlog order below is used instead.
+  nav?: TaskNav;
+  // Required to show prev/next arrows at all — omit it (as QuickAddBar
+  // does) to hide navigation entirely, even with a fallback order handy.
+  onNavigate?: (taskId: Id) => void;
 }
 
 export default function TaskDetailModal({
@@ -490,6 +511,8 @@ export default function TaskDetailModal({
   task,
   onClose,
   onOpenTask,
+  nav,
+  onNavigate,
 }: TaskDetailModalProps) {
   const { update, remove } = useTaskMutations();
   useSyncActiveEntity('task', task.id, task.name);
@@ -517,8 +540,52 @@ export default function TaskDetailModal({
   const { add: addToBacklog, removeFromBacklog } = useBacklogMutations();
   const inBacklog = task.backlog_rank !== null;
   const backlogPosition = useBacklogPosition(task.id);
+  const backlogTasks = useBacklogTasks();
 
   const { data: allTasks = [] } = useTasks();
+
+  // Fallback nav when none was attached by the container that opened the
+  // modal (direct URL/reload, or a context with no displayed list, like
+  // QuickAddBar's just-created preview): today's marked tasks, then the
+  // rest of the open backlog queue. The today segment is ordered and
+  // filtered the same way Dashboard's Marked group is — queued tasks
+  // (already alive+open, since backlogTasks only holds those) by backlog
+  // rank, then unqueued marked tasks appended — rather than the raw
+  // insertion order of the `moments` rows behind todayTaskIds, which
+  // doesn't match anything the user sees and can include ids that are no
+  // longer open or alive.
+  const fallbackNavIds = useMemo(() => {
+    const queuedToday = backlogTasks.filter((t) => todayTaskIds?.has(t.id));
+    const queuedTodayIds = new Set(queuedToday.map((t) => t.id));
+    const unqueuedToday = allTasks.filter(
+      (t) =>
+        todayTaskIds?.has(t.id) &&
+        t.backlog_rank === null &&
+        OPEN_STATUSES.includes(t.status) &&
+        !queuedTodayIds.has(t.id)
+    );
+    return dayBacklogOrder(
+      [...queuedToday, ...unqueuedToday].map((t) => t.id),
+      backlogTasks.map((t) => t.id)
+    );
+  }, [todayTaskIds, backlogTasks, allTasks]);
+  const navIds = nav?.ids ?? fallbackNavIds;
+  // What the origin list still shows (nav.statuses; the fallback order only
+  // holds open tasks), read from the live tasks cache so ids settled or
+  // deleted since the list was opened are out of the arrows, of `n/total`
+  // and of the auto-advance.
+  // Memoized: the modal re-renders on every keystroke of its local drafts
+  // (name, estimate, checklist items), and this scans the whole tasks cache.
+  const navStatuses = nav?.statuses ?? OPEN_STATUSES;
+  const aliveIds = useMemo(
+    () => aliveNavIds(allTasks, task.id, navStatuses),
+    [allTasks, task.id, navStatuses]
+  );
+  const navPos = useMemo(
+    () => navPosition(liveNavIds(navIds, task.id, aliveIds), task.id),
+    [navIds, task.id, aliveIds]
+  );
+
   const { data: seqEdges = [] } = useTasksSequence();
   const tasksById = useMemo(
     () => new Map(allTasks.map((t) => [t.id, t])),
@@ -722,12 +789,40 @@ export default function TaskDetailModal({
   // single "Save" action, so "submit" means flushing whatever's pending —
   // blurring the focused field runs its existing onBlur commit, then the
   // debounce flushes catch anything still mid-timer — before closing.
-  function submitAndClose() {
+  function flushPending() {
     (document.activeElement as HTMLElement | null)?.blur();
     flushName();
     flushEstimate();
     createPendingItem();
+  }
+
+  function submitAndClose() {
+    flushPending();
     onClose();
+  }
+
+  // Same flush as submitAndClose, but hands off to the next/previous task
+  // instead of closing — used by the prev/next arrows below.
+  function flushAndNavigate(targetId: Id) {
+    flushPending();
+    onNavigate?.(targetId);
+  }
+
+  // Where to land after this task is done/cancelled/deleted — computed
+  // before the mutation fires, since a deleted task is gone from every
+  // query's cache once it settles.
+  function nextAfterSettle(): Id | null {
+    return advanceAfterSettle(navIds, task.id, aliveIds);
+  }
+
+  // No target left in the list -- or no onNavigate at all (QuickAddBar's
+  // preview, which deliberately has no navigation) -- means there is
+  // nowhere to hand off to, so close instead: without the onNavigate
+  // check the modal would stay open on a task that has just been deleted
+  // or settled out of view.
+  function settleAndAdvance(target: Id | null) {
+    if (target && onNavigate) onNavigate(target);
+    else onClose();
   }
 
   return (
@@ -736,7 +831,15 @@ export default function TaskDetailModal({
       onClose={onClose}
       onSubmit={submitAndClose}
       title={
-        <span className="flex min-w-0 items-center gap-2">
+        <TextInput
+          value={nameDraft}
+          onChange={(e) => setNameDraft(e.target.value)}
+          onBlur={flushName}
+          className="focus:bg-nyx-900! text-display! w-full border-0! bg-transparent! px-0! py-0! font-medium!"
+        />
+      }
+      actions={
+        <>
           <TodayToggle
             marked={markedToday}
             onToggle={() =>
@@ -752,13 +855,35 @@ export default function TaskDetailModal({
                 : addToBacklog.mutate(taskId)
             }
           />
-          <TextInput
-            value={nameDraft}
-            onChange={(e) => setNameDraft(e.target.value)}
-            onBlur={flushName}
-            className="focus:bg-nyx-900! text-display! w-full border-0! bg-transparent! px-0! py-0! font-medium!"
-          />
-        </span>
+          {Boolean(onNavigate) && navPos.index > 0 && (
+            <span
+              className="text-nyx-500 ml-auto flex shrink-0 items-center gap-1"
+              title={nav?.label ?? 'Day backlog'}
+            >
+              <button
+                type="button"
+                disabled={!navPos.prevId}
+                onClick={() => navPos.prevId && flushAndNavigate(navPos.prevId)}
+                className="hover:text-nyx-200 disabled:pointer-events-none disabled:opacity-30"
+                aria-label="Previous task"
+              >
+                <ChevronLeft size={15} />
+              </button>
+              <span className="text-caption font-mono tabular-nums">
+                {navPos.index}/{navPos.total}
+              </span>
+              <button
+                type="button"
+                disabled={!navPos.nextId}
+                onClick={() => navPos.nextId && flushAndNavigate(navPos.nextId)}
+                className="hover:text-nyx-200 disabled:pointer-events-none disabled:opacity-30"
+                aria-label="Next task"
+              >
+                <ChevronRight size={15} />
+              </button>
+            </span>
+          )}
+        </>
       }
       width="max-w-2xl"
     >
@@ -822,7 +947,24 @@ export default function TaskDetailModal({
             </label>
             <StatusPicker
               value={task.status}
-              onChange={(status) => patch({ status })}
+              onChange={(status) => {
+                // Settling the task (done/cancelled) advances to the next
+                // task still shown by the list the modal was opened from.
+                if (status === 'done' || status === 'cancelled') {
+                  // Same flush as submitAndClose/flushAndNavigate: the
+                  // modal is about to hand off to another task (or close),
+                  // and the remount discards anything still pending — a
+                  // typed-but-not-added checklist item would be lost.
+                  flushPending();
+                  const target = nextAfterSettle();
+                  update.mutate(
+                    { id: task.id, patch: { status } },
+                    { onSuccess: () => settleAndAdvance(target) }
+                  );
+                  return;
+                }
+                patch({ status });
+              }}
             />
           </div>
           <div className="min-w-0">
@@ -1454,7 +1596,12 @@ export default function TaskDetailModal({
 
         <div className="border-nyx-700 flex justify-end border-t pt-3.5">
           <button
-            onClick={() => remove.mutate(task.id, { onSuccess: onClose })}
+            onClick={() => {
+              const target = nextAfterSettle();
+              remove.mutate(task.id, {
+                onSuccess: () => settleAndAdvance(target),
+              });
+            }}
             className="text-nyx-500 hover:text-nyx-300 text-caption flex items-center gap-1"
           >
             <Trash2 size={13} /> Delete

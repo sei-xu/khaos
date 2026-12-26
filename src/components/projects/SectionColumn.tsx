@@ -41,12 +41,14 @@ import {
   type LinkDir,
   type LinkingState,
 } from './sequenceLinking';
+import type { TaskNav } from '../../lib/taskNavigation';
+import { STATUSES } from '../../lib/constants';
 import type { Id, Section, Task } from '../../lib/types';
 
 interface SectionColumnProps {
   section: Section;
   orderedTasks: Task[];
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
   dragHandleProps?: React.HTMLAttributes<HTMLSpanElement>;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -132,13 +134,17 @@ export default function SectionColumn({
     };
   }, [orderedTasks, section.is_infinite, statusMoments, todayTaskIds]);
 
+  const sectionIds = useMemo(
+    () => visibleTasks.map((t) => t.id),
+    [visibleTasks]
+  );
   const rail = useMemo(
     () =>
       buildSequenceRail(
-        visibleTasks.map((t) => t.id),
+        sectionIds,
         collapseHiddenEdges(seqEdges, hiddenTaskIds)
       ),
-    [visibleTasks, seqEdges, hiddenTaskIds]
+    [sectionIds, seqEdges, hiddenTaskIds]
   );
   const [newTaskName, setNewTaskName] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -334,7 +340,14 @@ export default function SectionColumn({
                   <div className="min-w-0 flex-1">
                     <TaskRow
                       task={task}
-                      onOpen={onOpenTask}
+                      onOpen={(t) =>
+                        onOpenTask(t, {
+                          label: `Section: ${section.name}`,
+                          ids: sectionIds,
+                          // Sections list settled tasks too.
+                          statuses: STATUSES,
+                        })
+                      }
                       fadeOpacity={fadeByTaskId.get(task.id)}
                     />
                   </div>
