@@ -574,12 +574,17 @@ export default function TaskDetailModal({
   // holds open tasks), read from the live tasks cache so ids settled or
   // deleted since the list was opened are out of the arrows, of `n/total`
   // and of the auto-advance.
-  const aliveIds = aliveNavIds(
-    allTasks,
-    task.id,
-    nav?.statuses ?? OPEN_STATUSES
+  // Memoized: the modal re-renders on every keystroke of its local drafts
+  // (name, estimate, checklist items), and this scans the whole tasks cache.
+  const navStatuses = nav?.statuses ?? OPEN_STATUSES;
+  const aliveIds = useMemo(
+    () => aliveNavIds(allTasks, task.id, navStatuses),
+    [allTasks, task.id, navStatuses]
   );
-  const navPos = navPosition(liveNavIds(navIds, task.id, aliveIds), task.id);
+  const navPos = useMemo(
+    () => navPosition(liveNavIds(navIds, task.id, aliveIds), task.id),
+    [navIds, task.id, aliveIds]
+  );
 
   const { data: seqEdges = [] } = useTasksSequence();
   const tasksById = useMemo(

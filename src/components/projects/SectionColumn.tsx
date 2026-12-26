@@ -134,17 +134,17 @@ export default function SectionColumn({
     };
   }, [orderedTasks, section.is_infinite, statusMoments, todayTaskIds]);
 
-  const rail = useMemo(
-    () =>
-      buildSequenceRail(
-        visibleTasks.map((t) => t.id),
-        collapseHiddenEdges(seqEdges, hiddenTaskIds)
-      ),
-    [visibleTasks, seqEdges, hiddenTaskIds]
-  );
   const sectionIds = useMemo(
     () => visibleTasks.map((t) => t.id),
     [visibleTasks]
+  );
+  const rail = useMemo(
+    () =>
+      buildSequenceRail(
+        sectionIds,
+        collapseHiddenEdges(seqEdges, hiddenTaskIds)
+      ),
+    [sectionIds, seqEdges, hiddenTaskIds]
   );
   const [newTaskName, setNewTaskName] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
