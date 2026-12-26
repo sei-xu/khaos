@@ -31,6 +31,7 @@ import {
   resolveLocation,
   TIMEZONE,
 } from '../_shared/khaos.ts';
+import { displayLocation } from '../_shared/location.ts';
 import {
   fetchForecast,
   getDayForecast,
@@ -130,13 +131,6 @@ interface ExternalEventRow {
   place: { address: string | null; name: string } | null;
 }
 
-// Same precedence as the push side of google-calendar-sync: a linked
-// place's address wins, falling back to its name, then to the free-text
-// location_text — see _shared/location.ts.
-function displayLocation(ev: ExternalEventRow): string {
-  return ev.place?.address || ev.place?.name || ev.location_text || '';
-}
-
 async function todaysExternalEvents(
   today: string
 ): Promise<ExternalEventRow[]> {
@@ -229,7 +223,7 @@ async function buildWeatherBlock(): Promise<string | null> {
           ? `, ${hour.precipitationProbability}% de chuva`
           : '';
       lines.push(
-        `"${ev.name}" (${displayLocation(ev)}) às ${formatTime(start)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
+        `"${ev.name}" (${displayLocation(ev) ?? ''}) às ${formatTime(start)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
       );
     }
 

@@ -3332,6 +3332,15 @@ inteiro, gravado a partir de 00:00, também fica de fora); e, quando todas as
 janelas secas já passaram, o digest diz que há chuva pelo resto do dia em vez
 de não dizer nada. A lógica foi para `src/lib/weather/advice.ts`, com testes.
 
+**Reuso da revisão de 2026-12-26:** o bloco de clima tinha seu próprio
+`displayLocation()` (`place.address || place.name || location_text`), que o
+comentário declarava igual ao lado de push do `google-calendar-sync` mas não
+era — faltava o `filled()` que trata texto só-com-espaço como ausente, então
+um endereço em branco sairia impresso no digest em vez de cair para o nome do
+lugar. A composição virou `displayLocation()` em
+`supabase/functions/_shared/location.ts`, consumida pelo `toGoogleEventBody()`
+e pelo digest, com testes das três quedas e do caso em branco.
+
 Pendente: o dono dizer **"approved"**.
 
 ---

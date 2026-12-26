@@ -2,7 +2,7 @@
 // index.ts for the same reason as location.ts: index.ts reads Deno.env at
 // module scope, so vitest can't import it.
 
-import { locationPatch } from './location.ts';
+import { displayLocation, locationPatch } from './location.ts';
 import { parseRange } from './range.ts';
 
 export interface PushRow {
@@ -14,21 +14,13 @@ export interface PushRow {
   place: { address: string | null; name: string } | null;
 }
 
-// Blank text is "no location", not a location to send.
-function filled(text: string | null | undefined): string | null {
-  return text?.trim() ? text : null;
-}
-
 export function toGoogleEventBody(
   row: PushRow,
   opts: { forPatch: boolean }
 ): Record<string, unknown> {
   const range = parseRange(row.duration);
   if (!range) throw new Error(`event ${row.id} has no bounded duration`);
-  const location =
-    filled(row.place?.address) ??
-    filled(row.place?.name) ??
-    filled(row.location_text);
+  const location = displayLocation(row);
   // An absent location on a PATCH keeps whatever Google has, so clearing it
   // takes an explicit ''. But only when Google is known to hold one
   // (google_location): a row with no location on either record may simply have
