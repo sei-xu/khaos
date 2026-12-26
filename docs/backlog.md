@@ -68,6 +68,7 @@ work that grows out of them. Roadmap phases live in
 | [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
 | [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
 | [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento) | 2026-12-21 |
+| [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas) | 2026-12-17 |
 | [Melhorias no chat](#melhorias-no-chat) | 2026-11-09 |
 
 ---
@@ -3123,6 +3124,128 @@ Aguardando o owner: revisar e fazer merge, publicar a função, testar contra um
 
 ---
 
+## Modal de task — navegação anterior/próxima e header em duas linhas
+
+started 2026-12-17
+
+Pedido do usuário: no `TaskDetailModal`, navegar para a tarefa anterior/
+próxima da lista de onde ela foi aberta; ao marcar done/cancelled ou
+apagar, ir automaticamente para a próxima; avaliar a viabilidade de ordens
+alternativas (lista, sequência, backlog do dia); e reorganizar o header —
+título sozinho em uma linha (ele disputava largura com o cluster de
+badges), com Today/Backlog/fechar/navegação numa segunda linha.
+
+Investigação: o modal não sabia de que lista veio — cada página o abre
+pelo search param `?taskId=` e cada container (`TaskList`, `KanbanBoard`/
+`PriorityBoard` por coluna, `BacklogList`, `SectionColumn`, os grupos
+Marked/Target/Due do Dashboard) já conhece sua própria ordem exibida, mas
+nenhuma delas repassava isso adiante. "Sequência" (`useTaskSequence`) foi
+descartada como modo de setas: é um DAG com 0..N vizinhos por tarefa, não
+uma lista com "próxima" única — o modal já navega por ela pelos chips de
+Previous/Next tasks, que chamam `onOpenTask` diretamente.
+
+Implementado: `onOpenTask(task, nav?)` — `nav` é `{ label, ids }`, a ordem
+de origem, anexada no binding do prop por cada container (sem mudar a
+assinatura de `TaskRow`/`TaskCard`, que seguem recebendo só `onOpen(task)`).
+As páginas (`TasksPage`, `ProjectDetailPage`, `DashboardPage`) guardam esse
+`nav` em estado ao lado do `?taskId=` e o repassam ao modal junto de um
+novo `onNavigate(taskId)`. Lógica pura isolada em `src/lib/taskNavigation.ts`
+(`navPosition`, `advanceAfterSettle`, `dayBacklogOrder`) com testes em
+`taskNavigation.test.ts` — ponta/ponta da lista, id ausente, lista de 1,
+lista vazia. Sem `nav` (abertura direta por URL, ou o preview do
+`QuickAddBar` após criar — que também omite `onNavigate`, escondendo as
+setas de propósito), o modal cai para `dayBacklogOrder`: marcadas para
+hoje primeiro, depois o resto da fila do backlog.
+
+Avanço automático: `StatusPicker` para `done`/`cancelled` e o botão Delete
+calculam o alvo com `advanceAfterSettle` **antes** da mutation (a tarefa
+some do cache depois) e navegam para ele no `onSuccess`, ou fecham o modal
+se não sobrar nada na lista.
+
+Header em duas linhas: `Modal` (`components/common/ui.tsx`) ganhou um prop
+opcional `actions?: ReactNode` — com ele, o header vira título sozinho na
+linha 1 (agora `truncate`, sem disputar espaço) e `actions` + o X na linha
+2; sem `actions`, nenhum modal existente muda. `TaskDetailModal` passa
+Today/Backlog toggles + setas ‹ › + indicador `n/total` em `actions`.
+
+Verificado: `npm run test` (suíte completa, 55 testes incluindo os 15
+novos), `npm run typecheck` e `npm run lint` (zero warnings) limpos.
+Verificação manual no browser: lista "All tasks" (setas avançam na ordem
+da lista, indicador `n/total` correto), Backlog (abrir pelo 1º item mostra
+`1/9`, batendo com a fila), header em duas linhas renderizado como
+esperado. Criada e apagada uma tarefa descartável
+(`ZZNavTestTask temporary`) para testar o avanço automático: com uma lista
+de 1 item, marcar Done fechou o modal sozinho (sem alvo para navegar),
+exatamente o comportamento esperado; o preview do QuickAddBar confirmado
+sem setas (nenhum `onNavigate` repassado ali). Não testado manualmente:
+avanço automático dentro de uma lista com mais de um item (a lógica é a
+mesma testada em unidade por `advanceAfterSettle`, mas não foi observada
+ponta-a-ponta no navegador) e o layout do header em mobile.
+
+Revisão de código no PR #106 (comentários do Telegram, 2026-12-18): o
+segmento "hoje" do fallback (`dayBacklogOrder`) tinha duas falhas. (1)
+`todayTaskIds` vem de `taskIdsMarkedForDay`, que lê só `moments` e inclui
+ids de tarefas já done/cancelled ou apagadas — ao contrário do segmento do
+backlog, que já é filtrado por `useBacklogTasks`; isso inflava `n/total`
+e podia navegar para uma tarefa morta. (2) a ordem desse segmento era a de
+inserção do `Set` (mais recentemente marcada primeiro), que não bate com
+nenhuma tela — o Dashboard ordena o grupo Marked por posição no backlog.
+Corrigido replicando o padrão do Dashboard: tarefas marcadas para hoje que
+estão na fila (`backlogTasks`, já alive+open, ordenadas por rank) primeiro,
+depois as marcadas sem rank (`allTasks` filtrado por `OPEN_STATUSES`, que já
+exclui apagadas) anexadas ao final. `allTasks` (`useTasks()`) teve sua
+declaração movida para antes do `useMemo` do fallback, sem outra mudança de
+comportamento. `npm run typecheck`, `lint` e `test` (55 testes) limpos;
+sem verificação manual nesta passada (sessão não interativa).
+
+Revisão do PR #106 (2026-12-21): o avanço automático tratava como "viva" só
+tarefa aberta, mas a coluna Done/Cancelled do Kanban, a lista filtrada por
+"all"/"done"/"cancelled" e as seções de projeto também mostram tarefas
+liquidadas — o modal pulava vizinhas visíveis ou fechava. `TaskNav` ganhou
+`statuses` (os status que a lista de origem exibe) e `aliveNavIds` decide o
+destino por ele, lendo o cache vivo; o fallback sem `nav` segue só-aberto.
+Usado um conjunto de status, e não um booleano `openOnly`, para que uma
+coluna de status aberto do Kanban não volte a reabrir tarefa já concluída.
+Coberto por testes unitários; sem verificação manual no browser.
+
+`main` incorporada no branch (2026-12-21), depois do merge do PR #97:
+versão 3.7.0, um MINOR acima da `main` (3.6.0). O PR #103 também usa 3.7.0;
+o que entrar depois precisa subir a própria versão.
+
+`main` incorporada de novo (2026-12-22), depois dos PRs #103 (locomoção) e
+#107: versão 3.8.0, um MINOR acima da `main` (3.7.1). O campo Place do #103 no
+modal convive com a navegação deste PR. Verificado com lint, typecheck, testes
+e build; sem verificação manual no browser nesta passada.
+
+Revisão do PR #106 (2026-12-24): as setas ‹ › andavam pela ordem como estava
+na abertura e podiam reabrir uma tarefa que já tinha saído da lista, com o
+`n/total` defasado. Setas, contador e avanço automático passam a usar o mesmo
+conjunto vivo (`aliveNavIds` + `liveNavIds`); a tarefa aberta mantém seu lugar
+mesmo liquidada. O filtro olha status e exclusão: sair da lista por outro
+motivo (desmarcar de hoje, tirar do backlog) não muda a ordem. Coberto por
+testes unitários; sem verificação manual no browser.
+
+Revisão do PR #106 (2026-12-26): aplicado direto no branch (nenhuma mudança
+de comportamento) — `aliveNavIds` varria o cache inteiro de tarefas e montava
+um `Set` a cada render do modal, que re-renderiza a cada tecla dos drafts
+locais (nome, estimativa, item de checklist); agora é `useMemo`, junto do
+`navPosition` que depende dele. No mesmo commit, `SectionColumn` deixou de
+ter `visibleTasks.map((t) => t.id)` duas vezes: `sectionIds` passou a ser
+declarado antes do `rail` e o `buildSequenceRail` o reusa. Typecheck, lint e
+testes limpos; sem verificação manual (sessão não interativa).
+
+Achado da mesma passada, **aguardando decisão do dono** (comentado no PR, não
+aplicado por mudar comportamento): `StatusPicker` dispara `onChange` também no
+chip que já está ativo, então clicar em Done numa tarefa já Done cai no ramo
+novo de liquidação e faz o modal pular para outra tarefa (ou fechar) sem nada
+ter mudado — alcançável nas listas que exibem tarefa liquidada (seção de
+projeto, filtro "all"/"done"/"cancelled", coluna Done do Kanban). Recomendado
+guardar o ramo novo com `status !== task.status`.
+
+Pendente: o usuário dizer **"approved"**.
+
+---
+
 ## Melhorias no chat
 
 started 2026-11-09
@@ -3322,6 +3445,11 @@ migration `20261221130000` continua posterior a todas as da `main`.
 A versão prevista é 3.9.0, com a 3.8.0 para o PR #106. Enquanto a `main` estiver
 em 3.7.1, o Ḫprj grava 3.8.0 neste branch; o #106 precisa entrar primeiro, e a
 versão daqui precisa ser conferida de novo antes do merge.
+
+`main` (3.8.0, com o PR #106) incorporada por merge em 2026-12-26. A versão
+deste PR fica em 3.9.0, e a migration `20261221130000` continua sem colisão e
+posterior a todas as da `main`. Sem migration aplicada, deploy ou verificação
+manual no browser nesta passada.
 
 Pendente: o usuário dizer **"approved"**.
 
