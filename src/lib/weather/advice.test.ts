@@ -8,6 +8,9 @@ import {
   clothingAdvice,
   clothingAdviceFrom,
   dryWindowRange,
+  remainingDryWindows,
+  rainOutlookLine,
+  isStillAhead,
   DRY_RAIN_PROB_MAX,
   DRY_PRECIP_MM_MAX,
   COLD_MAX_C,
@@ -250,5 +253,84 @@ describe('dryWindowRange', () => {
       startTime: '2026-11-26T10:00',
       endTime: '2026-11-26T24:00',
     });
+  });
+});
+
+// A day whose hours 00:00..n-1 are dry wherever `isDry` says so.
+function day(isDry: (h: number) => boolean, length = 24): HourPoint[] {
+  return Array.from({ length }, (_, h) =>
+    hour({
+      time: `2026-11-26T${String(h).padStart(2, '0')}:00`,
+      precipitationProbability: isDry(h) ? 0 : 90,
+    })
+  );
+}
+
+describe('remainingDryWindows', () => {
+  const windows = [
+    { startIndex: 0, endIndex: 7 },
+    { startIndex: 10, endIndex: 12 },
+  ];
+
+  it('drops windows already over and trims the one in progress', () => {
+    expect(remainingDryWindows(windows, 8)).toEqual([windows[1]]);
+    expect(remainingDryWindows(windows, 11)).toEqual([
+      { startIndex: 11, endIndex: 12 },
+    ]);
+  });
+
+  it('keeps everything when the current hour is not in the series', () => {
+    expect(remainingDryWindows(windows, -1)).toEqual(windows);
+  });
+});
+
+describe('rainOutlookLine', () => {
+  it('says rain for the rest of the day when every dry window has passed', () => {
+    expect(
+      rainOutlookLine(
+        day((h) => h < 8),
+        8
+      )
+    ).toBe(
+      'Chuva prevista pelo resto do dia — sem janela seca daqui em diante.'
+    );
+  });
+
+  it('lists only what is left of the dry windows', () => {
+    expect(
+      rainOutlookLine(
+        day((h) => h < 7 || (h >= 8 && h < 12) || h >= 22),
+        9
+      )
+    ).toBe('Janelas sem chuva previstas hoje: 09:00–12:00, 22:00–24:00.');
+  });
+
+  it('tells a fully dry day from a fully wet one', () => {
+    expect(
+      rainOutlookLine(
+        day(() => true),
+        8
+      )
+    ).toBe('Sem previsão de chuva hoje.');
+    expect(
+      rainOutlookLine(
+        day(() => false),
+        8
+      )
+    ).toBe('Previsão de chuva o dia inteiro — sem janela seca hoje.');
+  });
+});
+
+describe('isStillAhead', () => {
+  const now = new Date('2026-11-26T11:00:00Z');
+
+  it('rejects an event that already started, even within the current hour', () => {
+    expect(isStillAhead(new Date('2026-11-26T10:00:00Z'), now)).toBe(false);
+    expect(isStillAhead(new Date('2026-11-26T10:59:00Z'), now)).toBe(false);
+  });
+
+  it('keeps an event starting now or later', () => {
+    expect(isStillAhead(now, now)).toBe(true);
+    expect(isStillAhead(new Date('2026-11-26T11:30:00Z'), now)).toBe(true);
   });
 });

@@ -3,7 +3,7 @@
 // geocoding the configured timezone's city (and the caller persists that
 // result so later calls skip straight to the stored row). Pure aside from
 // the injected `geocode` call, so it needs no DB/env import of its own.
-import { geocodeCity, type GeocodeResult } from './geocode';
+import { geocodeCity, type GeocodeResult } from './geocode.ts';
 
 export interface WeatherLocation {
   latitude: number;

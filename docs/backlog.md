@@ -3203,6 +3203,12 @@ depender do Supabase remoto/do browser real): a migration rodando contra o
 projeto remoto, o SVG do ribbon num navegador real, e o texto do digest
 real no Telegram.
 
+**Dois bloqueantes da revisão, corrigidos em 2026-12-26:** o bloco de clima
+do digest só lista eventos externos que ainda não começaram (evento de dia
+inteiro, gravado a partir de 00:00, também fica de fora); e, quando todas as
+janelas secas já passaram, o digest diz que há chuva pelo resto do dia em vez
+de não dizer nada. A lógica foi para `src/lib/weather/advice.ts`, com testes.
+
 Pendente: o dono dizer **"approved"**.
 
 ---

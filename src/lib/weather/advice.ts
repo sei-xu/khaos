@@ -3,7 +3,7 @@
 // from apparent temperature + rain. No fetch, no timezone handling — the
 // caller (digest block, get_weather_forecast tool, calendar) already has
 // hours in the order/timezone it cares about and passes plain indices.
-import type { HourPoint } from './forecast';
+import type { HourPoint } from './forecast.ts';
 
 // A "dry" hour: rain probability strictly below this percent AND
 // precipitation strictly below this many mm. At-threshold counts as wet —
@@ -176,4 +176,45 @@ export function dryWindowRange(
     endTime:
       hours[window.endIndex + 1]?.time ?? `${startTime.slice(0, 10)}T24:00`,
   };
+}
+
+// "HH:mm–HH:mm" of a dry window, end exclusive (see dryWindowRange).
+export function dryWindowLabel(hours: HourPoint[], window: DryWindow): string {
+  const { startTime, endTime } = dryWindowRange(hours, window);
+  return `${startTime.slice(-5)}–${endTime.slice(-5)}`;
+}
+
+// What is left of the day's dry windows from `fromIndex` on: windows already
+// over are dropped, the one in progress starts at `fromIndex`. A negative
+// index (current hour not in the series) keeps everything.
+export function remainingDryWindows(
+  windows: DryWindow[],
+  fromIndex: number
+): DryWindow[] {
+  return windows
+    .filter((w) => w.endIndex >= fromIndex)
+    .map((w) => ({ ...w, startIndex: Math.max(w.startIndex, fromIndex) }));
+}
+
+// The digest's sentence about rain. It always says something: "dry windows
+// exist but all of them are behind us" is its own case, not a silent one.
+export function rainOutlookLine(hours: HourPoint[], fromIndex: number): string {
+  const windows = findDryWindows(hours);
+  const fullyDry =
+    windows.length === 1 &&
+    windows[0].startIndex === 0 &&
+    windows[0].endIndex === hours.length - 1;
+  if (fullyDry) return 'Sem previsão de chuva hoje.';
+  if (!windows.length)
+    return 'Previsão de chuva o dia inteiro — sem janela seca hoje.';
+  const remaining = remainingDryWindows(windows, fromIndex);
+  if (!remaining.length)
+    return 'Chuva prevista pelo resto do dia — sem janela seca daqui em diante.';
+  return `Janelas sem chuva previstas hoje: ${remaining.map((w) => dryWindowLabel(hours, w)).join(', ')}.`;
+}
+
+// Whether an event still lies ahead. One that already started gets no weather
+// line in the digest: its hour is past and there is no departure left to plan.
+export function isStillAhead(start: Date, now: Date): boolean {
+  return start.getTime() >= now.getTime();
 }

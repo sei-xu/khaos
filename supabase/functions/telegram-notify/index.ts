@@ -35,13 +35,15 @@ import {
   fetchForecast,
   getDayForecast,
   getHoursForDate,
-  type HourPoint,
 } from '../../../src/lib/weather/forecast.ts';
 import {
   findDryWindows,
   suggestDeparture,
   clothingAdviceFrom,
-  dryWindowRange,
+  dryWindowLabel,
+  remainingDryWindows,
+  rainOutlookLine,
+  isStillAhead,
 } from '../../../src/lib/weather/advice.ts';
 import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
 import {
@@ -120,17 +122,6 @@ function localDate(): string {
 // never a failed/delayed digest (the task digest is the point of the
 // message).
 
-// "HH:mm–HH:mm" for a dry window, by index into the day's hourly series —
-// the exclusive-end convention itself lives in advice.ts's dryWindowRange(),
-// shared with get_weather_forecast.
-function windowLabel(
-  hours: HourPoint[],
-  w: { startIndex: number; endIndex: number }
-): string {
-  const { startTime, endTime } = dryWindowRange(hours, w);
-  return `${startTime.slice(-5)}–${endTime.slice(-5)}`;
-}
-
 interface ExternalEventRow {
   id: string;
   name: string;
@@ -190,10 +181,10 @@ async function buildWeatherBlock(): Promise<string | null> {
     const hours = getHoursForDate(forecast, today);
     if (!day || !hours.length) return null;
 
-    const nowKey = localHourKey(new Date(), TIMEZONE);
+    const now = new Date();
+    const nowKey = localHourKey(now, TIMEZONE);
     const nowIndex = hours.findIndex((h) => h.time === nowKey);
     const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
-    const dryWindows = findDryWindows(hours);
     // Clothing advice is for what's left of the day, not hours already
     // past (e.g. the pre-dawn low the 08:00 digest will never see) — and so
     // is the rain flag feeding it, or a chuvisco at 04:00 with 0% chance the
@@ -206,15 +197,9 @@ async function buildWeatherBlock(): Promise<string | null> {
 
     // Dry windows are computed over the whole day (00:00–23:59) but the
     // digest runs mid-morning — a window already in the past is useless for
-    // "when should I leave", so both the list and the departure suggestion
-    // below only look at the part of each window from now on.
-    const visibleWindows = dryWindows
-      .filter((w) => w.endIndex >= nowIndex)
-      .map((w) => ({ ...w, startIndex: Math.max(w.startIndex, nowIndex) }));
-    const fullyDry =
-      dryWindows.length === 1 &&
-      dryWindows[0].startIndex === 0 &&
-      dryWindows[0].endIndex === hours.length - 1;
+    // "when should I leave", so both the rain line and the departure
+    // suggestion below only look at what is left of each window.
+    const visibleWindows = remainingDryWindows(findDryWindows(hours), nowIndex);
 
     const nowClause = nowTemp != null ? `agora ${Math.round(nowTemp)}°C, ` : '';
     const condition = wmoLabel(day.weatherCode);
@@ -224,27 +209,19 @@ async function buildWeatherBlock(): Promise<string | null> {
     ];
     if (clothing) lines.push(clothing);
 
-    if (fullyDry) {
-      lines.push('Sem previsão de chuva hoje.');
-    } else if (visibleWindows.length) {
-      lines.push(
-        `Janelas sem chuva previstas hoje: ${visibleWindows.map((w) => windowLabel(hours, w)).join(', ')}.`
-      );
-    } else if (!dryWindows.length) {
-      lines.push('Previsão de chuva o dia inteiro — sem janela seca hoje.');
-    }
+    lines.push(rainOutlookLine(hours, nowIndex));
 
     const events = await todaysExternalEvents(today);
     for (const ev of events) {
       const start = parseRangeLower(ev.duration);
-      if (!start) continue;
+      if (!start || !isStillAhead(start, now)) continue;
       const startKey = localHourKey(start, TIMEZONE);
       const idx = hours.findIndex((h) => h.time === startKey);
       if (idx < 0) continue;
       const hour = hours[idx];
       const departure = suggestDeparture(visibleWindows, idx);
       const departureLabel = departure
-        ? ` Janela seca para saída: ${windowLabel(hours, departure)}.`
+        ? ` Janela seca para saída: ${dryWindowLabel(hours, departure)}.`
         : '';
       const rainClause =
         hour.precipitationProbability != null
