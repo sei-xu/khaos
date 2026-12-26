@@ -70,6 +70,7 @@ work that grows out of them. Roadmap phases live in
 | [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento) | 2026-12-21 |
 | [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas) | 2026-12-17 |
 | [Tarefas somem do app por causa do teto de 1000 linhas do PostgREST](#tarefas-somem-do-app-por-causa-do-teto-de-1000-linhas-do-postgrest) | 2026-12-21 |
+| [Parar de carregar a tabela inteira de tarefas no cliente](#parar-de-carregar-a-tabela-inteira-de-tarefas-no-cliente) | 2026-12-26 |
 
 ---
 
@@ -3280,36 +3281,84 @@ também não tinha paginação, embora ainda longe do teto. Não é regressão d
 nenhum PR recente — é um limite estrutural atingido quando a base passou de
 1000 tarefas.
 
-**Correção.** Novo helper puro `src/lib/api/fetchAll.ts`
-(`fetchAllPages(makePage)`): lê em páginas de 1000 linhas via `.range()`,
-pedindo contagem exata (`{ count: 'exact' }`) só na primeira página para
-saber de antemão quantas linhas esperar, e continua paginando até acumular
-esse total — uma página curta (ex.: `db-max-rows` reduzido abaixo de 1000)
-não é mais lida como fim dos dados. Quando a contagem não vem, cai de volta
-para parar na primeira página curta. Propaga o erro da primeira página que
-falhar, e tem um teto duro de 50 páginas (50 mil linhas) contra loop
-infinito se o backend nunca devolver nem a contagem nem uma página curta.
-Aplicado em `tasksApi.list()` (`.order('id')` — é a correção do bug
-relatado), `momentsApi.latestTaskStatusChanges()` e
-`momentsApi.taskIdsMarkedPast()` (mantêm `.order('created_at', desc)` e
-acrescentam `.order('id', desc)` como desempate) e `tasksSequenceApi.list()`
-(`.order('task_previous').order('task_next')`). As consultas já escopadas
-(por task, seção, projeto, intervalo de datas) ficaram como estavam, por não
-correrem risco de passar do teto.
+**Correção.** Novo helper em `src/lib/api/fetchAll.ts`
+(`fetchAllByCursor(makePage, cursorOf)`): lê o conjunto inteiro por
+**keyset** — cada página pede as linhas cujo cursor é maior que o da última
+lida (`.gt('id', after).order('id').limit(1000)`), em vez de uma janela de
+offset (`.range(from, to)`).
 
-Testes novos: `src/lib/api/fetchAll.test.ts` (vitest), com um
-query-builder falso cobrindo: página curta numa única requisição; 1060
-linhas em duas requisições nos ranges certos; múltiplo exato de 1000 (2000
-linhas) sem uma terceira requisição vazia (`callCount() === 2`); `db-max-rows`
-reduzido abaixo de 1000 (toda página volta curta mas a contagem total é
-maior) falhando alto em vez de truncar silenciosamente; erro na segunda
-página propagado em vez de resultado parcial; e o teto de páginas
-interrompendo um backend sem contagem que sempre devolve páginas cheias. É
-lógica pura com ramos e limiar — o caso que o `CLAUDE.md` pede para cobrir
-com teste automatizado.
+A primeira versão deste PR paginava por offset, e a revisão mostrou que isso
+reintroduz, numa janela estreita, o mesmo sumiço que o item descreve: o
+banco recalcula as posições a cada requisição, então um insert ou um soft
+delete que caia entre a leitura da página 0 e a da página 1 desloca todas as
+linhas seguintes uma casa, e a linha da fronteira é lida duas vezes ou
+pulada. Como `tasks.id` é uuid aleatório e a tabela não tem `created_at`,
+não existe ordenação em que a linha nova caia no fim — ou seja, não dava
+para contornar o problema só escolhendo outra ordem. O cursor resolve na
+raiz porque a fronteira da página é um **valor gravado na linha**: escrita
+concorrente no trecho já lido não move nada. Duas tentativas anteriores de
+remendar o offset (parar por página curta; depois parar por contagem exata
+pedida na primeira página) cada uma trocou um buraco por outro — contagem
+fotografada trava quando o conjunto encolhe e perde a fronteira quando ele
+cresce. O keyset dispensa a contagem e o teto de páginas como regra de
+parada.
+
+O laço encerra numa página **vazia**, não numa página curta: página curta é
+ambígua (pode ser fim dos dados ou `db-max-rows` reduzido abaixo de 1000) e,
+com cursor, perguntar mais uma vez custa uma requisição pequena e não pode
+perder linha nenhuma, enquanto errar o palpite traz de volta exatamente a
+truncagem silenciosa que o helper existe para evitar. O preço é uma
+requisição vazia ao fim de cada leitura completa. Sobrou um teto de 100
+páginas, só como seguro contra backend que nunca devolve página vazia —
+nunca como regra de parada.
+
+Aplicado em `tasksApi.list()` (é a correção do bug relatado),
+`momentsApi.latestTaskStatusChanges()` e `momentsApi.taskIdsMarkedPast()`.
+Nas duas de `moments`, paginar por `id` significa que as linhas não chegam
+mais em ordem decrescente de `created_at`, então o atalho "primeira linha
+por `task_id` vence" deixou de valer: a escolha da linha mais recente passou
+para `latestMomentPerTask()` (`src/lib/moments/latestPerTask.ts`), que
+compara instantes e desempata pelo maior `id` — o mesmo critério que o
+`.order('created_at', desc).order('id', desc)` dava no servidor, e agora
+independente de onde caem as fronteiras das páginas.
+
+`tasksSequenceApi.list()` **não** é paginada: são 287 linhas, bem abaixo do
+teto, e a chave primária é o par `(task_previous, task_next)` — não há
+coluna única sozinha para servir de cursor, e um cursor composto exigiria
+uma string de filtro `.or('task_previous.gt.A,and(task_previous.eq.A,
+task_next.gt.B)')` escrita à mão, sem checagem do TypeScript, numa tabela
+que nunca chega a ser dividida em duas páginas. Em vez disso ela ganhou
+`assertNotTruncated()`: pede `{ count: 'exact' }` junto com as linhas e
+lança erro se a resposta vier curta. Assim, se a tabela um dia passar de
+1000, o app falha alto em vez de perder arestas de dependência em silêncio
+(o que mostraria tarefas como desbloqueadas sem estarem). As demais
+consultas já escopadas (por task, seção, projeto, intervalo de datas)
+ficaram como estavam.
+
+A pergunta que o dono levantou na revisão — "quando será necessário acessar
+todas as mil linhas? não seria melhor dividir em consultas menores?" — é
+procedente, e virou item próprio ("Parar de carregar a tabela inteira de
+tarefas no cliente"). Os dois não são alternativas: paginar certo é a rede
+de segurança que torna qualquer leitura grande *correta*, e dividir é a cura
+do *custo*, que torna leitura grande rara. O teto de 1000 vale para toda
+consulta, inclusive para uma escopada que um dia devolva 1001 linhas.
+
+Testes: `src/lib/api/fetchAll.test.ts` (vitest, query-builder falso) cobre
+conjunto menor que uma página; paginação acima de 1000 com o cursor sendo
+passado adiante; múltiplo exato do tamanho de página sem duplicar nem
+perder linha; `db-max-rows` reduzido abaixo do tamanho de página agora
+lendo tudo (em mais requisições) em vez de truncar; insert atrás do cursor
+no meio da leitura sem pular nenhuma linha já enfileirada; erro em página
+posterior propagado em vez de resultado parcial; e o teto de páginas
+interrompendo um backend sem fim. Mais `assertNotTruncated` nos três casos
+(completa, curta, sem contagem) e `src/lib/moments/latestPerTask.test.ts`
+para o novo critério de "mais recente por tarefa" (ordem de chegada
+embaralhada, empate no mesmo instante, fração de segundo, timestamp
+inválido). É lógica pura com ramos e limiar — o caso que o `CLAUDE.md` pede
+para cobrir com teste automatizado.
 
 Validado com `npm run typecheck`, `npm run lint` (zero warnings),
-`npm run test` (118 testes, suíte inteira) e `npm run build`. Não validado
+`npm run test` (127 testes, suíte inteira) e `npm run build`. Não validado
 nesta sessão, por falta de acesso ao app real a partir daqui: abrir o
 projeto Staging Academy e confirmar visualmente que a tarefa "teste" e as
 demais aparecem na seção "Administrativo", e que uma tarefa nova aparece na
@@ -3319,6 +3368,53 @@ Mitigação imediata e sem código, caso o dono queira aplicar antes do PR
 subir: aumentar "Max rows" nas API settings do projeto no painel do
 Supabase. Resolve na hora, mas só adia o problema — por isso a paginação no
 cliente é a correção que fica.
+
+---
+
+## Parar de carregar a tabela inteira de tarefas no cliente
+
+started 2026-12-26
+
+Levantado pelo dono na revisão do PR da paginação ("quando será necessário
+acessar todas as mil linhas? não seria melhor dividir em consultas
+menores?"). A paginação por keyset deixou a leitura **correta**, mas não
+mudou o fato de que o app carrega as 1079 tarefas vivas a cada sessão para
+que quase ninguém precise delas.
+
+**Inventário do consumo.** `useTasks()` é usado em 13 arquivos, com 17
+pontos que fazem `find`/`filter` sobre a lista:
+
+- **Querem uma linha só** (`tasks.find((t) => t.id === X)`): `EntityChip`,
+  `EventModal`, `TaskDetailModal`, `QuickAddBar`, `ActiveTimerWidget` e o
+  modal de `TasksPage`. Seis lugares carregando 1079 linhas para usar uma.
+- **Querem uma fatia**: `ProjectDetailPage` (tarefas de um projeto),
+  `DashboardPage` (as de hoje), `BacklogList`, `CalendarPage`. Dá para
+  resolver por consulta escopada — `tasksApi.listBySection` já existe.
+- **Querem mesmo tudo**: só `CommandPalette` (busca por nome) e a tela "All
+  tasks". E nem esses precisam das mil de uma vez — busca é `ilike` +
+  `limit` no servidor, e "All tasks" pode carregar conforme rola.
+
+**Por que o desenho atual não é besteira.** Um cache só (`['tasks']`),
+filtrado na memória, é o que torna a navegação instantânea (abrir um projeto
+não espera rede) e a atualização otimista simples (mudou uma tarefa,
+invalida uma chave e as 13 telas acompanham). Quebrar em consultas por
+escopo multiplica a invalidação: mover uma tarefa de seção passa a exigir
+saber *quais* caches invalidar, e errar isso produz tela desatualizada — um
+bug mais difícil de achar que o de hoje, porque não some nada, só fica
+velho. Por isso a divisão é refatoração deliberada, não correção de bug.
+
+**Próximos passos sugeridos**, em ordem de retorno por esforço: (1) um
+`useTask(id)` escopado para os seis pontos que querem uma linha só; (2)
+consulta escopada por projeto/seção para `ProjectDetailPage`; (3) busca
+server-side (`ilike` + `limit 20`) no `CommandPalette`; (4) carregamento
+incremental em "All tasks". A leitura completa de `tasksApi.list()` fica
+como está enquanto isso — com keyset ela está correta, só é cara.
+
+Relacionado: a sugestão de revisão de trocar
+`momentsApi.latestTaskStatusChanges()` por uma view/RPC com `distinct on
+(task_id)` cabe no mesmo esforço — hoje são 1189 linhas de `moments` lidas
+para derivar no cliente um `max(created_at)` por tarefa que o Postgres
+resolve numa linha por tarefa.
 
 ---
 
