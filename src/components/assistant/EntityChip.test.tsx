@@ -45,6 +45,6 @@ describe('EntityChip routine variant', () => {
       <EntityChip entityType="routine" id="gone" fallbackLabel="Leitura" />
     );
     expect(html).toContain('Leitura');
-    expect(html).toContain('(routine unavailable)');
+    expect(html).not.toContain('unavailable');
   });
 });
