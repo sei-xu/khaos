@@ -62,13 +62,16 @@ work that grows out of them. Roadmap phases live in
 | [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow)                                                                    | 2026-10-29 |
 | [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed)                                  | 2026-10-12 |
 | [Rotinas devem ser criadas por cron/assistente e devem entrar no resumo diário matinal](#rotinas-devem-ser-criadas-por-cronassistente-e-devem-entrar-no-resumo-diário-matinal) | 2026-10-24 |
-| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação)                               | 2026-11-17 |
-| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)                                                                                     | 2026-12-04 |
-| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente)                                                           | 2026-11-26 |
-| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir)                                | 2026-12-01 |
-| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in)                    | 2026-11-18 |
-| [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento)                                                       | 2026-12-21 |
-| [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas)                                        | 2026-12-17 |
+| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
+| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
+| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
+| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
+| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
+| [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento) | 2026-12-21 |
+| [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas) | 2026-12-17 |
+| [Melhorias no chat](#melhorias-no-chat) | 2026-11-09 |
+| [Tarefas somem do app por causa do teto de 1000 linhas do PostgREST](#tarefas-somem-do-app-por-causa-do-teto-de-1000-linhas-do-postgrest) | 2026-12-21 |
+| [Parar de carregar a tabela inteira de tarefas no cliente](#parar-de-carregar-a-tabela-inteira-de-tarefas-no-cliente) | 2026-12-26 |
 | [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário)                                                      | 2026-11-18 |
 
 ---
@@ -3247,6 +3250,398 @@ Pendente: o usuário dizer **"approved"**.
 
 ---
 
+## Melhorias no chat
+
+started 2026-11-09
+
+Pedido do usuário, cinco itens sobre o chat: (1) scroll horizontal ao focar
+o textarea no mobile; (2) fila de mensagens — o chat hoje recusa/descarta
+uma mensagem enquanto processa outra; (3) confirmações devem vir com
+botões, no app e no Telegram; (4) estilizar objetos (tasks, seções,
+projetos) nas mensagens, com link no Telegram; (5) a mensagem que aparece
+no chat quando uma ação é feita fora dele (ex: marcar tarefa `done` no
+modal) parece "gibberish".
+
+Investigação completa antes de implementar — causa raiz de cada item:
+
+- ~~(1) Duas causas: o textarea usava o token de 14px (`--text-body`), e
+  iOS Safari dá zoom automático em qualquer campo focado com
+  `font-size < 16px` — isso *é* o "expande para 100% da tela"; e as bolhas
+  de mensagem não quebravam uma string longa sem espaço (UUID, URL),
+  estourando a largura do painel independente do foco.~~ Corrigido:
+  textarea usa `text-base` (16px) abaixo de `lg:`, bolhas ganham
+  `break-words`/`overflow-wrap: anywhere`, scroll container ganha
+  `overflow-x-hidden`, e o sheet mobile trocou `88vh` por `88dvh` para o
+  teclado virtual não empurrar o layout.
+- ~~(2) Impossível por construção: `sendMessage` recusava
+  (`if (isSending) return`) e descartava a entrada; bootstrap e o nudge de
+  mudança de banco disputavam o mesmo `runWithUserContent` direto.~~
+  Corrigido: `src/lib/chat/turnQueue.ts` é uma fila FIFO serial (testada);
+  `sendMessage` sempre aceita agora e mostra a mensagem como bolha "na
+  fila" imediatamente; bootstrap e nudge passam pela mesma fila.
+- ~~(3) Não existia gate de botões nem no app nem no Telegram — a
+  confirmação é conversacional, por texto. Decisão: não ressuscitar o gate
+  de confirmação por tool removido no commit `3ccd29f` (contrariaria uma
+  decisão já tomada); a confirmação conversacional ganha botões.~~
+  Corrigido: token `[[confirm: A | B | C]]` (`entityRefs.ts`); `ChatPanel`
+  renderiza botões na última mensagem do assistente; no Telegram,
+  `inline_keyboard` + tratamento de `callback_query` (antes ignorado pelo
+  webhook).
+- ~~(4) `section` não era um tipo de token (só task/project/event); no
+  Telegram os tokens eram apagados (`stripTokens`) e o prompt de canal
+  proibia emiti-los.~~ Corrigido: `section` é o quarto tipo de token
+  (card linka para o projeto pai, já que seção não tem rota própria); no
+  Telegram, `renderForTelegram` (`_shared/khaos.ts` +
+  `_shared/telegramRender.ts`) resolve cada token com um `SELECT`
+  service-role e injeta `<a href>` via a nova env var `KHAOS_APP_URL`
+  (`parse_mode: 'HTML'`), apagando o token só quando o id não resolve; sem
+  `KHAOS_APP_URL` configurada (ou, no caso de `section`, sem projeto pai)
+  degrada para o nome da entidade em texto puro em vez de um link quebrado.
+- ~~(5) Bug confirmado: `useChatAgent.ts` apagava o prefixo `[DB Change:
+  ...]` com um regex não-guloso ancorado no primeiro `]` — que, com mais
+  de um moment no lote, parava no `]` que fecha o `[user]` do primeiro
+  moment, deixando o resto (um segundo moment + o `]` real do prefixo)
+  como se fosse texto digitado pelo usuário.~~ Corrigido:
+  `src/lib/chat/turnPrefix.ts` conta profundidade de colchetes em vez de
+  parar no primeiro `]` (testado com o caso exato do bug); o turno passa a
+  renderizar como uma linha de atividade estilizada (ícone + frase humana
+  + `EntityChip`) em vez de bolha de usuário raspada.
+
+Também: `src/lib/chat/useDbChangeFeed.ts` não suprime mais o buffer
+enquanto um turno está em voo (isso **perdia** lotes que se fechassem
+durante um turno, em vez de só esperar) — agora que o nudge passa pela
+fila, essa corrida não existe mais. Verificado contra `docs/05-roadmap.md`:
+nenhuma fase contraria estes itens. Testes: `turnQueue.test.ts`,
+`turnPrefix.test.ts` (regressão do bug exato), `entityRefs.test.ts`
+(retroativo + token de seção/confirmação, não tinha teste nenhum antes),
+`telegramRender.test.ts`. Suíte completa, typecheck, lint e `deno check`
+nos arquivos Deno novos/alterados passaram.
+
+Suposições registradas (decidido sem parar para perguntar, por rodar sem
+supervisão): labels de botão de confirmação são mandados de volta
+verbatim como o próximo turno; o Telegram só apaga o token quando o id não
+resolve — sem `KHAOS_APP_URL` configurada (ou sem projeto pai, no caso de
+`section`) ele degrada para o nome da entidade em texto puro, nunca um
+link quebrado; `KHAOS_APP_URL` é nova env var, default ausente (sem
+links) — deploys existentes degradam em vez de quebrar.
+
+Revisão do PR #100 aplicou três correções direto no branch: as opções de
+fallback do `(reply by typing: ...)` passavam sem escape num envio com
+`parse_mode: HTML` (um `<` ou `&` no label faria o Telegram recusar a
+mensagem inteira); `messagesRef` em `useChatAgent.ts` passou a ser
+atualizado à mão, porque a fila começa o turno seguinte no microtask após
+o anterior e um turno que falhe antes do primeiro `await` deixaria o
+próximo mandar/persistir um histórico sem ele; e o trio
+`renderForTelegram` + `sendMessage({html, inlineKeyboard})`, repetido em
+três call sites, virou `sendRenderedMessage` em `_shared/khaos.ts`.
+Dois achados ficaram para o dono decidir, comentados no PR: a supressão
+removida em `useDbChangeFeed.ts` (o payload Realtime do INSERT traz
+`authored_by = 'user'`, porque `stampAssistantMoments` corrige isso num
+UPDATE posterior — então o filtro por `authored_by` sozinho não barra as
+escritas do próprio assistente) e a rigidez de `parseDbChangeItems` (um
+valor com `)` ou `;`, comum em `created`/`renamed`, não casa o regex e a
+linha de atividade desaparece).
+
+Segunda revisão do PR #100 (2026-11-10) — dois reparos aplicados direto no
+branch. (a) `telegramChunk.ts` ganhou `repairHtmlCut`: a truncagem em
+`HTML_TRUNCATE_CHARS` (3900) só evitava cortar *dentro* de uma tag, mas um
+corte no meio do rótulo de um link (`<a href="…">Nome bem compri`) não está
+"dentro de tag" nenhuma e deixa a tag aberta — o Telegram responde 400
+("can't parse entities"), `tg()` só loga, e a resposta inteira desaparece em
+vez de chegar encurtada. `repairHtmlCut` descarta uma tag/entidade pela
+metade no fim do corte e fecha o `<a>` cujo `</a>` ficou do outro lado; só
+`<a>` é tratado porque é o único elemento que `renderTelegramMessage` emite.
+O loop de chunk não usa o reparo de propósito: uma resposta HTML já vem
+truncada abaixo do limite, logo é sempre um chunk só, e fechar o `<a>` num
+chunk deixaria o seguinte começando com `</a>` órfão. (b) O `onDone` do
+turno de bootstrap e o do nudge de DB change, idênticos palavra por palavra,
+viraram `markUnseenIfAssistantSpoke` em `useChatAgent.ts` — e o comentário
+da chamada de `useDbChangeFeed` que ainda dizia que `isSending` serve de
+supressão foi corrigido (a supressão saiu; o filtro agora é `authored_by`,
+estampado por `insert_moment` a partir do header `x-khaos-author`).
+
+Achados dessa passada que ficaram para o dono decidir (comentados no PR):
+`confirmedMessageIds` em `ChatPanel.tsx` sobrevive ao `clearHistory` e os
+ids de mensagem são posicionais (`model-1`), então um `[[confirm: …]]` que
+caia no mesmo índice depois de limpar o chat nasce com os botões mortos; e
+a linha de atividade mostra UUID cru para moments de `routine` (e para
+`unknown`), porque `EntityChip` não tem variante de routine — exatamente o
+"gibberish" do item 5, num canto estreito. Notadas como sugestão: as frases
+novas da linha de atividade e o "Na fila…" estão em português num painel
+cujo resto é inglês (e o `default` de `describeMoment` devolve o enum cru,
+misturando os dois na mesma lista), e vários `[[confirm: …]]` numa resposta
+só rendem teclado para o último no Telegram, enquanto o app renderiza todos.
+
+Terceira revisão do PR #100 (2026-12-18) — um achado bloqueante aplicado
+direto no branch. `momentFeed.ts` selecionava `event_id` na query de poll de
+fallback, mas `public.moments` nunca teve essa coluna (só
+`project_id`/`section_id`/`task_id`/`routine_id`, `chk_single_entity`
+confere) — o commit anterior (`a2d3567`) partiu da premissa errada de que
+`trg_moment_scheduled` grava `moments.event_id`; na verdade esse trigger usa
+`event_id` só como nome de coluna alvo dentro de `insert_moment` para um
+evento "solto" (sem `task_id`/`project_id`), que `moments` não tem — bug de
+banco pré-existente, fora do escopo desta correção. O efeito concreto: o
+PostgREST respondia 400 (`column moments.event_id does not exist`) e
+`momentFeed.ts` engolia o erro em silêncio, deixando o poll de fallback
+(usado quando Realtime não está habilitado/alcançável) permanentemente mudo
+— sem nada no console. Decisão do dono: reverter o plumbing de `event_id`
+nesta PR (`MOMENT_COLUMNS`, `MomentRow.event_id`, `ENTITY_TABLES`/
+`entityTableFor`/`entityIdFor` em `entityNameLookup.ts`, as duas cadeias em
+`formatDbChangePrefix`), voltando ao estado pré-`a2d3567` nessa parte; o
+braço `event` de `ActivityLine`/`EntityChip` continua servindo aos tokens
+`[[event:uuid]]` emitidos pelo modelo, que são um mecanismo à parte.
+Verificado contra o schema (`schema.sql`): confirma a ausência da coluna.
+Typecheck, lint e suíte completa (102 testes) passaram.
+
+Quarta revisão do PR #100 (2026-12-21) — um reparo de reuso aplicado direto
+no branch. A precedência "de qual entidade este moment fala" (task →
+section → project → routine, e "nenhuma" quando as quatro FKs são nulas)
+estava escrita duas vezes: nas duas cadeias ternárias de
+`formatDbChangePrefix` (`changeWatcher.ts`) e no par
+`entityTableFor`/`entityIdFor` (`entityNameLookup.ts`). As duas precisam
+concordar — uma divergência nomearia uma entidade na linha de atividade e
+buscaria o nome na tabela de outra. Virou `momentEntityRef()` em
+`changeWatcher.ts`, com um mapa `TABLE_BY_KIND` em `entityNameLookup.ts`
+para a tradução kind → tabela; `entityTableFor` continua exportado e
+testado, só delega agora. Sem mudança de comportamento: typecheck, lint e a
+suíte inteira (345 testes) passaram.
+
+Dois achados dessa passada ficaram comentados no PR. (a) O turno de nudge de
+mudança de banco é o único produtor de turno que não carrega
+`[Temporal Context: ...]` — `onNudge` manda só o `[DB Change: ...]`, então o
+modelo reage a "ficou atrasada / vence hoje" com a hora do último turno
+anterior, que pode ser de horas atrás; a correção não é mecânica porque
+prefixar o tempo faria `classifyTurnPrefix` classificar o turno como
+`temporal-context` em vez de `db-change` e a linha de atividade viraria
+bolha vazia. (b) Nota de auditoria: o gate de CI
+(`.github/workflows/lint.yml`) roda `npm run lint` e `npm run typecheck`,
+mas **não** `npm run test` — este PR traz cinco arquivos de teste novos
+(`turnQueue`, `turnPrefix`, `entityRefs`, `telegramChunk`,
+`telegramRender`) cujas regressões nada barraria no merge.
+
+Verificado nesta passada (não virou achado): o header `x-khaos-author` que
+`tools.ts` passou a mandar do browser **passa** no preflight CORS do projeto
+— `OPTIONS /rest/v1/moments` responde
+`access-control-allow-headers: apikey,authorization,content-type,x-khaos-author`,
+então a estampagem de `authored_by` pelo `insert_moment()` funciona a partir
+do app, não só do edge.
+
+Dois bloqueantes já decididos e ainda não aplicados, corrigidos em
+2026-12-21. (1) "Clear" agora descarta a fila e as bolhas "Queued…",
+ignora o resultado do turno em voo (e o de um `loadHistory` pendente) e
+serializa as escritas em `chat_history`, para um save atrasado não
+ressuscitar a conversa. Ferramentas que o turno em voo já chamou não são
+desfeitas. (2) A linha de atividade ganhou a variante de routine no
+`EntityChip`, que leva à lista em `/routines`.
+
+O achado (a) da quarta revisão foi corrigido em 2026-12-21: o turno de nudge
+leva `[Temporal Context: ...]` depois do `[DB Change: ...]`, que continua
+sendo o primeiro prefixo para a linha de atividade não sumir.
+
+`main` (com o PR #97) incorporada por merge em 2026-12-21. A migration deste
+PR passou de `20261110014000` para `20261221130000`, porque o banco já tem
+aplicada a `20261221120000` e o `db push` recusaria uma versão anterior. A
+versão era 3.7.0.
+
+`main` (3.7.1, com os PRs #103 e #107) incorporada por merge em 2026-12-22. A
+migration `20261221130000` continua posterior a todas as da `main`.
+
+A versão prevista é 3.9.0, com a 3.8.0 para o PR #106. Enquanto a `main` estiver
+em 3.7.1, o Ḫprj grava 3.8.0 neste branch; o #106 precisa entrar primeiro, e a
+versão daqui precisa ser conferida de novo antes do merge.
+
+`main` (3.8.0, com o PR #106) incorporada por merge em 2026-12-26. A versão
+deste PR fica em 3.9.0, e a migration `20261221130000` continua sem colisão e
+posterior a todas as da `main`. Sem migration aplicada, deploy ou verificação
+manual no browser nesta passada.
+
+Bloqueante da revisão, corrigido em 2026-12-26: resposta HTML acima de 3900
+caracteres (o digest matinal é o caso provável) era cortada e o resto se
+perdia. A truncagem e o `repairHtmlCut` saíram; `splitMessage`
+(`telegramChunk.ts`) divide em várias mensagens sem partir tag, entidade,
+link ou emoji, e o teclado vai só na última. Um link que sozinho passe de 4096
+caracteres sai como o texto do rótulo. Falta deploy das Edge Functions e teste
+real no Telegram.
+
+`main` (3.9.0, com o PR #108, paginação por keyset) incorporada por merge em
+2026-12-26. A versão deste PR passou a 3.10.0 (gravada pelo Ḫprj). Sem
+migration aplicada ou deploy nesta passada.
+
+Pendente: o usuário dizer **"approved"**.
+
+---
+
+## Tarefas somem do app por causa do teto de 1000 linhas do PostgREST
+
+started 2026-12-21
+
+Pedido do usuário (`user_request`): criar tarefa na lista de seção parecia
+não retornar nada — a tarefa não aparecia na lista nem recarregando a
+página.
+
+**Investigação.** A tarefa era criada no banco normalmente; o que falhava
+era a leitura. Confirmado no Supabase (projeto Khaos): as tarefas da seção
+"Administrativo" existiam em `public.tasks` com `status = 'todo'`,
+`section_id` correto e `deleted_at null`. O trigger
+`trg_reopen_section_on_task_add` não bloqueava o insert.
+
+Causa-raiz: `public.tasks` tinha 1060 linhas vivas, e `tasksApi.list()`
+(`src/lib/api/hierarchy.ts`) fazia `.select('*').is('deleted_at', null)` sem
+`.range()`/`.limit()` e sem `.order()`. O PostgREST aplica `db-max-rows =
+1000` por padrão, e a resposta vinha truncada em 1000 linhas — confirmado
+por requisição direta à REST API: HTTP 200, header `content-range:
+0-999/*`, 1000 linhas no corpo, sem a tarefa nova. Sem `ORDER BY`, a janela
+de 1000 segue a ordem física do heap; linhas novas são as mais prováveis de
+ficar de fora, o que casa com o sintoma ("parece não retornar nada" mesmo
+recarregando). `useTasks()` alimenta ~14 pontos do app, então o efeito não
+era só nessa seção: ~60 tarefas ficavam invisíveis no app inteiro.
+
+Duas outras consultas sem paginação já tinham passado ou estavam perto de
+passar do teto: `momentsApi.latestTaskStatusChanges()` (1158 linhas em
+`moments`, ordenada por `created_at desc`, então tarefas com status antigo
+perdiam o fade de "encerrada há muito tempo") e `momentsApi.taskIdsMarkedPast`
+(225 linhas, cresce sem limite). `tasksSequenceApi.list()` (286 linhas)
+também não tinha paginação, embora ainda longe do teto. Não é regressão de
+nenhum PR recente — é um limite estrutural atingido quando a base passou de
+1000 tarefas.
+
+**Correção.** Novo helper em `src/lib/api/fetchAll.ts`
+(`fetchAllByCursor(makePage, cursorOf)`): lê o conjunto inteiro por
+**keyset** — cada página pede as linhas cujo cursor é maior que o da última
+lida (`.gt('id', after).order('id').limit(1000)`), em vez de uma janela de
+offset (`.range(from, to)`).
+
+A primeira versão deste PR paginava por offset, e a revisão mostrou que isso
+reintroduz, numa janela estreita, o mesmo sumiço que o item descreve: o
+banco recalcula as posições a cada requisição, então um insert ou um soft
+delete que caia entre a leitura da página 0 e a da página 1 desloca todas as
+linhas seguintes uma casa, e a linha da fronteira é lida duas vezes ou
+pulada. Como `tasks.id` é uuid aleatório e a tabela não tem `created_at`,
+não existe ordenação em que a linha nova caia no fim — ou seja, não dava
+para contornar o problema só escolhendo outra ordem. O cursor resolve na
+raiz porque a fronteira da página é um **valor gravado na linha**: escrita
+concorrente no trecho já lido não move nada. Duas tentativas anteriores de
+remendar o offset (parar por página curta; depois parar por contagem exata
+pedida na primeira página) cada uma trocou um buraco por outro — contagem
+fotografada trava quando o conjunto encolhe e perde a fronteira quando ele
+cresce. O keyset dispensa a contagem e o teto de páginas como regra de
+parada.
+
+O laço encerra numa página **vazia**, não numa página curta: página curta é
+ambígua (pode ser fim dos dados ou `db-max-rows` reduzido abaixo de 1000) e,
+com cursor, perguntar mais uma vez custa uma requisição pequena e não pode
+perder linha nenhuma, enquanto errar o palpite traz de volta exatamente a
+truncagem silenciosa que o helper existe para evitar. O preço é uma
+requisição vazia ao fim de cada leitura completa. Sobrou um teto de 100
+páginas, só como seguro contra backend que nunca devolve página vazia —
+nunca como regra de parada.
+
+Aplicado em `tasksApi.list()` (é a correção do bug relatado),
+`momentsApi.latestTaskStatusChanges()` e `momentsApi.taskIdsMarkedPast()`.
+Nas duas de `moments`, paginar por `id` significa que as linhas não chegam
+mais em ordem decrescente de `created_at`, então o atalho "primeira linha
+por `task_id` vence" deixou de valer: a escolha da linha mais recente passou
+para `latestMomentPerTask()` (`src/lib/moments/latestPerTask.ts`), que
+compara instantes e desempata pelo maior `id` — o mesmo critério que o
+`.order('created_at', desc).order('id', desc)` dava no servidor, e agora
+independente de onde caem as fronteiras das páginas.
+
+`tasksSequenceApi.list()` **não** é paginada: são 287 linhas, bem abaixo do
+teto, e a chave primária é o par `(task_previous, task_next)` — não há
+coluna única sozinha para servir de cursor, e um cursor composto exigiria
+uma string de filtro `.or('task_previous.gt.A,and(task_previous.eq.A,
+task_next.gt.B)')` escrita à mão, sem checagem do TypeScript, numa tabela
+que nunca chega a ser dividida em duas páginas. Em vez disso ela ganhou
+`assertNotTruncated()`: pede `{ count: 'exact' }` junto com as linhas e
+lança erro se a resposta vier curta. Assim, se a tabela um dia passar de
+1000, o app falha alto em vez de perder arestas de dependência em silêncio
+(o que mostraria tarefas como desbloqueadas sem estarem). As demais
+consultas já escopadas (por task, seção, projeto, intervalo de datas)
+ficaram como estavam.
+
+A pergunta que o dono levantou na revisão — "quando será necessário acessar
+todas as mil linhas? não seria melhor dividir em consultas menores?" — é
+procedente, e virou item próprio ("Parar de carregar a tabela inteira de
+tarefas no cliente"). Os dois não são alternativas: paginar certo é a rede
+de segurança que torna qualquer leitura grande *correta*, e dividir é a cura
+do *custo*, que torna leitura grande rara. O teto de 1000 vale para toda
+consulta, inclusive para uma escopada que um dia devolva 1001 linhas.
+
+Testes: `src/lib/api/fetchAll.test.ts` (vitest, query-builder falso) cobre
+conjunto menor que uma página; paginação acima de 1000 com o cursor sendo
+passado adiante; múltiplo exato do tamanho de página sem duplicar nem
+perder linha; `db-max-rows` reduzido abaixo do tamanho de página agora
+lendo tudo (em mais requisições) em vez de truncar; insert atrás do cursor
+no meio da leitura sem pular nenhuma linha já enfileirada; erro em página
+posterior propagado em vez de resultado parcial; e o teto de páginas
+interrompendo um backend sem fim. Mais `assertNotTruncated` nos três casos
+(completa, curta, sem contagem) e `src/lib/moments/latestPerTask.test.ts`
+para o novo critério de "mais recente por tarefa" (ordem de chegada
+embaralhada, empate no mesmo instante, fração de segundo, timestamp
+inválido). É lógica pura com ramos e limiar — o caso que o `CLAUDE.md` pede
+para cobrir com teste automatizado.
+
+Validado com `npm run typecheck`, `npm run lint` (zero warnings),
+`npm run test` (127 testes, suíte inteira) e `npm run build`. Não validado
+nesta sessão, por falta de acesso ao app real a partir daqui: abrir o
+projeto Staging Academy e confirmar visualmente que a tarefa "teste" e as
+demais aparecem na seção "Administrativo", e que uma tarefa nova aparece na
+hora ao ser criada — fica para o dono confirmar ao revisar o PR.
+
+Mitigação imediata e sem código, caso o dono queira aplicar antes do PR
+subir: aumentar "Max rows" nas API settings do projeto no painel do
+Supabase. Resolve na hora, mas só adia o problema — por isso a paginação no
+cliente é a correção que fica.
+
+---
+
+## Parar de carregar a tabela inteira de tarefas no cliente
+
+started 2026-12-26
+
+Levantado pelo dono na revisão do PR da paginação ("quando será necessário
+acessar todas as mil linhas? não seria melhor dividir em consultas
+menores?"). A paginação por keyset deixou a leitura **correta**, mas não
+mudou o fato de que o app carrega as 1079 tarefas vivas a cada sessão para
+que quase ninguém precise delas.
+
+**Inventário do consumo.** `useTasks()` é usado em 13 arquivos, com 17
+pontos que fazem `find`/`filter` sobre a lista:
+
+- **Querem uma linha só** (`tasks.find((t) => t.id === X)`): `EntityChip`,
+  `EventModal`, `TaskDetailModal`, `QuickAddBar`, `ActiveTimerWidget` e o
+  modal de `TasksPage`. Seis lugares carregando 1079 linhas para usar uma.
+- **Querem uma fatia**: `ProjectDetailPage` (tarefas de um projeto),
+  `DashboardPage` (as de hoje), `BacklogList`, `CalendarPage`. Dá para
+  resolver por consulta escopada — `tasksApi.listBySection` já existe.
+- **Querem mesmo tudo**: só `CommandPalette` (busca por nome) e a tela "All
+  tasks". E nem esses precisam das mil de uma vez — busca é `ilike` +
+  `limit` no servidor, e "All tasks" pode carregar conforme rola.
+
+**Por que o desenho atual não é besteira.** Um cache só (`['tasks']`),
+filtrado na memória, é o que torna a navegação instantânea (abrir um projeto
+não espera rede) e a atualização otimista simples (mudou uma tarefa,
+invalida uma chave e as 13 telas acompanham). Quebrar em consultas por
+escopo multiplica a invalidação: mover uma tarefa de seção passa a exigir
+saber *quais* caches invalidar, e errar isso produz tela desatualizada — um
+bug mais difícil de achar que o de hoje, porque não some nada, só fica
+velho. Por isso a divisão é refatoração deliberada, não correção de bug.
+
+**Próximos passos sugeridos**, em ordem de retorno por esforço: (1) um
+`useTask(id)` escopado para os seis pontos que querem uma linha só; (2)
+consulta escopada por projeto/seção para `ProjectDetailPage`; (3) busca
+server-side (`ilike` + `limit 20`) no `CommandPalette`; (4) carregamento
+incremental em "All tasks". A leitura completa de `tasksApi.list()` fica
+como está enquanto isso — com keyset ela está correta, só é cara.
+
+Relacionado: a sugestão de revisão de trocar
+`momentsApi.latestTaskStatusChanges()` por uma view/RPC com `distinct on
+(task_id)` cabe no mesmo esforço — hoje são 1189 linhas de `moments` lidas
+para derivar no cliente um `max(created_at)` por tarefa que o Postgres
+resolve numa linha por tarefa.
+
+---
+
 ## Clima: temperatura, chuva e roupa no digest e no calendário
 
 started 2026-11-18
@@ -3342,6 +3737,7 @@ lugar. A composição virou `displayLocation()` em
 e pelo digest, com testes das três quedas e do caso em branco.
 
 Pendente: o dono dizer **"approved"**.
+
 
 ---
 
