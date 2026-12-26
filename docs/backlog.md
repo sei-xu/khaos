@@ -38,37 +38,38 @@ work that grows out of them. Roadmap phases live in
 
 ## Open
 
-| title | started |
-|---|---|
-| [Task items — couldn't add from frontend](#task-items--couldnt-add-from-frontend) | 2026-08-29 |
-| [Cosmogony compliance sweep (post-merge)](#cosmogony-compliance-sweep-post-merge) | 2026-07-23 |
-| [Components — column chips](#components--column-chips) | 2026-07-23 |
-| [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue) | 2026-07-23 |
-| [Components — entity chips](#components--entity-chips) | 2026-07-23 |
-| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history) | 2026-09-30 |
-| [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted) | 2026-10-02 |
-| [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram) | 2026-10-07 |
-| [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas) | 2026-10-07 |
-| [Quick add — dialog atualizado e tarefa aberta após criar](#quick-add--dialog-atualizado-e-tarefa-aberta-após-criar) | 2026-10-07 |
-| [Backlog ordenado de tarefas (ordem do Today)](#backlog-ordenado-de-tarefas-ordem-do-today) | 2026-10-08 |
-| [Today: reordenar pills sem posição na fila (Marked)](#today-reordenar-pills-sem-posição-na-fila-marked) | 2026-10-14 |
-| [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito) | 2026-10-14 |
-| [Nine unmerged branches — triage before cleanup](#nine-unmerged-branches--triage-before-cleanup) | 2026-09-30 |
-| [Daily review — stale in-review prioritization](#daily-review--stale-in-review-prioritization) | 2026-08-06 |
-| [`npm run lint` fails on main](#npm-run-lint-fails-on-main) | 2026-09-30 |
-| [Assistente sugere projeto, seção e estimativa ao criar tarefa](#assistente-sugere-projeto-seção-e-estimativa-ao-criar-tarefa) | 2026-10-13 |
-| [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação) | 2026-10-24 |
-| [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile) | 2026-10-28 |
-| [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow) | 2026-10-29 |
-| [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed) | 2026-10-12 |
+| title                                                                                                                                                                          | started    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
+| [Task items — couldn't add from frontend](#task-items--couldnt-add-from-frontend)                                                                                              | 2026-08-29 |
+| [Cosmogony compliance sweep (post-merge)](#cosmogony-compliance-sweep-post-merge)                                                                                              | 2026-07-23 |
+| [Components — column chips](#components--column-chips)                                                                                                                         | 2026-07-23 |
+| [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue)                                                             | 2026-07-23 |
+| [Components — entity chips](#components--entity-chips)                                                                                                                         | 2026-07-23 |
+| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
+| [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted)                                                 | 2026-10-02 |
+| [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram)                                                                              | 2026-10-07 |
+| [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas)                              | 2026-10-07 |
+| [Quick add — dialog atualizado e tarefa aberta após criar](#quick-add--dialog-atualizado-e-tarefa-aberta-após-criar)                                                           | 2026-10-07 |
+| [Backlog ordenado de tarefas (ordem do Today)](#backlog-ordenado-de-tarefas-ordem-do-today)                                                                                    | 2026-10-08 |
+| [Today: reordenar pills sem posição na fila (Marked)](#today-reordenar-pills-sem-posição-na-fila-marked)                                                                       | 2026-10-14 |
+| [Campo de due: digitar o ano reinterpreta a cada dígito](#campo-de-due-digitar-o-ano-reinterpreta-a-cada-dígito)                                                               | 2026-10-14 |
+| [Nine unmerged branches — triage before cleanup](#nine-unmerged-branches--triage-before-cleanup)                                                                               | 2026-09-30 |
+| [Daily review — stale in-review prioritization](#daily-review--stale-in-review-prioritization)                                                                                 | 2026-08-06 |
+| [`npm run lint` fails on main](#npm-run-lint-fails-on-main)                                                                                                                    | 2026-09-30 |
+| [Assistente sugere projeto, seção e estimativa ao criar tarefa](#assistente-sugere-projeto-seção-e-estimativa-ao-criar-tarefa)                                                 | 2026-10-13 |
+| [Assistente detecta mudanças no banco e sugere próxima ação](#assistente-detecta-mudanças-no-banco-e-sugere-próxima-ação)                                                      | 2026-10-24 |
+| [Chat do assistente derruba o app ao abrir no mobile](#chat-do-assistente-derruba-o-app-ao-abrir-no-mobile)                                                                    | 2026-10-28 |
+| [Versionamento do khaos: bump no PR, não por workflow](#versionamento-do-khaos-bump-no-pr-não-por-workflow)                                                                    | 2026-10-29 |
+| [Integração bidirecional com o Google Calendar (somente eventos fixed)](#integração-bidirecional-com-o-google-calendar-somente-eventos-fixed)                                  | 2026-10-12 |
 | [Rotinas devem ser criadas por cron/assistente e devem entrar no resumo diário matinal](#rotinas-devem-ser-criadas-por-cronassistente-e-devem-entrar-no-resumo-diário-matinal) | 2026-10-24 |
-| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação) | 2026-11-17 |
-| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
-| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
-| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
-| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
-| [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento) | 2026-12-21 |
-| [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas) | 2026-12-17 |
+| [Editar nome da seção: input salva a cada toque e embaralha a digitação](#editar-nome-da-seção-input-salva-a-cada-toque-e-embaralha-a-digitação)                               | 2026-11-17 |
+| [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)                                                                                     | 2026-12-04 |
+| [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente)                                                           | 2026-11-26 |
+| [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir)                                | 2026-12-01 |
+| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in)                    | 2026-11-18 |
+| [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento)                                                       | 2026-12-21 |
+| [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas)                                        | 2026-12-17 |
+| [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário)                                                      | 2026-11-18 |
 
 ---
 
@@ -2265,7 +2266,7 @@ texto livre no banco mas a UI só emite um conjunto fechado de valores
   19:00, night 21:30, anytime/null 09:00); fim = início + (`estimate` ?? 30
   ou qualquer valor ≤0) minutos, nunca igual ao início
   (`duration_must_be_bounded`). Uma ocorrência marcada `routine_status:
-  'skipped'` ganha exatamente uma reposição num dia livre da mesma semana
+'skipped'` ganha exatamente uma reposição num dia livre da mesma semana
   ISO (ou da seguinte, se a semana já não tiver dia livre) — `'done'`/
   `'partial'` nunca reagendam.
 - **Testes primeiro (TDD)** — `occurrences.test.ts`, 26 casos: as 9
@@ -2273,11 +2274,11 @@ texto livre no banco mas a UI só emite um conjunto fechado de valores
   frequência desconhecida gerando zero sem lançar (e emitindo o warn),
   cada `preferred_time`, estimate ausente/zero caindo em 30min, fim sempre
   > início, rotina inativa não gera, duas chamadas da mesma janela dando
-  os mesmos instantes (base da deduplicação), distribuição não-colidente
-  entre múltiplas rotinas `1x_week`/`1x_month`, e o ciclo completo de
-  pular→repor. Runner `vitest` já existia no repo (ver `CLAUDE.md`,
-  configurado pelo trabalho de `changeWatcher.ts`) — não precisou ser
-  montado agora, só usado.
+  > os mesmos instantes (base da deduplicação), distribuição não-colidente
+  > entre múltiplas rotinas `1x_week`/`1x_month`, e o ciclo completo de
+  > pular→repor. Runner `vitest` já existia no repo (ver `CLAUDE.md`,
+  > configurado pelo trabalho de `changeWatcher.ts`) — não precisou ser
+  > montado agora, só usado.
 - **Migration** `supabase/migrations/20261025000000_routine_occurrences.sql`
   — `events.routine_status` (`done`/`partial`/`skipped`, CHECK só permite
   não-nulo em `event_type='routine'`); índice único parcial
@@ -2295,7 +2296,7 @@ texto livre no banco mas a UI só emite um conjunto fechado de valores
   materializado". Agendado 07:45 local (10:45 UTC), 15min antes do digest
   das 08:00 — README com o SQL do `pg_cron`.
 - **`google-calendar-sync`** — `pushOne` agora trata `event_type IN
-  ('fixed','routine')` como elegível para push; pull continua escrevendo
+('fixed','routine')` como elegível para push; pull continua escrevendo
   sempre `event_type='fixed'` (uma edição do lado do Google "promove" a
   ocorrência a compromisso fixo, em vez de reescrever o template
   silenciosamente) — ver nota de extensão no item do Google Calendar.
@@ -2333,6 +2334,7 @@ instância linkada.
 
 **Suposições assumidas sem confirmação explícita do dono** (sessão não pode
 parar para perguntar — registradas aqui em vez de bloquear):
+
 - A distribuição mensal "pensando em quando há mais tempo livre" foi
   implementada como uma aproximação (evitar os dias-da-semana mais
   carregados por outras rotinas), não como análise real de densidade de
@@ -2401,7 +2403,7 @@ pelo dono via Telegram, aplicados neste PR #97:**
    com o Google, um 412 no PATCH (GOOGLE WINS) ou um pull que mude o
    `duration` de uma ocorrência movia o evento para outro horário do mesmo
    dia — e como `idx_events_routine_dedup` era `(routine_id,
-   lower(duration))`, o `lower(duration)` da linha movida deixava de
+lower(duration))`, o `lower(duration)` da linha movida deixava de
    casar com o que o cron planeja para aquele dia, recriando o slot
    original ao lado do evento movido. Corrigido com a opção 1 do
    comentário original: `idx_events_routine_dedup` foi re-criado como
@@ -2417,7 +2419,7 @@ pelo dono via Telegram, aplicados neste PR #97:**
 via Telegram, aplicada neste mesmo PR #97:**
 
 1. **A migration do item 3 não é `IMMUTABLE`.** `lower(duration) - interval
-   '3 hours'` ainda é `timestamptz`, e `::date` sobre `timestamptz`
+'3 hours'` ainda é `timestamptz`, e `::date` sobre `timestamptz`
    (`timestamptz_date`) é `STABLE`, não `IMMUTABLE` — depende do
    `TimeZone` da sessão. `create unique index` rejeita isso com `42P17`, a
    migration inteira falha e nenhum dedup por dia chega a existir no
@@ -2436,7 +2438,7 @@ via Telegram, aplicada neste mesmo PR #97:**
    e uma nova. Corrigido com a opção 1 do comentário original: tirado
    `event_type = 'routine'` do predicado do índice (chaveando por
    `routine_id, dia local` onde `routine_id is not null and deleted_at is
-   null`) e tirado o `.eq('event_type','routine')` da query de `existing`.
+null`) e tirado o `.eq('event_type','routine')` da query de `existing`.
 3. **Janela default de `materialize_routines` divergia da do cron.** O cron
    usa `localMidnight(0)`→`localMidnight(7)`; a tool usava `new Date()`
    (o instante atual)→`+7d`, então uma chamada à tarde perdia as
@@ -2523,7 +2525,7 @@ HEAD (`f86b901`: contrato do makeup restrito a `Nx_week` em
    Google acompanha por `deleted_at`). Linhas já marcadas ou promovidas a
    `fixed` são do dono e ficam.
 3. **Digest do Telegram.** "Rotinas de hoje" passa a incluir `event_type =
-   'fixed'` com `routine_id` não nulo (ocorrência editada no Google).
+'fixed'` com `routine_id` não nulo (ocorrência editada no Google).
 
 Testes novos: `materialize.test.ts` (grava `routine_day`; não recria o dia
 quando o Google arrastou a linha para outro dia ou para fora da janela;
@@ -2829,7 +2831,7 @@ Pendente: o usuário dizer **"approved"**.
   **não tocados nesta PR.** `presentBadges`/`TaskRowBadges` só têm um
   consumidor real (`TaskRow`); os outros quatro renderizadores continuam
   montando seu próprio cluster de badges à mão, com ordem e `shrink-0
-  flex-wrap` próprios — exatamente o cluster que disputa largura com o
+flex-wrap` próprios — exatamente o cluster que disputa largura com o
   nome, a parte que de fato causava truncamento. Decisão do dono: manter
   esta PR restrita ao `TaskName`, e abrir
   [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome)
@@ -3081,7 +3083,7 @@ no payload (`Math.max(0, Number(...))`), igual ao que `PlacesPage` já faz
 para os campos de `travel_settings`. Também: quando `loadPlacesByAddress()`
 falhava, a linha pull-criada ficava sem `place_id`/`location_text`
 permanentemente — nada reconcilia depois (`location` ausente no pull
-seguinte não altera nada, e o Google *tinha* mandado um `location`), e a
+seguinte não altera nada, e o Google _tinha_ mandado um `location`), e a
 primeira edição de nome/horário desse evento dispara um PATCH que manda
 `location: ""` ao Google, apagando o endereço de verdade por causa de uma
 falha transitória de uma query anterior. Corrigido abortando `runSync`
@@ -3242,6 +3244,104 @@ projeto, filtro "all"/"done"/"cancelled", coluna Done do Kanban). Recomendado
 guardar o ramo novo com `status !== task.status`.
 
 Pendente: o usuário dizer **"approved"**.
+
+---
+
+## Clima: temperatura, chuva e roupa no digest e no calendário
+
+started 2026-11-18
+
+Pedido do usuário: no digest matinal e no calendário, informar quantos
+graus está e sugerir horários de saída para evitar chuva, além da melhor
+roupa para não passar frio ou calor; para eventos externos, a mesma
+indicação na janela específica do evento; no calendário, uma linha ondulada
+de fundo indicando temperatura (borda esquerda) e probabilidade de chuva
+(borda direita) ao longo do dia vigente, e ícones indicando a previsão dos
+outros dias.
+
+**Investigação**: feature nova, greenfield — nenhuma menção a clima no
+repo antes desta PR, e nada no roadmap a contrariar. O digest mora em
+`supabase/functions/telegram-notify/index.ts` (job `digest`, cron
+~08:00), que roda o mesmo agente/tools do app web via
+`supabase/functions/_shared/khaos.ts` (que importa `src/lib/chat/*Core.ts`
+por caminho relativo — o padrão que esta feature reaproveita para
+`src/lib/weather/`). O calendário é `src/components/calendar/
+CalendarView.tsx`. Não havia fonte de dados meteorológicos nem lugar para
+a localização do usuário (só o timezone, em `localStorage`/env). Verificado
+por curl nesta sessão: `api.open-meteo.com/v1/forecast` responde sem API
+key, com `access-control-allow-origin: *`, horizonte de 7 dias por hora e
+por dia — exatamente o máximo de dias que o calendário mostra.
+
+**Plano aprovado (Fase 10a) — pontos decididos com o dono**:
+
+- Provedor: Open-Meteo, sem chave, chamada direta do browser (sem proxy).
+  Alternativa recusada: OpenWeatherMap/WeatherAPI (exigem chave e proxy).
+- Camada compartilhada `src/lib/weather/` (fetch/normalização, lógica de
+  recomendação, ícone WMO, geometria do ribbon), zero import de
+  browser/Deno, no padrão de `src/lib/chat/*Core.ts`.
+- Localização: tabela singleton `weather_location` (RLS "allow all", como o
+  resto do app), não só env vars — para poder trocar a cidade pela
+  interface. Resolução em cascata: tabela → env vars → geocodificar a
+  cidade do timezone configurado, persistindo o resultado.
+- Picker de cidade no header do `AppShell`, ao lado do `TimezonePicker`.
+- Janela "seca" = chuva < 40% e < 0.2mm; faixas de roupa por temperatura
+  aparente (frio/ameno/calor) + fator chuva — limiares em constantes
+  nomeadas, testados.
+- Digest: bloco de clima determinístico (TypeScript, não o modelo) injetado
+  antes da instrução do digest — temperatura, mín/máx, janelas secas, roupa,
+  e por evento externo de hoje. Fail-open: erro no clima nunca atrasa ou
+  derruba o digest.
+- Tool `get_weather_forecast` (compartilhada chat do app + bot), e no
+  calendário: ícone+mín/máx+chuva no cabeçalho de cada dia dentro do
+  horizonte, ribbon de fundo só no dia vigente, chip por evento externo.
+
+**Implementação** (PR aberto em 2026-11-26, branch `worktree-weather-feature`):
+`src/lib/weather/{forecast,advice,wmo,ribbon,location,geocode}.ts` com
+testes unitários (`*.test.ts`, TDD — limiares nas bordas, série plana,
+payload curto, data fora do horizonte); migration `weather_location`;
+`src/lib/api/weather.ts` + `src/hooks/useWeatherLocation.ts`;
+`WeatherLocationPicker.tsx` no `AppShell`; bloco de clima em
+`telegram-notify/index.ts`; tool `get_weather_forecast` em `toolsCore.ts`
+(compartilhada); `WeatherRibbon.tsx` + ícones de dia + chip de evento em
+`CalendarView.tsx`. Docs atualizados em `01-database.md`/`02-data-layer.md`/
+`03-ai.md`/`05-roadmap.md`.
+
+**Passada de revisão (achados decididos pelo dono via Telegram):** a
+migration `weather_location` colidia de prefixo com `20261126000000_
+travel_places.sql`, já na main (PR #103) — renomeada para
+`20261222000000_weather_location.sql`. O PR também trazia uma coluna
+`events.location` própria (migration `20261126010000_events_location.sql`,
+reescrevendo `trg_google_sync_dirty` a partir de uma versão que a main já
+tinha substituído) e um segundo campo de local duplicado no `EventModal`/
+`src/lib/api/events.ts`/`google-calendar-sync` — tudo isso foi dropado:
+"evento externo" passa a ser `place_id` ou `location_text` não-nulo (os
+campos de local que o PR #103 já trouxe para `events`), lidos via join em
+`places` no digest e em `ev.place_id || ev.location_text` no
+`CalendarView`; nenhum gatilho precisou ser redefinido, porque o da main já
+observa local. O branch foi rebaseado sobre a main (PRs #103/#104/#105/#97/
+#107) para resolver os conflitos resultantes.
+
+Não verificado nesta sessão (fora do alcance de teste automatizado, por
+depender do Supabase remoto/do browser real): a migration rodando contra o
+projeto remoto, o SVG do ribbon num navegador real, e o texto do digest
+real no Telegram.
+
+**Dois bloqueantes da revisão, corrigidos em 2026-12-26:** o bloco de clima
+do digest só lista eventos externos que ainda não começaram (evento de dia
+inteiro, gravado a partir de 00:00, também fica de fora); e, quando todas as
+janelas secas já passaram, o digest diz que há chuva pelo resto do dia em vez
+de não dizer nada. A lógica foi para `src/lib/weather/advice.ts`, com testes.
+
+**Reuso da revisão de 2026-12-26:** o bloco de clima tinha seu próprio
+`displayLocation()` (`place.address || place.name || location_text`), que o
+comentário declarava igual ao lado de push do `google-calendar-sync` mas não
+era — faltava o `filled()` que trata texto só-com-espaço como ausente, então
+um endereço em branco sairia impresso no digest em vez de cair para o nome do
+lugar. A composição virou `displayLocation()` em
+`supabase/functions/_shared/location.ts`, consumida pelo `toGoogleEventBody()`
+e pelo digest, com testes das três quedas e do caso em branco.
+
+Pendente: o dono dizer **"approved"**.
 
 ---
 

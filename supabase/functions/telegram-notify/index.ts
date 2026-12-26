@@ -28,8 +28,29 @@ import {
   db,
   runAgent,
   temporalContext,
+  resolveLocation,
   TIMEZONE,
 } from '../_shared/khaos.ts';
+import { displayLocation } from '../_shared/location.ts';
+import {
+  fetchForecast,
+  getDayForecast,
+  getHoursForDate,
+} from '../../../src/lib/weather/forecast.ts';
+import {
+  findDryWindows,
+  suggestDeparture,
+  clothingAdviceFrom,
+  dryWindowLabel,
+  remainingDryWindows,
+  rainOutlookLine,
+  isStillAhead,
+} from '../../../src/lib/weather/advice.ts';
+import { wmoLabel } from '../../../src/lib/weather/wmo.ts';
+import {
+  localDateKey,
+  localHourKey,
+} from '../../../src/lib/weather/localTime.ts';
 
 const CRON_SECRET = Deno.env.get('KHAOS_CRON_SECRET') ?? '';
 const REMINDER_LEAD_MINUTES = Number(
@@ -37,8 +58,8 @@ const REMINDER_LEAD_MINUTES = Number(
 );
 const STALE_REVIEW_DAYS = Number(Deno.env.get('STALE_REVIEW_DAYS') ?? '3');
 
-const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter(
-  (n) => Number.isFinite(n)
+const CHAT_IDS: number[] = ALLOWED_CHAT_IDS.map((s) => Number(s)).filter((n) =>
+  Number.isFinite(n)
 );
 
 const DIGEST_INSTRUCTION = `[Morning Digest job — automated, around 08:00 local time. Nobody typed this; produce a concise morning briefing to be read on Telegram.
@@ -90,20 +111,148 @@ async function claim(
 // --- digest ----------------------------------------------------------------
 
 function localDate(): string {
-  // en-CA formats as YYYY-MM-DD, in the configured timezone.
-  return new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(
-    new Date()
-  );
+  return localDateKey(new Date(), TIMEZONE);
 }
+
+// --- weather block -----------------------------------------------------
+//
+// Computed in plain TypeScript (same thresholds as the calendar and the
+// get_weather_forecast tool, via src/lib/weather/*) and handed to the model
+// as ready data — the digest only has to report it in tone, not fetch or do
+// the math itself. Fail-open: any error here just means no weather block,
+// never a failed/delayed digest (the task digest is the point of the
+// message).
+
+interface ExternalEventRow {
+  id: string;
+  name: string;
+  location_text: string | null;
+  duration: string;
+  place: { address: string | null; name: string } | null;
+}
+
+async function todaysExternalEvents(
+  today: string
+): Promise<ExternalEventRow[]> {
+  // Narrow to the window that can possibly hold today's local day before
+  // the limit applies — without it the limit truncates an arbitrary 100 of
+  // every external event ever created, and today's may not be among them.
+  // ±24h around now always contains the current local day; the exact
+  // local-day check stays in the filter below (same overlap pattern as
+  // runReminders).
+  const now = Date.now();
+  const window = `[${new Date(now - 86_400_000).toISOString()},${new Date(now + 86_400_000).toISOString()})`;
+  const { data, error } = await db
+    .from('events')
+    .select('id,name,location_text,duration,place:places(address,name)')
+    .is('deleted_at', null)
+    .or('place_id.not.is.null,location_text.not.is.null')
+    .filter('duration', 'ov', window)
+    .limit(100);
+  if (error) {
+    console.error('todaysExternalEvents query failed', error.message);
+    return [];
+  }
+  return ((data ?? []) as unknown as ExternalEventRow[]).filter((ev) => {
+    const start = parseRangeLower(ev.duration);
+    if (!start) return false;
+    return localDateKey(start, TIMEZONE) === today;
+  });
+}
+
+async function buildWeatherBlock(): Promise<string | null> {
+  try {
+    const location = await resolveLocation();
+    if (!location) return null;
+
+    const forecast = await fetchForecast(
+      location.latitude,
+      location.longitude,
+      TIMEZONE
+    );
+    const today = localDate();
+    const day = getDayForecast(forecast, today);
+    const hours = getHoursForDate(forecast, today);
+    if (!day || !hours.length) return null;
+
+    const now = new Date();
+    const nowKey = localHourKey(now, TIMEZONE);
+    const nowIndex = hours.findIndex((h) => h.time === nowKey);
+    const nowTemp = nowIndex >= 0 ? hours[nowIndex].temperature : null;
+    // Clothing advice is for what's left of the day, not hours already
+    // past (e.g. the pre-dawn low the 08:00 digest will never see) — and so
+    // is the rain flag feeding it, or a chuvisco at 04:00 with 0% chance the
+    // rest of the day still triggers "leve guarda-chuva" at 08:00. The
+    // recorte itself lives in advice.ts so get_weather_forecast applies the
+    // same one.
+    const clothing = clothingAdviceFrom(hours, nowIndex);
+    const tempMinRounded = day.tempMin != null ? Math.round(day.tempMin) : null;
+    const tempMaxRounded = day.tempMax != null ? Math.round(day.tempMax) : null;
+
+    // Dry windows are computed over the whole day (00:00–23:59) but the
+    // digest runs mid-morning — a window already in the past is useless for
+    // "when should I leave", so both the rain line and the departure
+    // suggestion below only look at what is left of each window.
+    const visibleWindows = remainingDryWindows(findDryWindows(hours), nowIndex);
+
+    const nowClause = nowTemp != null ? `agora ${Math.round(nowTemp)}°C, ` : '';
+    const condition = wmoLabel(day.weatherCode);
+    const conditionClause = condition ? `, ${condition}` : '';
+    const lines: string[] = [
+      `Clima em ${location.label}: ${nowClause}hoje mín ${tempMinRounded ?? '?'}°C / máx ${tempMaxRounded ?? '?'}°C${conditionClause}.`,
+    ];
+    if (clothing) lines.push(clothing);
+
+    const rainOutlook = rainOutlookLine(hours, nowIndex);
+    if (rainOutlook) lines.push(rainOutlook);
+
+    const events = await todaysExternalEvents(today);
+    for (const ev of events) {
+      const start = parseRangeLower(ev.duration);
+      if (!start || !isStillAhead(start, now)) continue;
+      const startKey = localHourKey(start, TIMEZONE);
+      const idx = hours.findIndex((h) => h.time === startKey);
+      if (idx < 0) continue;
+      const hour = hours[idx];
+      const departure = suggestDeparture(visibleWindows, idx);
+      const departureLabel = departure
+        ? ` Janela seca para saída: ${dryWindowLabel(hours, departure)}.`
+        : '';
+      const rainClause =
+        hour.precipitationProbability != null
+          ? `, ${hour.precipitationProbability}% de chuva`
+          : '';
+      lines.push(
+        `"${ev.name}" (${displayLocation(ev) ?? ''}) às ${formatTime(start)}: ${hour.temperature != null ? Math.round(hour.temperature) + '°C' : '?'}${rainClause}.${departureLabel}`
+      );
+    }
+
+    return lines.join('\n');
+  } catch (err) {
+    console.error('weather block failed', err);
+    return null;
+  }
+}
+
+const WEATHER_BLOCK_PREFIX = `[Weather — precomputed, already final. Report these numbers/recommendations plainly in your own words and tone; do not recompute, second-guess, or look them up elsewhere.]\n`;
 
 async function runDigest(): Promise<void> {
   const ref = localDate();
+  // Lazy: most invocations claim nothing (the day's digest was already sent
+  // by an earlier cron fire/retry), so this only pays the weather fetch's
+  // cost — location lookup, maybe a geocode, the Open-Meteo call — the one
+  // time per run it's actually needed, right after the first chat claims.
+  let weatherBlock: string | null | undefined;
   for (const chatId of CHAT_IDS) {
     if (!(await claim(chatId, 'digest', ref))) continue;
+    if (weatherBlock === undefined) weatherBlock = await buildWeatherBlock();
     try {
+      const weatherPrefix = weatherBlock
+        ? `${WEATHER_BLOCK_PREFIX}${weatherBlock}\n\n`
+        : '';
       const briefing = await runAgent(
         chatId,
-        `${temporalContext()}${DIGEST_INSTRUCTION}`
+        `${temporalContext()}${weatherPrefix}${DIGEST_INSTRUCTION}`
       );
       if (briefing.trim()) await sendMessage(chatId, briefing);
     } catch (err) {
@@ -157,7 +306,10 @@ async function runReminders(): Promise<void> {
     // Only remind for windows that haven't started yet (starting within lead).
     if (start < now || start > leadEnd) continue;
 
-    const mins = Math.max(0, Math.round((start.getTime() - now.getTime()) / 60_000));
+    const mins = Math.max(
+      0,
+      Math.round((start.getTime() - now.getTime()) / 60_000)
+    );
     const text = `Reminder: "${ev.name}" starts at ${formatTime(start)} (in ${mins} min).`;
 
     for (const chatId of CHAT_IDS) {

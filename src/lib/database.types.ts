@@ -927,6 +927,30 @@ export type Database = {
           },
         ]
       }
+      weather_location: {
+        Row: {
+          id: boolean
+          label: string
+          latitude: number
+          longitude: number
+          updated_at: string
+        }
+        Insert: {
+          id?: boolean
+          label: string
+          latitude: number
+          longitude: number
+          updated_at?: string
+        }
+        Update: {
+          id?: boolean
+          label?: string
+          latitude?: number
+          longitude?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       work_tag_entities: {
         Row: {
           event_id: string | null

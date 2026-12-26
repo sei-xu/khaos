@@ -308,6 +308,28 @@ ler esta tabela, só o service role usado pelas Edge Functions
 (`SECURITY DEFINER`) expõe só `{ connected, calendar_id, last_sync_at,
 last_error }` para a UI — nunca os tokens.
 
+### `weather_location`
+
+Singleton (mesmo padrão `id boolean` fixo em `true` de
+`google_calendar_account`) com a única localização (latitude/longitude)
+usada pelo recurso de clima — digest, `get_weather_forecast` e calendário.
+RLS habilitada com policy "allow all" (ao contrário de
+`google_calendar_account`: não guarda token, e o browser precisa ler/
+escrever para o city picker ao lado do `TimezonePicker`).
+
+| Coluna | Tipo | Descrição |
+| --- | --- | --- |
+| id | boolean PK | Sempre `true` |
+| latitude, longitude | double precision | |
+| label | text | Nome legível mostrado no picker, ex. "São Paulo, BR" |
+| updated_at | timestamptz | |
+
+Resolvida em cascata quando vazia — linha desta tabela → env vars
+(`VITE_WEATHER_LAT`/`LON` no browser, `WEATHER_LAT`/`LON` na edge function)
+→ geocodifica a cidade do timezone configurado (`src/lib/weather/
+location.ts`), persistindo o resultado aqui. Ver
+[Clima](03-ai.md#clima-digest-get_weather_forecast-e-calendário).
+
 ### `google_calendar_sync_log`
 
 Trace append-only do que cada execução de `google-calendar-sync` fez —

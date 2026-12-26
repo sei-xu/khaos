@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildPlacesByAddress,
+  displayLocation,
   locationFieldPatchForExisting,
   locationPatch,
   locationPatchForExisting,
@@ -195,5 +196,41 @@ describe('locationFieldPatchForExisting', () => {
         null
       )
     ).toBeNull();
+  });
+});
+
+describe('displayLocation', () => {
+  it("prefers a linked place's address, then its name, then location_text", () => {
+    expect(
+      displayLocation({
+        location_text: null,
+        place: { address: 'Av. Paulista 1000', name: 'Office' },
+      })
+    ).toBe('Av. Paulista 1000');
+    expect(
+      displayLocation({
+        location_text: null,
+        place: { address: null, name: 'Office' },
+      })
+    ).toBe('Office');
+    expect(displayLocation({ location_text: 'Praça da Sé', place: null })).toBe(
+      'Praça da Sé'
+    );
+  });
+
+  it('skips blank values instead of showing them', () => {
+    // A whitespace-only address is "no address", so the name must still win
+    // — the digest's weather block and the Google push body both read this.
+    expect(
+      displayLocation({
+        location_text: 'Praça da Sé',
+        place: { address: '   ', name: 'Office' },
+      })
+    ).toBe('Office');
+    expect(displayLocation({ location_text: '  ', place: null })).toBeNull();
+  });
+
+  it('returns null when the row has no location at all', () => {
+    expect(displayLocation({ location_text: null, place: null })).toBeNull();
   });
 });

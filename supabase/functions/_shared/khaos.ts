@@ -21,10 +21,18 @@ import {
   sanitizeStoredHistory,
   toWireMessages,
 } from '../../../src/lib/chat/historyCore.ts';
+import {
+  parseEnvCoord,
+  resolveWeatherLocation,
+} from '../../../src/lib/weather/location.ts';
+import { geocodeCity } from '../../../src/lib/weather/geocode.ts';
+import { fetchForecast } from '../../../src/lib/weather/forecast.ts';
+import type { WeatherLocation } from '../../../src/lib/weather/location.ts';
 import { SCHEMA_SQL } from './schema.sql.ts';
 
 export const MODEL_NAME = Deno.env.get('LLM_MODEL') ?? 'claude-sonnet-5';
-export const TIMEZONE = Deno.env.get('TELEGRAM_TIMEZONE') ?? 'America/Sao_Paulo';
+export const TIMEZONE =
+  Deno.env.get('TELEGRAM_TIMEZONE') ?? 'America/Sao_Paulo';
 
 const MAX_TOOL_ROUNDS = 6;
 const MAX_HISTORY_MESSAGES = 14; // window sent to the model per turn
@@ -63,7 +71,11 @@ ${CHANNEL_INSTRUCTION}
 `.trim();
 
 const SYSTEM_BLOCKS: Anthropic.TextBlockParam[] = [
-  { type: 'text', text: SYSTEM_PROMPT_TEXT, cache_control: { type: 'ephemeral' } },
+  {
+    type: 'text',
+    text: SYSTEM_PROMPT_TEXT,
+    cache_control: { type: 'ephemeral' },
+  },
 ];
 
 export type ChatMessage = Anthropic.MessageParam;
@@ -77,9 +89,62 @@ export const db: SupabaseClient = createClient(
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 );
 
+const WEATHER_LAT = parseEnvCoord(Deno.env.get('WEATHER_LAT'));
+const WEATHER_LON = parseEnvCoord(Deno.env.get('WEATHER_LON'));
+
+// Shared by the tool deps below and telegram-notify's own digest weather
+// block, so the cascade (stored row -> env -> geocode) is computed once.
+export async function resolveLocation(): Promise<WeatherLocation | null> {
+  const { data, error } = await db
+    .from('weather_location')
+    .select('latitude,longitude,label')
+    .eq('id', true)
+    .maybeSingle();
+  if (error) {
+    console.error(
+      'resolveLocation: failed to read weather_location row',
+      error
+    );
+  }
+  const stored = error ? null : ((data as WeatherLocation | null) ?? null);
+  const resolved = await resolveWeatherLocation(
+    stored,
+    { latitude: WEATHER_LAT, longitude: WEATHER_LON },
+    TIMEZONE,
+    geocodeCity
+  );
+  // Persist a freshly-geocoded fallback so the next call (and the browser's
+  // own picker) reads the stored row directly instead of re-geocoding. Only
+  // the geocoded origin is persisted: the env-var origin must keep resolving
+  // on every call, or changing WEATHER_LAT/WEATHER_LON stops having any
+  // effect once a row exists. Skip the write when the read itself failed, so
+  // we never overwrite a row we couldn't actually see with a geocoded guess.
+  if (!error && resolved?.origin === 'geocode') {
+    await db.from('weather_location').upsert(
+      {
+        id: true,
+        latitude: resolved.latitude,
+        longitude: resolved.longitude,
+        label: resolved.label,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+  }
+  if (!resolved) return null;
+  return {
+    latitude: resolved.latitude,
+    longitude: resolved.longitude,
+    label: resolved.label,
+  };
+}
+
 const toolDeps = {
   db,
   searchSchema: (query: string) => searchSchemaCore(SCHEMA_SQL, query),
+  resolveWeatherLocation: resolveLocation,
+  fetchForecast,
+  weatherTimezone: TIMEZONE,
   // No `timezone` here, deliberately: the routine grid's zone
   // (events.routine_day, the dedup key, is the local day in this zone) must
   // be one fixed value every caller agrees on, so this leaves it unset and lets toolsCore.ts fall
@@ -201,18 +266,26 @@ export async function loadHistory(): Promise<ChatMessage[]> {
 
 async function saveHistory(history: ChatMessage[]): Promise<void> {
   const trimmed = history.slice(-MAX_STORED_MESSAGES);
-  const { error } = await db.from('chat_history').upsert(
-    { id: CHAT_ROW_ID, history: trimmed, updated_at: new Date().toISOString() },
-    { onConflict: 'id' }
-  );
+  const { error } = await db
+    .from('chat_history')
+    .upsert(
+      {
+        id: CHAT_ROW_ID,
+        history: trimmed,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
   if (error) console.error('saveHistory failed', error.message);
 }
 
 export async function clearHistory(): Promise<void> {
-  const { error } = await db.from('chat_history').upsert(
-    { id: CHAT_ROW_ID, history: [], updated_at: new Date().toISOString() },
-    { onConflict: 'id' }
-  );
+  const { error } = await db
+    .from('chat_history')
+    .upsert(
+      { id: CHAT_ROW_ID, history: [], updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
   if (error) console.error('clearHistory failed', error.message);
 }
 

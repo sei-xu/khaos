@@ -2180,6 +2180,27 @@ COMMENT ON COLUMN "public"."travel_settings"."geolocation_checkin_opt_in" IS 'Ex
 
 
 
+CREATE TABLE IF NOT EXISTS "public"."weather_location" (
+    "id" boolean DEFAULT true NOT NULL,
+    "latitude" double precision NOT NULL,
+    "longitude" double precision NOT NULL,
+    "label" "text" NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "weather_location_singleton" CHECK ("id")
+);
+
+
+ALTER TABLE "public"."weather_location" OWNER TO "postgres";
+
+
+COMMENT ON TABLE "public"."weather_location" IS 'Singleton row holding the one location the weather feature forecasts for (Open-Meteo latitude/longitude). Resolved client- and server-side in cascade: this table, then env vars, then geocoding the configured timezone''s city — see src/lib/api/weather.ts and supabase/functions/_shared/khaos.ts.';
+
+
+
+COMMENT ON COLUMN "public"."weather_location"."label" IS 'Human-readable place name shown in the city picker, e.g. "São Paulo, BR".';
+
+
+
 CREATE TABLE IF NOT EXISTS "public"."work_tag_entities" (
     "work_tag_id" "uuid",
     "project_id" "uuid",
@@ -2370,6 +2391,11 @@ ALTER TABLE ONLY "public"."telegram_notifications"
 
 ALTER TABLE ONLY "public"."travel_settings"
     ADD CONSTRAINT "travel_settings_pkey" PRIMARY KEY ("id");
+
+
+
+ALTER TABLE ONLY "public"."weather_location"
+    ADD CONSTRAINT "weather_location_pkey" PRIMARY KEY ("id");
 
 
 
@@ -2997,6 +3023,10 @@ CREATE POLICY "allow all" ON "public"."travel_settings" USING (true) WITH CHECK 
 
 
 
+CREATE POLICY "allow all" ON "public"."weather_location" USING (true) WITH CHECK (true);
+
+
+
 CREATE POLICY "allow all" ON "public"."work_tag_entities" USING (true) WITH CHECK (true);
 
 
@@ -3069,6 +3099,9 @@ ALTER TABLE "public"."telegram_notifications" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."travel_settings" ENABLE ROW LEVEL SECURITY;
+
+
+ALTER TABLE "public"."weather_location" ENABLE ROW LEVEL SECURITY;
 
 
 ALTER TABLE "public"."work_tag_entities" ENABLE ROW LEVEL SECURITY;
@@ -3482,6 +3515,12 @@ GRANT ALL ON TABLE "public"."telegram_notifications" TO "service_role";
 GRANT ALL ON TABLE "public"."travel_settings" TO "anon";
 GRANT ALL ON TABLE "public"."travel_settings" TO "authenticated";
 GRANT ALL ON TABLE "public"."travel_settings" TO "service_role";
+
+
+
+GRANT ALL ON TABLE "public"."weather_location" TO "anon";
+GRANT ALL ON TABLE "public"."weather_location" TO "authenticated";
+GRANT ALL ON TABLE "public"."weather_location" TO "service_role";
 
 
 
