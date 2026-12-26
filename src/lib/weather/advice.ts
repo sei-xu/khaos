@@ -15,10 +15,17 @@ export const DRY_PRECIP_MM_MAX = 0.2;
 export const COLD_MAX_C = 15; // below this: frio
 export const HOT_MIN_C = 25; // at/above this: calor (between: ameno)
 
+// An hour missing either reading is treated as wet, not dry: defaulting a
+// missing probability/mm to 0 would let an unreported hour get stitched into
+// a dry window and feed a departure suggestion off data Open-Meteo never
+// sent.
 export function isDryHour(hour: HourPoint): boolean {
-  const prob = hour.precipitationProbability ?? 0;
-  const mm = hour.precipitationMm ?? 0;
-  return prob < DRY_RAIN_PROB_MAX && mm < DRY_PRECIP_MM_MAX;
+  if (hour.precipitationProbability == null || hour.precipitationMm == null)
+    return false;
+  return (
+    hour.precipitationProbability < DRY_RAIN_PROB_MAX &&
+    hour.precipitationMm < DRY_PRECIP_MM_MAX
+  );
 }
 
 // Mirror of the dry-hour rain gate for a single probability reading: the
@@ -197,8 +204,19 @@ export function remainingDryWindows(
 }
 
 // The digest's sentence about rain. It always says something: "dry windows
-// exist but all of them are behind us" is its own case, not a silent one.
-export function rainOutlookLine(hours: HourPoint[], fromIndex: number): string {
+// exist but all of them are behind us" is its own case, not a silent one —
+// except when the day has no rain reading at all (every hour missing
+// probability or mm), where every hour reads as wet via isDryHour()'s
+// fail-closed default and saying so would invent "chuva o dia inteiro" from
+// data Open-Meteo never sent. That case returns null instead.
+export function rainOutlookLine(
+  hours: HourPoint[],
+  fromIndex: number
+): string | null {
+  const hasRainReading = hours.some(
+    (h) => h.precipitationProbability != null && h.precipitationMm != null
+  );
+  if (!hasRainReading) return null;
   const windows = findDryWindows(hours);
   const fullyDry =
     windows.length === 1 &&

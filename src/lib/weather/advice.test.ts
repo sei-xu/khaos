@@ -50,10 +50,12 @@ describe('isDryHour', () => {
     expect(isDryHour(hour({ precipitationMm: DRY_PRECIP_MM_MAX }))).toBe(false);
   });
 
-  it('treats null probability/mm as dry (no data = assume clear)', () => {
+  it('treats a missing probability or mm as wet, not dry (no data ≠ assume clear)', () => {
     expect(
       isDryHour(hour({ precipitationProbability: null, precipitationMm: null }))
-    ).toBe(true);
+    ).toBe(false);
+    expect(isDryHour(hour({ precipitationProbability: null }))).toBe(false);
+    expect(isDryHour(hour({ precipitationMm: null }))).toBe(false);
   });
 });
 
@@ -318,6 +320,17 @@ describe('rainOutlookLine', () => {
         8
       )
     ).toBe('Previsão de chuva o dia inteiro — sem janela seca hoje.');
+  });
+
+  it('returns null, not "chuva o dia inteiro", when no hour has a rain reading at all', () => {
+    const noData = Array.from({ length: 24 }, (_, h) =>
+      hour({
+        time: `2026-11-26T${String(h).padStart(2, '0')}:00`,
+        precipitationProbability: null,
+        precipitationMm: null,
+      })
+    );
+    expect(rainOutlookLine(noData, 8)).toBeNull();
   });
 });
 

@@ -209,7 +209,8 @@ async function buildWeatherBlock(): Promise<string | null> {
     ];
     if (clothing) lines.push(clothing);
 
-    lines.push(rainOutlookLine(hours, nowIndex));
+    const rainOutlook = rainOutlookLine(hours, nowIndex);
+    if (rainOutlook) lines.push(rainOutlook);
 
     const events = await todaysExternalEvents(today);
     for (const ev of events) {
