@@ -1,4 +1,7 @@
-import { createClient } from '@supabase/supabase-js';
+import {
+  createClient,
+  type SupabaseClientOptions,
+} from '@supabase/supabase-js';
 import type { Database } from './database.types';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -11,4 +14,12 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+// Shared factory so every Khaos client reads the env vars (and gets the
+// missing-env check above) in one place. `headers`/`options` let a caller
+// (tools.ts's assistant client) layer on its own global headers and auth
+// config instead of duplicating the createClient() call.
+export function createKhaosClient(options?: SupabaseClientOptions<'public'>) {
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, options);
+}
+
+export const supabase = createKhaosClient();

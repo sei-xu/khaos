@@ -36,11 +36,18 @@ const SYSTEM_BLOCKS: Anthropic.TextBlockParam[] = [
 ];
 
 // History is stored directly in Anthropic's own wire format — no bespoke
-// interface to keep in sync with the API. `isError` is the one UI-only
-// field layered on top, for ChatPanel's error bubble; it's stripped by
-// toWireMessages (./historyCore) before any message reaches the Messages
-// API or the shared "chat_history" row — the API 400s on unknown fields.
-export type ChatMessage = Anthropic.MessageParam & { isError?: boolean };
+// interface to keep in sync with the API. `isError` and `uid` are UI-only
+// fields layered on top (the former for ChatPanel's error bubble, the
+// latter a stable per-message id useChatAgent.ts assigns — see its
+// msgCounterRef — so confirmedMessageIds doesn't key off a message's
+// position in the array, which shifts under trimHistory/clearHistory);
+// both are stripped by toWireMessages (./historyCore) before any message
+// reaches the Messages API or the shared "chat_history" row — the API
+// 400s on unknown fields.
+export type ChatMessage = Anthropic.MessageParam & {
+  isError?: boolean;
+  uid?: string;
+};
 
 export function extractText(content: ChatMessage['content']): string {
   if (typeof content === 'string') return content;
@@ -148,6 +155,7 @@ export async function runTurn(
   const lastMessage = currentMessages[currentMessages.length - 1];
   return {
     updatedHistory: currentMessages,
-    text: lastMessage.role === 'assistant' ? extractText(lastMessage.content) : '',
+    text:
+      lastMessage.role === 'assistant' ? extractText(lastMessage.content) : '',
   };
 }
