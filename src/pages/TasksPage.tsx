@@ -22,6 +22,7 @@ import KanbanBoard from '../components/tasks/KanbanBoard';
 import PriorityBoard from '../components/tasks/PriorityBoard';
 import BacklogList from '../components/tasks/BacklogList';
 import TaskDetailModal from '../components/tasks/TaskDetailModal';
+import type { TaskNav } from '../lib/taskNavigation';
 import type { Id, Priority, Status, Task } from '../lib/types';
 
 type ViewId = 'list' | 'kanban' | 'priority' | 'backlog';
@@ -131,13 +132,28 @@ export default function TasksPage() {
     sectionsById,
   ]);
 
+  // What the status filter lets the list and priority views show, so the
+  // modal's auto-advance can tell whether a settled task is still listed.
+  const visibleStatuses =
+    statusFilter === 'open'
+      ? OPEN_STATUSES
+      : statusFilter === 'all'
+        ? STATUSES
+        : [statusFilter];
+
   const openTaskId = searchParams.get('taskId');
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) : null;
+  const [openNav, setOpenNav] = useState<TaskNav | undefined>();
 
-  function openTask_(task: Task) {
+  function openTask_(task: Task, nav?: TaskNav) {
     setSearchParams({ taskId: String(task.id) });
+    setOpenNav(nav);
+  }
+  function navigateTask(taskId: Id) {
+    setSearchParams({ taskId: String(taskId) }, { replace: true });
   }
   function closeTask() {
+    setOpenNav(undefined);
     searchParams.delete('taskId');
     setSearchParams(searchParams);
   }
@@ -233,6 +249,7 @@ export default function TasksPage() {
         <TaskList
           tasks={filtered}
           projectInfoById={projectInfoById}
+          statuses={visibleStatuses}
           onOpenTask={openTask_}
         />
       )}
@@ -247,6 +264,7 @@ export default function TasksPage() {
         <PriorityBoard
           tasks={filtered}
           projectInfoById={projectInfoById}
+          statuses={visibleStatuses}
           onOpenTask={openTask_}
         />
       )}
@@ -268,6 +286,8 @@ export default function TasksPage() {
           task={openTask}
           onClose={closeTask}
           onOpenTask={openTask_}
+          nav={openNav}
+          onNavigate={navigateTask}
         />
       )}
     </div>

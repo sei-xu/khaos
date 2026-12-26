@@ -54,6 +54,7 @@ import type {
 import { useSequenceMutations } from '../hooks/useSequence';
 import { topoChronoOrder, wouldCreateCycle } from '../lib/sequenceGraph';
 import { taskChronoKey } from '../lib/taskOrder';
+import type { TaskNav } from '../lib/taskNavigation';
 import TaskDetailModal from '../components/tasks/TaskDetailModal';
 import DueEditor from '../components/common/DueEditor';
 import { TargetToggle } from '../components/common/TargetEditor';
@@ -91,7 +92,7 @@ interface SectionBlockProps {
   sectionId: Id;
   section: Section;
   tasks: Task[];
-  onOpenTask: (task: Task) => void;
+  onOpenTask: (task: Task, nav?: TaskNav) => void;
   dragHandleProps?: React.HTMLAttributes<HTMLSpanElement>;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -218,6 +219,7 @@ export default function ProjectDetailPage() {
 
   const openTaskId = searchParams.get('taskId');
   const openTask = openTaskId ? tasks.find((t) => t.id === openTaskId) : null;
+  const [openNav, setOpenNav] = useState<TaskNav | undefined>();
 
   if (!projectId || !project) {
     return (
@@ -310,7 +312,7 @@ export default function ProjectDetailPage() {
     setNewSectionName('');
   }
 
-  function openTask_(task: Task) {
+  function openTask_(task: Task, nav?: TaskNav) {
     if (linking) {
       if (task.id !== linking.taskId) {
         createLink(linking.taskId, linking.dir, task.id);
@@ -319,8 +321,13 @@ export default function ProjectDetailPage() {
       return;
     }
     setSearchParams({ taskId: String(task.id) });
+    setOpenNav(nav);
+  }
+  function navigateTask(taskId: Id) {
+    setSearchParams({ taskId: String(taskId) }, { replace: true });
   }
   function closeTask() {
+    setOpenNav(undefined);
     searchParams.delete('taskId');
     setSearchParams(searchParams);
   }
@@ -514,6 +521,8 @@ export default function ProjectDetailPage() {
           task={openTask}
           onClose={closeTask}
           onOpenTask={openTask_}
+          nav={openNav}
+          onNavigate={navigateTask}
         />
       )}
     </div>
