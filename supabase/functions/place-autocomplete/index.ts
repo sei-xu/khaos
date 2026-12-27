@@ -58,9 +58,13 @@ function json(body: unknown, status: number, cors: Record<string, string>) {
   });
 }
 
+const FETCH_TIMEOUT_MS = 3000;
+
 async function lookupCep(cep: string): Promise<Suggestion | null> {
   try {
-    const res = await fetch(`${BRASILAPI_CEP_BASE}/${cep}`);
+    const res = await fetch(`${BRASILAPI_CEP_BASE}/${cep}`, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (res.ok) {
       const mapped = mapBrasilApiCepResponse(await res.json());
       if (mapped) return mapped;
@@ -69,7 +73,9 @@ async function lookupCep(cep: string): Promise<Suggestion | null> {
     // fall through to ViaCEP
   }
   try {
-    const res = await fetch(`${VIACEP_BASE}/${cep}/json/`);
+    const res = await fetch(`${VIACEP_BASE}/${cep}/json/`, {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
     if (!res.ok) return null;
     const body = await res.json();
     if (!body || body.erro) return null;
@@ -114,7 +120,8 @@ async function handleSuggest(
   try {
     if (config.kind === 'photon') {
       const res = await fetch(
-        buildPhotonRequest(config.baseUrl, query, SUGGESTION_LIMIT)
+        buildPhotonRequest(config.baseUrl, query, SUGGESTION_LIMIT),
+        { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) }
       );
       if (res.ok) suggestions.push(...mapPhotonResponse(await res.json()));
     } else if (config.kind === 'google') {
@@ -127,6 +134,7 @@ async function handleSuggest(
         method: 'POST',
         headers: req.headers,
         body: req.body,
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       });
       if (res.ok)
         suggestions.push(...mapGoogleAutocompleteResponse(await res.json()));
@@ -146,7 +154,8 @@ async function handleDetails(
   cors: Record<string, string>
 ): Promise<Response> {
   if (id.startsWith('cep:')) {
-    const cep = id.slice('cep:'.length);
+    const cep = classifyCep(id.slice('cep:'.length));
+    if (!cep) return json({ details: null }, 200, cors);
     const suggestion = await lookupCep(cep);
     if (!suggestion) return json({ details: null }, 200, cors);
     const details: PlaceDetails = {
@@ -172,7 +181,10 @@ async function handleDetails(
     const placeId = id.slice('google:'.length);
     const req = buildGoogleDetailsRequest(config.apiKey, placeId, sessionToken);
     try {
-      const res = await fetch(req.url, { headers: req.headers });
+      const res = await fetch(req.url, {
+        headers: req.headers,
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
       if (!res.ok) return json({ details: null }, 200, cors);
       return json(
         { details: mapGoogleDetailsResponse(await res.json()) },

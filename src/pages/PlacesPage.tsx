@@ -53,16 +53,19 @@ export default function PlacesPage() {
   const [picked, setPicked] = useState<AddressPick | null>(null);
 
   function handleAddressPick(pick: AddressPick) {
-    setAddress(pick.address);
+    setAddress(pick.address || pick.name);
     setPicked(pick);
     if (!name.trim()) setName(pick.name);
   }
 
-  const duplicateOfExisting = address.trim()
-    ? places.find(
-        (p) => p.address && normalize(p.address) === normalize(address)
-      )
-    : undefined;
+  const duplicateOfExisting =
+    address.trim() || name.trim()
+      ? places.find(
+          (p) =>
+            (p.address && normalize(p.address) === normalize(address)) ||
+            (name.trim() && normalize(p.name) === normalize(name))
+        )
+      : undefined;
 
   const arriveEarlyDraft = useNumericSettingDraft(
     settings?.default_arrive_early_minutes ?? 0,

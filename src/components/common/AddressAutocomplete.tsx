@@ -60,6 +60,11 @@ export function AddressAutocomplete({
   // if this is still the same generation, so it can't clobber text the
   // user typed while that request was in flight.
   const generationRef = useRef(0);
+  const highlightedRowRef = useRef<HTMLLIElement | null>(null);
+
+  useEffect(() => {
+    highlightedRowRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [highlighted]);
 
   useEffect(() => {
     abortRef.current?.abort();
@@ -193,6 +198,7 @@ export function AddressAutocomplete({
         aria-expanded={open}
         aria-controls="address-autocomplete-listbox"
         aria-autocomplete="list"
+        autoComplete="off"
         value={value}
         placeholder={placeholder}
         className={className}
@@ -206,64 +212,72 @@ export function AddressAutocomplete({
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={handleKeyDown}
       />
-      {open && (rows.length > 0 || loading) && (
-        <ul
-          id="address-autocomplete-listbox"
-          role="listbox"
-          className="border-nyx-700 bg-nyx-800 text-body absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-lg border shadow-lg"
-        >
-          {localMatches.length > 0 && (
-            <li className="text-nyx-500 text-caption px-3 pt-2 pb-1 font-medium">
-              Seus lugares
-            </li>
-          )}
-          {rows.map((row, i) => {
-            const { name, address } = describe(row);
-            return (
-              <li key={row.kind === 'local' ? row.place.id : row.suggestion.id}>
-                {i === localMatches.length && externalRows.length > 0 && (
-                  <p className="text-nyx-500 text-caption px-3 pt-2 pb-1 font-medium">
-                    Endereços
-                  </p>
-                )}
-                <div
-                  role="option"
-                  aria-selected={i === highlighted}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    void pick(row);
-                  }}
-                  onMouseEnter={() => setHighlighted(i)}
-                  className={
-                    'cursor-pointer px-3 py-2 ' +
-                    (i === highlighted ? 'bg-nyx-700' : '')
-                  }
-                >
-                  <span className="text-nyx-100">{name}</span>
-                  {address && address !== name && (
-                    <span className="text-nyx-500 text-caption ml-2">
-                      {address}
-                    </span>
-                  )}
-                </div>
+      {open &&
+        (rows.length > 0 ||
+          loading ||
+          value.trim().length >= MIN_QUERY_LENGTH) && (
+          <ul
+            id="address-autocomplete-listbox"
+            role="listbox"
+            className="border-nyx-700 bg-nyx-800 text-body absolute z-10 mt-1 max-h-64 w-full overflow-auto rounded-lg border shadow-lg"
+          >
+            {localMatches.length > 0 && (
+              <li className="text-nyx-500 text-caption px-3 pt-2 pb-1 font-medium">
+                Seus lugares
               </li>
-            );
-          })}
-          {loading && (
-            <li className="text-nyx-500 text-caption px-3 py-2">Buscando…</li>
-          )}
-          {!loading && rows.length === 0 && (
-            <li className="text-nyx-500 text-caption px-3 py-2">
-              Nenhum resultado
-            </li>
-          )}
-          {attribution && (
-            <li className="text-nyx-600 border-nyx-700 text-caption border-t px-3 py-1">
-              {attribution}
-            </li>
-          )}
-        </ul>
-      )}
+            )}
+            {rows.map((row, i) => {
+              const { name, address } = describe(row);
+              return (
+                <li
+                  key={row.kind === 'local' ? row.place.id : row.suggestion.id}
+                  ref={i === highlighted ? highlightedRowRef : undefined}
+                >
+                  {i === localMatches.length && externalRows.length > 0 && (
+                    <p className="text-nyx-500 text-caption px-3 pt-2 pb-1 font-medium">
+                      Endereços
+                    </p>
+                  )}
+                  <div
+                    role="option"
+                    aria-selected={i === highlighted}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      void pick(row);
+                    }}
+                    onMouseEnter={() => setHighlighted(i)}
+                    className={
+                      'cursor-pointer px-3 py-2 ' +
+                      (i === highlighted ? 'bg-nyx-700' : '')
+                    }
+                  >
+                    <span className="text-nyx-100">{name}</span>
+                    {address && address !== name && (
+                      <span className="text-nyx-500 text-caption ml-2">
+                        {address}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+            {loading ||
+            (value.trim().length >= MIN_QUERY_LENGTH && rows.length === 0) ? (
+              <li className="text-nyx-500 text-caption px-3 py-2">Buscando…</li>
+            ) : (
+              rows.length === 0 && (
+                <li className="text-nyx-500 text-caption px-3 py-2">
+                  Nenhum resultado
+                </li>
+              )
+            )}
+            {attribution && (
+              <li className="text-nyx-600 border-nyx-700 text-caption border-t px-3 py-1">
+                {attribution}
+              </li>
+            )}
+          </ul>
+        )}
     </div>
   );
 }
