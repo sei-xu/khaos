@@ -73,6 +73,7 @@ work that grows out of them. Roadmap phases live in
 | [Tarefas somem do app por causa do teto de 1000 linhas do PostgREST](#tarefas-somem-do-app-por-causa-do-teto-de-1000-linhas-do-postgrest) | 2026-12-21 |
 | [Parar de carregar a tabela inteira de tarefas no cliente](#parar-de-carregar-a-tabela-inteira-de-tarefas-no-cliente) | 2026-12-26 |
 | [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário)                                                      | 2026-11-18 |
+| [Melhorias no chat — pendências da revisão do PR #100](#melhorias-no-chat--pendências-da-revisão-do-pr-100) | 2026-12-26 |
 
 ---
 
@@ -3738,6 +3739,75 @@ e pelo digest, com testes das três quedas e do caso em branco.
 
 Pendente: o dono dizer **"approved"**.
 
+---
+
+## Melhorias no chat — pendências da revisão do PR #100
+
+started 2026-12-26
+
+Comentários de revisão do [PR #100](https://github.com/sei-xu/khaos/pull/100)
+que estavam sem decisão e ainda valiam no head `15d3b65`. Foram lidas as 63
+threads: 44 já estavam corrigidas no código, 2 (prefixo legado
+`[Context: ...]`) têm a decisão registrada em comentário no `turnPrefix.ts`, e
+17 estavam pendentes. Dessas, as três sobre a ordem de deploy se resolveram
+com a migration aplicada; as outras 14 estão agrupadas abaixo. A conferência
+foi por leitura de código, sem rodar o app, o bot ou o banco.
+
+O #100 foi mergeado em 2026-12-26, nesse mesmo head, e os arquivos citados
+estão na `main`. A migration `20261221130000`, da qual o app e as Edge
+Functions novos dependem, está aplicada em produção.
+
+**Bloqueante apontado na revisão, ainda em aberto**
+
+- **Teclado de confirmação do Telegram não expira.** O teclado só sai da
+  mensagem tocada; um toque semanas depois, ou depois de já ter respondido por
+  texto, vira um turno novo e pode repetir a escrita. O app só habilita os
+  botões da última resposta. Recomendação: guardar por chat o `message_id` do
+  teclado pendente e removê-lo quando chegar mensagem nova
+  ([marcado como bloqueante](https://github.com/sei-xu/khaos/pull/100#discussion_r4795062966),
+  [sugestão](https://github.com/sei-xu/khaos/pull/100#discussion_r4836751797)).
+
+**Defeitos**
+
+- **Mensagem enviada antes de o histórico carregar.** `sendMessage` não espera
+  o `loadHistory`; o turno roda sem contexto e o save seguinte pode
+  sobrescrever o `chat_history` compartilhado só com a troca nova. A janela é
+  curta e já existia antes do PR. Recomendação: a fila só drena depois de
+  `isLoaded` ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4521604888)).
+- **Resposta só com `[[confirm: ...]]` chega como "(no response)".** O texto
+  renderizado fica vazio e `sendMessage` usa o fallback genérico acima dos
+  botões. Recomendação: `renderTelegramMessage` garantir um texto quando há
+  opções ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4795064450)).
+- **Turnos concorrentes no Telegram.** A fila cobre só o app; duas mensagens
+  seguidas, ou um toque e uma mensagem, rodam dois `runAgent` sobre o mesmo
+  histórico e um sobrescreve o outro
+  ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4519569461)).
+- **Bolha de erro entra no histórico.** `messagesRef` é sincronizado a cada
+  render, então "Something went wrong: ..." segue para o próximo turno como
+  fala do assistente ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4763081484)).
+- **`moments.event_id` não existe (anterior ao PR, a confirmar no banco).**
+  Pelo `schema.sql` e pelas migrations, `trg_moment_scheduled` tenta gravar
+  essa coluna para evento sem task nem projeto, o que faria o insert do evento
+  falhar. O item do Google Calendar neste backlog afirma que o moment é
+  gravado, então vale conferir no banco antes de corrigir
+  ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4973472491)).
+
+**Testes, prompt e limpeza**
+
+- O CI (`lint.yml`) não roda `npm run test`, e o vitest não exclui
+  `.claude/worktrees/` ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r5009494080)).
+- O texto do prefixo `[DB Change: ...]` é cortado em 40 caracteres e perde
+  `;()[]"`, inclusive para o modelo; quebras de linha passam
+  ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4521468541)).
+- `backlog_out` chega ao modelo, mas não existe no enum `moment_types` nem é
+  explicado no prompt ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4885478911)).
+- Duplicações: rotas de deep-link no app e no `telegramRender.ts`
+  ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4763078028)), vocabulário de moments no `ChatPanel` e no
+  `TaskDetailModal` ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4837577777)) e moldura do card de
+  routine no `EntityChip` ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r5025233180)).
+- O braço `event` do `ActivityLine` é inalcançável, e o item "Melhorias no
+  chat" diz que ele atende os tokens `[[event:uuid]]`, o que só vale para o
+  `EntityChip` ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r5040293431)).
 
 ---
 
