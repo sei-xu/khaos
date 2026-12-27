@@ -3746,15 +3746,18 @@ Pendente: o dono dizer **"approved"**.
 started 2026-12-26
 
 Comentários de revisão do [PR #100](https://github.com/sei-xu/khaos/pull/100)
-que estavam sem decisão e ainda valem no head `15d3b65`. Foram lidas as 63
+que estavam sem decisão e ainda valiam no head `15d3b65`. Foram lidas as 63
 threads: 44 já estavam corrigidas no código, 2 (prefixo legado
 `[Context: ...]`) têm a decisão registrada em comentário no `turnPrefix.ts`, e
-as 17 restantes estão agrupadas abaixo. A conferência foi por leitura de
-código, sem rodar o app, o bot ou o banco.
+17 estavam pendentes. Dessas, as três sobre a ordem de deploy se resolveram
+com a migration aplicada; as outras 14 estão agrupadas abaixo. A conferência
+foi por leitura de código, sem rodar o app, o bot ou o banco.
 
-Os arquivos citados são os do PR #100.
+O #100 foi mergeado em 2026-12-26, nesse mesmo head, e os arquivos citados
+estão na `main`. A migration `20261221130000`, da qual o app e as Edge
+Functions novos dependem, está aplicada em produção.
 
-**Ver antes do merge do #100**
+**Bloqueante apontado na revisão, ainda em aberto**
 
 - **Teclado de confirmação do Telegram não expira.** O teclado só sai da
   mensagem tocada; um toque semanas depois, ou depois de já ter respondido por
@@ -3763,13 +3766,6 @@ Os arquivos citados são os do PR #100.
   teclado pendente e removê-lo quando chegar mensagem nova
   ([marcado como bloqueante](https://github.com/sei-xu/khaos/pull/100#discussion_r4795062966),
   [sugestão](https://github.com/sei-xu/khaos/pull/100#discussion_r4836751797)).
-- **Ordem de deploy.** A migration `20261221130000` precisa estar aplicada
-  (`npm run db:push`) antes de o app e as Edge Functions novos subirem. Sem
-  ela, as escritas do assistente ficam como `authored_by = 'user'` e ele passa
-  a reagir às próprias mudanças, contido só pelo cooldown e pelo teto por
-  hora. Como a Vercel publica a partir da `main`, o `db:push` vem antes do
-  merge ([comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4521471121), [comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4712654104),
-  [comentário](https://github.com/sei-xu/khaos/pull/100#discussion_r4763079750)).
 
 **Defeitos**
 
