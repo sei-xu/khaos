@@ -159,7 +159,15 @@ async function handleDetails(
   }
 
   if (id.startsWith('google:')) {
-    const config = resolveProviderConfig('google', env);
+    // Resolved from env, not hard-coded to 'google': /details is reachable
+    // by anyone holding the (public) anon key, so a leftover
+    // GOOGLE_PLACES_API_KEY under PLACE_AUTOCOMPLETE_PROVIDER=photon|none
+    // would otherwise still drive billed Place Details calls — breaking the
+    // same "no outbound provider calls at all" opt-out handleSuggest honours.
+    const config = resolveProviderConfig(
+      env.PLACE_AUTOCOMPLETE_PROVIDER || 'photon',
+      env
+    );
     if (config.kind !== 'google') return json({ details: null }, 200, cors);
     const placeId = id.slice('google:'.length);
     const req = buildGoogleDetailsRequest(config.apiKey, placeId, sessionToken);

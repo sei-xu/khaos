@@ -186,7 +186,14 @@ export function buildGoogleDetailsRequest(
   sessionToken: string
 ): HttpRequest {
   return {
-    url: `${GOOGLE_PLACES_BASE}/places/${placeId}?sessionToken=${sessionToken}`,
+    // placeId and sessionToken both come from the client (the /details
+    // query string), so they are encoded instead of interpolated raw: an
+    // id with a slash or a `?` would otherwise retarget the request path,
+    // and a token with `&` would inject query params — both carrying the
+    // API key along.
+    url: `${GOOGLE_PLACES_BASE}/places/${encodeURIComponent(
+      placeId
+    )}?sessionToken=${encodeURIComponent(sessionToken)}`,
     headers: {
       'X-Goog-Api-Key': apiKey,
       'X-Goog-FieldMask': 'displayName,formattedAddress,location',
