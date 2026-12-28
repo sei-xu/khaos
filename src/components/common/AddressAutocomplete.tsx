@@ -179,7 +179,15 @@ export function AddressAutocomplete({
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (!open || rows.length === 0) return;
+    if (!open) return;
+    // Escape is handled before the empty-rows guard: the dropdown is also
+    // rendered with zero rows (the "Buscando…"/"Nenhum resultado" states),
+    // and in that case Escape would otherwise do nothing at all.
+    if (e.key === 'Escape') {
+      setOpen(false);
+      return;
+    }
+    if (rows.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHighlighted((h) => (h + 1) % rows.length);
@@ -192,8 +200,6 @@ export function AddressAutocomplete({
       // refetching fewer local matches) between keystrokes, so it's
       // clamped here instead of trusted as always in range.
       void pick(rows[Math.min(highlighted, rows.length - 1)]);
-    } else if (e.key === 'Escape') {
-      setOpen(false);
     }
   }
 
