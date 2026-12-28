@@ -53,6 +53,10 @@ export function AddressAutocomplete({
   const [externalRows, setExternalRows] = useState<ExternalSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [attribution, setAttribution] = useState<string | null>(null);
+  // The trimmed query the last completed provider round-trip answered for.
+  // Without it, "no results yet" and "answered, found nothing" are the same
+  // state (rows empty, not loading) and the empty state can never show.
+  const [searchedQuery, setSearchedQuery] = useState('');
   const sessionTokenRef = useRef(crypto.randomUUID());
   const abortRef = useRef<AbortController | null>(null);
   // Bumped on every keystroke and at the start of each pick() — a pick's
@@ -81,6 +85,7 @@ export function AddressAutocomplete({
         setExternalRows([]);
         setAttribution(null);
         setLoading(false);
+        setSearchedQuery('');
       }, 0);
       return () => clearTimeout(timer);
     }
@@ -96,6 +101,7 @@ export function AddressAutocomplete({
       if (controller.signal.aborted) return;
       setExternalRows(results);
       setAttribution(results.find((r) => r.attribution)?.attribution ?? null);
+      setSearchedQuery(trimmed);
       setLoading(false);
     }, DEBOUNCE_MS);
     return () => {
@@ -261,16 +267,16 @@ export function AddressAutocomplete({
                 </li>
               );
             })}
-            {loading ||
-            (value.trim().length >= MIN_QUERY_LENGTH && rows.length === 0) ? (
-              <li className="text-nyx-500 text-caption px-3 py-2">Buscando…</li>
-            ) : (
-              rows.length === 0 && (
+            {rows.length === 0 &&
+              (loading || searchedQuery !== value.trim() ? (
+                <li className="text-nyx-500 text-caption px-3 py-2">
+                  Buscando…
+                </li>
+              ) : (
                 <li className="text-nyx-500 text-caption px-3 py-2">
                   Nenhum resultado
                 </li>
-              )
-            )}
+              ))}
             {attribution && (
               <li className="text-nyx-600 border-nyx-700 text-caption border-t px-3 py-1">
                 {attribution}
