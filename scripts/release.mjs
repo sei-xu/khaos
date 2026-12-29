@@ -17,7 +17,8 @@ const PACKAGE = "package.json";
 const LOCKFILE = "package-lock.json";
 const LEVELS = ["patch", "minor", "major"];
 const RELEASE_LINE_RE = /^>[ \t]*\*\*Release:[ \t]*(patch|minor|major)\.\*\*/;
-const RELEASE_LIKE_RE = /^>[ \t]*\**[ \t]*Release\b/i;
+// Inclui a linha da regra antiga (`Versão: MAJOR`): ignorá-la lançaria uma quebra como patch/minor.
+const RELEASE_LIKE_RE = /^>[ \t]*\**[ \t]*(Release\b|Versão:[ \t]*MAJOR)/i;
 const FENCE_RE = /^[ \t]*(```|~~~)/;
 const MAX_ATTEMPTS = 5;
 
