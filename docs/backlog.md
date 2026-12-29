@@ -75,6 +75,7 @@ work that grows out of them. Roadmap phases live in
 | [Melhorias no chat — pendências da revisão do PR #100](#melhorias-no-chat--pendências-da-revisão-do-pr-100) | 2026-12-26 |
 | [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
 | [Autocomplete de endereço em places e no local de eventos](#autocomplete-de-endereço-em-places-e-no-local-de-eventos) | 2026-12-26 |
+| [Vercel Analytics — ligar no painel e conferir as visitas](#vercel-analytics--ligar-no-painel-e-conferir-as-visitas) | 2026-12-29 |
 
 ---
 
@@ -3922,6 +3923,22 @@ todos limpos nesta sessão, após as correções da revisão acima. Não
 verificado por não ter sido possível aqui: checagem manual no navegador
 (teclado/foco/degradação com `PLACE_AUTOCOMPLETE_PROVIDER=none`) e deploy
 real da edge function — ambos ficam para o dono confirmar.
+
+---
+
+## Vercel Analytics — ligar no painel e conferir as visitas
+
+2026-12-29 · instalado no código; falta ligar na Vercel.
+
+`@vercel/analytics` adicionado, com `<Analytics />` em `src/main.tsx`. O import
+é `@vercel/analytics/react` (o app é Vite, não Next.js) e o componente fica
+fora do `PasswordGate`, então a tela de senha também conta como visita.
+
+Pendente com o usuário: ligar **Web Analytics** no projeto da Vercel (aba
+Analytics → Enable) e, depois do deploy, conferir se as visitas aparecem.
+
+As páginas de projeto são enviadas com a URL crua (`/projects/<id>`), sem
+agrupamento por rota.
 
 ---
 
