@@ -65,7 +65,6 @@ work that grows out of them. Roadmap phases live in
 | [Unificar o cluster de badges, não só o nome](#unificar-o-cluster-de-badges-não-só-o-nome) | 2026-12-04 |
 | [Task module — título truncado e unificação do componente](#task-module--título-truncado-e-unificação-do-componente) | 2026-11-26 |
 | [Página de projeto — badges de status/prioridade e redirect ao concluir](#página-de-projeto--badges-de-statusprioridade-e-redirect-ao-concluir) | 2026-12-01 |
-| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
 | [Google Calendar: editar no Khaos apagava o local do evento](#google-calendar-editar-no-khaos-apagava-o-local-do-evento) | 2026-12-21 |
 | [Modal de task — navegação anterior/próxima e header em duas linhas](#modal-de-task--navegação-anteriorpróxima-e-header-em-duas-linhas) | 2026-12-17 |
 | [Melhorias no chat](#melhorias-no-chat) | 2026-11-09 |
@@ -73,6 +72,8 @@ work that grows out of them. Roadmap phases live in
 | [Parar de carregar a tabela inteira de tarefas no cliente](#parar-de-carregar-a-tabela-inteira-de-tarefas-no-cliente) | 2026-12-26 |
 | [Clima: temperatura, chuva e roupa no digest e no calendário](#clima-temperatura-chuva-e-roupa-no-digest-e-no-calendário)                                                      | 2026-11-18 |
 | [Melhorias no chat — pendências da revisão do PR #100](#melhorias-no-chat--pendências-da-revisão-do-pr-100) | 2026-12-26 |
+| [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
+| [Autocomplete de endereço em places e no local de eventos](#autocomplete-de-endereço-em-places-e-no-local-de-eventos) | 2026-12-26 |
 | [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
 | [Versionamento pela CI: o PR só pede o release](#versionamento-pela-ci-o-pr-só-pede-o-release)              | 2026-12-29 |
 
@@ -2912,168 +2913,6 @@ Pendente: o usuário dizer **"approved"**.
 
 ---
 
-## Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in
-
-started 2026-11-18
-
-Pedido do usuário (`user_request`): inserir integração com locomoção
-(Google Maps?). Eventos externos devem passar a incluir local, e a previsão
-de chegada e retorno deve ser calculada e indicada no calendário por uma
-linha antes e depois do evento; o evento pode registrar a forma de
-transporte ou, se não, o modelo sugere. Considerar também locais de
-trabalho. Inserir check-in em locais (inclusive por geolocalização
-automática). A partir da localização e deslocamento, sugerir tarefas
-externas no caminho. Pensar coisas que outros apps não têm: tempo de folga
-antes de chegar, evitar a chuva. Incluir local em tarefas para permitir a
-sugestão.
-
-**Investigação.** O app não tinha nenhuma noção de lugar — nenhuma coluna,
-campo de formulário ou tool de IA ligada a espaço em todo o repo. "Evento
-externo" foi lido como `event_type = 'fixed'` (o único tipo que já sincroniza
-com o Google Calendar); o Google Calendar já tem um campo `location` que o
-sync atual simplesmente descartava, tanto no push quanto no pull. A faixa de
-deslocamento antes/depois do evento reusa o padrão visual já provado pelos
-"logged time" rails do `CalendarView` (`computeLogSegments`). A sugestão de
-modal de transporte segue o padrão das tools `suggest_*` já existentes
-(read-only, ranqueadas, `{basis:'none', n:0}` sem histórico). Check-in
-"automático" só pode ser oportunista com o app em primeiro plano — PWA não
-tem geolocalização em background confiável (isso pertence à fase "App mobile
-nativo" do roadmap, não a este item). Provedor de rota: Google Routes API v2
-(`computeRoutes`), com franquia gratuita mensal (10k Essentials / 5k Pro) —
-exige conta de billing no Google Cloud mas cabe no gratuito para o volume
-esperado; chuva via Open-Meteo (sem chave, fair use não-comercial). Nenhuma
-fase do `docs/05-roadmap.md` é contradita — o trabalho se apoia em duas
-entradas já previstas lá ("Comparação planejado × realizado" e
-"Planejamento assistido").
-
-**Plano aprovado, em 4 fases** (cada uma verificável sozinha):
-
-- Fase A — `places`, `travel_settings`, local (`place_id`/`location_text`/
-  `transport_mode`/`arrive_early_minutes`) em `events`, `place_id` em
-  `tasks`, e o `location` do Google sincronizado nos dois sentidos para
-  eventos `fixed`.
-- Fase B — `travel_legs` persistidas, outbox `travel_dirty`, Edge Function
-  `travel-estimate` (Google Routes API v2, traffic-aware), fallback
-  heurístico (haversine × velocidade média por modal), resolução de
-  origem/destino por cadeia, e as faixas de ida/volta no `CalendarView`.
-- Fase C — risco de chuva (Open-Meteo) gravado na perna, detecção de
-  intervalo impossível entre eventos consecutivos, e as tools
-  `suggest_transport_mode`/`suggest_tasks_on_the_way`.
-- Fase D — `check_ins` (manual e geolocalização oportunista opt-in), nudge
-  de tarefas no caminho ao chegar, e o lembrete "hora de sair" no
-  `telegram-notify` substituindo o lead fixo de 10 min para eventos com
-  local.
-
-Premissas explícitas (para o dono refutar se discordar): `scheduled`/
-`routine` não ganham pernas de deslocamento por padrão, embora a coluna de
-local exista nos três tipos; o provedor de rota é o Google Routes API v2 com
-a chave numa Edge Function (nunca no navegador, mesmo precedente da
-`ANTHROPIC_API_KEY`), com fallback heurístico; e o check-in "automático" é
-oportunista, não passivo em background.
-
-### Fase A — places, travel_settings, local em events/tasks, location do Google
-
-Implementada em 2026-11-26. Migração
-`20261126000000_travel_places.sql`: enum `transport_modes`
-(`walk`/`bike`/`transit`/`drive`/`rideshare`/`remote`); tabela `places`
-(`name`, `address`, `lat`/`lng`, `kind` em `home`/`work`/`client`/`other`,
-`radius_m` default 150, `google_place_id`, `field_id`/`project_id`
-opcionais, `deleted_at`); singleton `travel_settings` (`home_place_id`,
-`default_transport_mode`, `default_arrive_early_minutes`,
-`rain_probability_threshold`, `geolocation_checkin_opt_in`); colunas
-`place_id`/`location_text`/`transport_mode`/`arrive_early_minutes` em
-`events`; `place_id` em `tasks`. `trg_google_sync_dirty` passou a observar
-`place_id`/`location_text` também, senão uma edição que muda só o local de
-um evento `fixed` nunca chegaria a marcar `sync_dirty` e nunca subiria ao
-Google. `place_id` e `location_text` são mutuamente exclusivos na linha
-(`events_place_id_location_text_exclusive`), e `arrive_early_minutes`/
-`default_arrive_early_minutes` ganharam `check (>= 0)`.
-
-Segunda migração, `20261203000000_place_soft_delete_cleanup.sql`: trigger
-`trg_place_soft_delete_cleanup` (`after update of deleted_at on places`)
-zera `events.place_id`, `tasks.place_id` e `travel_settings.home_place_id`
-que apontavam para o lugar recém-apagado. Sem ela o vínculo sobrevivia ao
-soft delete sem aparecer em lista nenhuma (`placesApi.list` filtra
-`deleted_at is null`), e o push continuaria mandando ao Google o endereço de
-um lugar apagado. Como `place_id` é observado por `trg_google_sync_dirty`,
-um evento `fixed` que perde o lugar assim é marcado `sync_dirty` e o Google
-é atualizado no mesmo ciclo.
-
-`google-calendar-sync` (push e pull) parou de descartar o `location`: no
-push, o endereço do `place_id` ganha de tudo, caindo para o **nome** do
-lugar (quando o lugar não tem endereço) e só então para `location_text`; sem
-nada a dizer, a chave `location` é **omitida** do corpo — mandar `''` num
-PATCH apagaria o local que já estava no Google. No pull, tenta casar o
-`location` recebido com o endereço **ou o nome** de um `place` cadastrado
-(match exato, trim, case-insensitive; endereço tem precedência sobre nome) —
-achando, grava `place_id` e zera `location_text`; não achando, grava só
-`location_text`. Um `location` ausente (campo não enviado) não mexe em
-`place_id`/`location_text` locais, para não desfazer a cada sync um vínculo
-feito à mão; um `location: ""` explícito zera os dois. Se a própria consulta
-de `places` falhar, o mapa vem `null` e as colunas de local ficam
-intocadas, em vez de "nenhum lugar casou" apagar todos os vínculos.
-
-API/hooks novos: `src/lib/api/places.ts` + `usePlaces.ts`,
-`src/lib/api/travel.ts` (singleton `travel_settings`) + `useTravelSettings.ts`.
-`EventModal` ganhou place/endereço/transporte/folga de chegada;
-`TaskDetailModal` e `QuickAddBar` ganharam o seletor de place. Página nova
-`/places` (`PlacesPage.tsx`, no nav lateral) para cadastrar lugares e ajustar
-os defaults de `travel_settings`. `places`/`travel_settings` entraram em
-`ALLOWED_TABLES` (`toolsCore.ts`) para o chat poder ler/escrever via as tools
-genéricas.
-
-Verificação: `schema.sql` foi editado à mão (sem acesso de rede a
-`db:push`/`db:dump` nesta sessão) e validado aplicando o arquivo inteiro do
-zero contra um Postgres 17 descartável via Docker — aplicou sem erro, com
-`places`/`travel_settings`/as colunas novas confirmadas por `\d`.
-`npm run gen:edge-schema` regenerado a partir do `schema.sql` editado.
-`npm run typecheck`, `npm run lint` (zero warnings), `npm run test` e
-`npm run build` — todos limpos. A resolução de local virou lógica pura em
-`supabase/functions/_shared/location.ts` (`buildPlacesByAddress`,
-`locationPatch`, `locationFieldPatch`) justamente para caber na regra de
-testes do `CLAUDE.md`: a edge function lê `Deno.env` no escopo do módulo e o
-vitest não consegue importá-la, então os ramos que decidem se um `place_id`
-feito à mão sobrevive ao sync moram fora dela, com
-`_shared/location.test.ts` (12 testes) cobrindo os seis caminhos (`location`
-ausente, `location: ""`, mapa `null`, match por endereço, match por nome,
-sem match). O resto da fase A é schema/CRUD/UI sem ramos próprios. Não
-verificado por não
-ter sido possível nesta sessão: `npm run db:push` contra o projeto real
-(falta link ao projeto Supabase/credenciais de rede aqui) — a migração e o
-`schema.sql` ficam prontos para o dono rodar `db:push`/`db:dump` e confirmar
-que batem; e o fluxo real de push/pull do `location` contra um evento do
-Google de verdade.
-
-**Passada de revisão (achados do PR #103, decididos pelo dono via
-Telegram):** `EventModal.handleSubmit` mandava `arrive_early_minutes` sem
-clamp — o `min={0}` do input não bloqueia digitação, o submit não passa
-pela validação nativa do form, e o check `events_arrive_early_minutes_non_negative`
-do banco rejeitava o write com 400 sem que o modal mostrasse erro nenhum
-(fechava só no `onSuccess`): usuário digitava negativo, clicava Save, nada
-acontecia visivelmente e o evento inteiro não salvava. Corrigido clampando
-no payload (`Math.max(0, Number(...))`), igual ao que `PlacesPage` já faz
-para os campos de `travel_settings`. Também: quando `loadPlacesByAddress()`
-falhava, a linha pull-criada ficava sem `place_id`/`location_text`
-permanentemente — nada reconcilia depois (`location` ausente no pull
-seguinte não altera nada, e o Google _tinha_ mandado um `location`), e a
-primeira edição de nome/horário desse evento dispara um PATCH que manda
-`location: ""` ao Google, apagando o endereço de verdade por causa de uma
-falha transitória de uma query anterior. Corrigido abortando `runSync`
-inteiro quando `loadPlacesByAddress()` retorna `null` (`if (!placesByAddress) return;`
-em `runSync`) — nenhum sync roda com informação parcial de lugar; o custo é
-que uma falha transitória nessa query também pausa o sync de nome/horário
-até o próximo ciclo.
-
-**Revisão do commit `0cfae8d7` (2 bloqueantes corrigidos):** um valor não
-inteiro nos campos de folga de chegada ou limiar de chuva virava uma escrita
-rejeitada sem aviso; agora é truncado antes de gravar. Apagar o local no Google
-não chegava ao Khaos, porque a API omite o campo vazio; a coluna nova
-`events.google_location` (migration `20261221000000`) guarda o último local
-visto no Google e permite reconhecer a remoção. Isso substitui o que os
-parágrafos acima dizem sobre `location` ausente. A migration precisa de
-`db:push` antes do deploy da edge function; o fluxo contra um evento real do
-Google segue não verificado.
-
 ---
 
 ## Google Calendar: editar no Khaos apagava o local do evento
@@ -3779,6 +3618,281 @@ Functions novos dependem, está aplicada em produção.
 
 ---
 
+## Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in
+
+started 2026-11-18
+
+Pedido do usuário (`user_request`): inserir integração com locomoção
+(Google Maps?). Eventos externos devem passar a incluir local, e a previsão
+de chegada e retorno deve ser calculada e indicada no calendário por uma
+linha antes e depois do evento; o evento pode registrar a forma de
+transporte ou, se não, o modelo sugere. Considerar também locais de
+trabalho. Inserir check-in em locais (inclusive por geolocalização
+automática). A partir da localização e deslocamento, sugerir tarefas
+externas no caminho. Pensar coisas que outros apps não têm: tempo de folga
+antes de chegar, evitar a chuva. Incluir local em tarefas para permitir a
+sugestão.
+
+**Investigação.** O app não tinha nenhuma noção de lugar — nenhuma coluna,
+campo de formulário ou tool de IA ligada a espaço em todo o repo. "Evento
+externo" foi lido como `event_type = 'fixed'` (o único tipo que já sincroniza
+com o Google Calendar); o Google Calendar já tem um campo `location` que o
+sync atual simplesmente descartava, tanto no push quanto no pull. A faixa de
+deslocamento antes/depois do evento reusa o padrão visual já provado pelos
+"logged time" rails do `CalendarView` (`computeLogSegments`). A sugestão de
+modal de transporte segue o padrão das tools `suggest_*` já existentes
+(read-only, ranqueadas, `{basis:'none', n:0}` sem histórico). Check-in
+"automático" só pode ser oportunista com o app em primeiro plano — PWA não
+tem geolocalização em background confiável (isso pertence à fase "App mobile
+nativo" do roadmap, não a este item). Provedor de rota: Google Routes API v2
+(`computeRoutes`), com franquia gratuita mensal (10k Essentials / 5k Pro) —
+exige conta de billing no Google Cloud mas cabe no gratuito para o volume
+esperado; chuva via Open-Meteo (sem chave, fair use não-comercial). Nenhuma
+fase do `docs/05-roadmap.md` é contradita — o trabalho se apoia em duas
+entradas já previstas lá ("Comparação planejado × realizado" e
+"Planejamento assistido").
+
+**Plano aprovado, em 4 fases** (cada uma verificável sozinha):
+
+- Fase A — `places`, `travel_settings`, local (`place_id`/`location_text`/
+  `transport_mode`/`arrive_early_minutes`) em `events`, `place_id` em
+  `tasks`, e o `location` do Google sincronizado nos dois sentidos para
+  eventos `fixed`.
+- Fase B — `travel_legs` persistidas, outbox `travel_dirty`, Edge Function
+  `travel-estimate` (Google Routes API v2, traffic-aware), fallback
+  heurístico (haversine × velocidade média por modal), resolução de
+  origem/destino por cadeia, e as faixas de ida/volta no `CalendarView`.
+- Fase C — risco de chuva (Open-Meteo) gravado na perna, detecção de
+  intervalo impossível entre eventos consecutivos, e as tools
+  `suggest_transport_mode`/`suggest_tasks_on_the_way`.
+- Fase D — `check_ins` (manual e geolocalização oportunista opt-in), nudge
+  de tarefas no caminho ao chegar, e o lembrete "hora de sair" no
+  `telegram-notify` substituindo o lead fixo de 10 min para eventos com
+  local.
+
+Premissas explícitas (para o dono refutar se discordar): `scheduled`/
+`routine` não ganham pernas de deslocamento por padrão, embora a coluna de
+local exista nos três tipos; o provedor de rota é o Google Routes API v2 com
+a chave numa Edge Function (nunca no navegador, mesmo precedente da
+`ANTHROPIC_API_KEY`), com fallback heurístico; e o check-in "automático" é
+oportunista, não passivo em background.
+
+### Fase A — places, travel_settings, local em events/tasks, location do Google
+
+Implementada em 2026-11-26. Migração
+`20261126000000_travel_places.sql`: enum `transport_modes`
+(`walk`/`bike`/`transit`/`drive`/`rideshare`/`remote`); tabela `places`
+(`name`, `address`, `lat`/`lng`, `kind` em `home`/`work`/`client`/`other`,
+`radius_m` default 150, `google_place_id`, `field_id`/`project_id`
+opcionais, `deleted_at`); singleton `travel_settings` (`home_place_id`,
+`default_transport_mode`, `default_arrive_early_minutes`,
+`rain_probability_threshold`, `geolocation_checkin_opt_in`); colunas
+`place_id`/`location_text`/`transport_mode`/`arrive_early_minutes` em
+`events`; `place_id` em `tasks`. `trg_google_sync_dirty` passou a observar
+`place_id`/`location_text` também, senão uma edição que muda só o local de
+um evento `fixed` nunca chegaria a marcar `sync_dirty` e nunca subiria ao
+Google. `place_id` e `location_text` são mutuamente exclusivos na linha
+(`events_place_id_location_text_exclusive`), e `arrive_early_minutes`/
+`default_arrive_early_minutes` ganharam `check (>= 0)`.
+
+Segunda migração, `20261203000000_place_soft_delete_cleanup.sql`: trigger
+`trg_place_soft_delete_cleanup` (`after update of deleted_at on places`)
+zera `events.place_id`, `tasks.place_id` e `travel_settings.home_place_id`
+que apontavam para o lugar recém-apagado. Sem ela o vínculo sobrevivia ao
+soft delete sem aparecer em lista nenhuma (`placesApi.list` filtra
+`deleted_at is null`), e o push continuaria mandando ao Google o endereço de
+um lugar apagado. Como `place_id` é observado por `trg_google_sync_dirty`,
+um evento `fixed` que perde o lugar assim é marcado `sync_dirty` e o Google
+é atualizado no mesmo ciclo.
+
+`google-calendar-sync` (push e pull) parou de descartar o `location`: no
+push, o endereço do `place_id` ganha de tudo, caindo para o **nome** do
+lugar (quando o lugar não tem endereço) e só então para `location_text`; sem
+nada a dizer, a chave `location` é **omitida** do corpo — mandar `''` num
+PATCH apagaria o local que já estava no Google. No pull, tenta casar o
+`location` recebido com o endereço **ou o nome** de um `place` cadastrado
+(match exato, trim, case-insensitive; endereço tem precedência sobre nome) —
+achando, grava `place_id` e zera `location_text`; não achando, grava só
+`location_text`. Um `location` ausente (campo não enviado) não mexe em
+`place_id`/`location_text` locais, para não desfazer a cada sync um vínculo
+feito à mão; um `location: ""` explícito zera os dois. Se a própria consulta
+de `places` falhar, o mapa vem `null` e as colunas de local ficam
+intocadas, em vez de "nenhum lugar casou" apagar todos os vínculos.
+
+API/hooks novos: `src/lib/api/places.ts` + `usePlaces.ts`,
+`src/lib/api/travel.ts` (singleton `travel_settings`) + `useTravelSettings.ts`.
+`EventModal` ganhou place/endereço/transporte/folga de chegada;
+`TaskDetailModal` e `QuickAddBar` ganharam o seletor de place. Página nova
+`/places` (`PlacesPage.tsx`, no nav lateral) para cadastrar lugares e ajustar
+os defaults de `travel_settings`. `places`/`travel_settings` entraram em
+`ALLOWED_TABLES` (`toolsCore.ts`) para o chat poder ler/escrever via as tools
+genéricas.
+
+Verificação: `schema.sql` foi editado à mão (sem acesso de rede a
+`db:push`/`db:dump` nesta sessão) e validado aplicando o arquivo inteiro do
+zero contra um Postgres 17 descartável via Docker — aplicou sem erro, com
+`places`/`travel_settings`/as colunas novas confirmadas por `\d`.
+`npm run gen:edge-schema` regenerado a partir do `schema.sql` editado.
+`npm run typecheck`, `npm run lint` (zero warnings), `npm run test` e
+`npm run build` — todos limpos. A resolução de local virou lógica pura em
+`supabase/functions/_shared/location.ts` (`buildPlacesByAddress`,
+`locationPatch`, `locationFieldPatch`) justamente para caber na regra de
+testes do `CLAUDE.md`: a edge function lê `Deno.env` no escopo do módulo e o
+vitest não consegue importá-la, então os ramos que decidem se um `place_id`
+feito à mão sobrevive ao sync moram fora dela, com
+`_shared/location.test.ts` (12 testes) cobrindo os seis caminhos (`location`
+ausente, `location: ""`, mapa `null`, match por endereço, match por nome,
+sem match). O resto da fase A é schema/CRUD/UI sem ramos próprios. Não
+verificado por não
+ter sido possível nesta sessão: `npm run db:push` contra o projeto real
+(falta link ao projeto Supabase/credenciais de rede aqui) — a migração e o
+`schema.sql` ficam prontos para o dono rodar `db:push`/`db:dump` e confirmar
+que batem; e o fluxo real de push/pull do `location` contra um evento do
+Google de verdade.
+
+**Passada de revisão (achados do PR #103, decididos pelo dono via
+Telegram):** `EventModal.handleSubmit` mandava `arrive_early_minutes` sem
+clamp — o `min={0}` do input não bloqueia digitação, o submit não passa
+pela validação nativa do form, e o check `events_arrive_early_minutes_non_negative`
+do banco rejeitava o write com 400 sem que o modal mostrasse erro nenhum
+(fechava só no `onSuccess`): usuário digitava negativo, clicava Save, nada
+acontecia visivelmente e o evento inteiro não salvava. Corrigido clampando
+no payload (`Math.max(0, Number(...))`), igual ao que `PlacesPage` já faz
+para os campos de `travel_settings`. Também: quando `loadPlacesByAddress()`
+falhava, a linha pull-criada ficava sem `place_id`/`location_text`
+permanentemente — nada reconcilia depois (`location` ausente no pull
+seguinte não altera nada, e o Google _tinha_ mandado um `location`), e a
+primeira edição de nome/horário desse evento dispara um PATCH que manda
+`location: ""` ao Google, apagando o endereço de verdade por causa de uma
+falha transitória de uma query anterior. Corrigido abortando `runSync`
+inteiro quando `loadPlacesByAddress()` retorna `null` (`if (!placesByAddress) return;`
+em `runSync`) — nenhum sync roda com informação parcial de lugar; o custo é
+que uma falha transitória nessa query também pausa o sync de nome/horário
+até o próximo ciclo.
+
+**Revisão do commit `0cfae8d7` (2 bloqueantes corrigidos):** um valor não
+inteiro nos campos de folga de chegada ou limiar de chuva virava uma escrita
+rejeitada sem aviso; agora é truncado antes de gravar. Apagar o local no Google
+não chegava ao Khaos, porque a API omite o campo vazio; a coluna nova
+`events.google_location` (migration `20261221000000`) guarda o último local
+visto no Google e permite reconhecer a remoção. Isso substitui o que os
+parágrafos acima dizem sobre `location` ausente. A migration precisa de
+`db:push` antes do deploy da edge function; o fluxo contra um evento real do
+Google segue não verificado.
+
+**Nota (2026-12-26):** autocomplete de endereço (nome + endereço, camada
+local sempre ativa + Photon/Google/CEP opcionais) foi entregue
+separadamente — ver
+[Autocomplete de endereço em places e no local de eventos](#autocomplete-de-endereço-em-places-e-no-local-de-eventos).
+Não é a fase B/C/D desta locomoção: só preenche endereço, nome e
+coordenadas nos dois campos de endereço que já existiam.
+
+---
+
+## Autocomplete de endereço em places e no local de eventos
+
+started 2026-12-26
+
+Pedido do usuário (`user_request`): autocomplete de endereço em `places` e em
+todo campo de endereço exibido, considerando também o **nome** do lugar, não
+só o endereço. Mensagem complementar no meio da investigação: considerar
+bases de endereço open source e gratuitas também.
+
+**Investigação.** A fase A da Locomoção (PR #103) já deixou `places` com
+`name`, `address`, `lat`, `lng` e `google_place_id` — mas nenhum desses três
+últimos jamais foi preenchido por código algum; a coluna existia só para um
+"future richer lookup" que nunca chegou. Os dois únicos campos de endereço
+digitáveis do app eram `<input>` de texto puro sem nenhuma sugestão:
+`PlacesPage` ("Address (optional)") e `EventModal` ("Address — exclusive with
+Place", `location_text`, mutuamente exclusivo com `place_id` pela constraint
+`events_place_id_location_text_exclusive`). Não existia nenhuma integração de
+geocoding no repo.
+
+Pesquisa de provedor, dado o pedido por bases abertas e gratuitas: Nominatim
+público proíbe autocomplete por política da OSMF — fora de cogitação. Photon
+(komoot, dados OSM, AGPL) é feito para isso, sem chave, com endpoint
+configurável para apontar para instância própria. Google Places API (New)
+tem o melhor resultado de POI/nome no Brasil, e a SKU de autocomplete-por-
+sessão é gratuita quando a sessão é fechada com Place Details — session token
+disciplinado é o que mantém o custo em zero. BrasilAPI/ViaCEP (keyless) dão
+um atalho sem chave para os casos de CEP de 8 dígitos.
+
+**Plano aprovado e implementado nesta mesma entrega:**
+
+1. `src/lib/places/suggest.ts` — `rankLocalPlaceMatches`, lógica pura que
+   ranqueia os próprios `places` do usuário por nome **e** endereço
+   (normalizando acento/caixa/pontuação), prefixo de nome > prefixo de
+   endereço > início de palavra > substring, com desempate alfabético e
+   teto de resultados. Zero rede, sempre ativa. 8 testes em
+   `suggest.test.ts`.
+2. `src/components/common/AddressAutocomplete.tsx` — combobox que substitui
+   o `<input>` de endereço: texto livre (nada obriga escolher uma
+   sugestão), debounce de 300ms, mínimo de 3 caracteres antes de chamar o
+   provedor externo, `AbortController` cancelando a requisição anterior,
+   navegação por teclado (setas/Enter/Esc), roles ARIA de combobox/listbox,
+   dois grupos ("Seus lugares" / "Endereços") e atribuição OSM quando a
+   fonte exige.
+3. `supabase/functions/place-autocomplete/` — Edge Function nova
+   (`verify_jwt = false`, mesmo precedente do `anthropic-proxy`: checagem do
+   anon key dentro da função por causa do preflight CORS), rotas
+   `/suggest` e `/details`. Toda a montagem de request/mapeamento de
+   resposta de cada provedor vive em `_shared/placeAutocomplete.ts`
+   (função pura, testável) — 21 testes cobrindo Photon, Google Places (New)
+   com session token, o atalho de CEP via BrasilAPI/ViaCEP, e cada
+   provedor com chave ausente ou resposta malformada degradando para lista
+   vazia em vez de lançar exceção.
+4. Provedor escolhido por `PLACE_AUTOCOMPLETE_PROVIDER` (`photon` por
+   padrão, `google` opt-in via `GOOGLE_PLACES_API_KEY`, ou `none`). Sem
+   provedor configurado, fora do ar, ou resposta malformada: o dropdown
+   segue mostrando só a camada local, sem toast de erro e sem campo
+   quebrado.
+5. `PlacesPage`: ao escolher uma sugestão, preenche `address`, `lat`, `lng`
+   e `google_place_id` (quando a fonte for Google) e sugere o `name` se
+   estiver vazio; mostra "Já está nos seus lugares: …" quando o endereço
+   escolhido já bate com um place cadastrado. `EventModal`: o campo
+   `location_text` ganhou o mesmo combobox, mantendo a exclusividade com
+   `place_id` que já existia.
+
+**Fora do escopo desta entrega** (declarado explicitamente, não esquecido):
+nenhuma migração nova — `address`/`lat`/`lng`/`google_place_id` já existiam
+desde a fase A, e `events` continua sem colunas de coordenada; nenhuma UI de
+edição de place já cadastrado (`PlacesPage` continua só cadastro + delete);
+nenhum seletor em mapa, pino arrastável ou geocoding reverso por GPS; nada da
+fase B/C/D da Locomoção (rotas, ETA, faixas de deslocamento); `QuickAddBar` e
+`TaskDetailModal` continuam só com `PlaceSelect`, sem campo de endereço; sem
+cache de resultado de provedor em tabela do banco; as tools genéricas do
+assistente (`ALLOWED_TABLES`) não ganham autocomplete.
+
+**Revisão local (`/code-review medium`) antes do PR, 2 bloqueantes
+corrigidos:** o atalho de CEP rodava incondicionalmente antes de checar o
+provedor, então um CEP de 8 dígitos saía para BrasilAPI/ViaCEP mesmo com
+`PLACE_AUTOCOMPLETE_PROVIDER=none` — contradizendo o próprio "sem provedor,
+só camada local" declarado acima; corrigido adiando a checagem do CEP para
+depois de resolver o provedor, pulando-a junto com o resto quando `none`/
+`provider_unconfigured`. Escolher uma sugestão do Google dispara um Details
+assíncrono antes de reaplicar `onChange`/`onPick`; se o usuário editasse o
+campo à mão enquanto esse round-trip estava em voo, a resposta tardia
+sobrescrevia o texto já digitado — corrigido com um contador de geração
+(`generationRef`) incrementado a cada tecla e no início de cada escolha, que
+a resposta tardia confere antes de aplicar. Dois nits também corrigidos: a
+tecla Enter indexava `rows[highlighted]` sem levar em conta que a lista pode
+encolher entre uma tecla e outra (clamp adicionado); e a dica "já está nos
+seus lugares" comparava endereços só com `trim`+`toLowerCase`, diferente do
+`normalize` (acento/pontuação) que o ranqueamento já usa — unificado
+exportando `normalize` de `suggest.ts`. Terceiro nit corrigido: sugestões do
+Google não carregavam atribuição nenhuma na UI, que os termos de uso da
+Places API exigem; `mapGoogleAutocompleteResponse` passou a anexar
+`'Powered by Google'`.
+
+Verificação: `npm run typecheck`, `npm run lint` (zero warnings),
+`npm run test` (188 testes, incluindo os 29 novos) e `npm run build` —
+todos limpos nesta sessão, após as correções da revisão acima. Não
+verificado por não ter sido possível aqui: checagem manual no navegador
+(teclado/foco/degradação com `PLACE_AUTOCOMPLETE_PROVIDER=none`) e deploy
+real da edge function — ambos ficam para o dono confirmar.
+
+---
+
 ## No changelog — rebuild it from the git history
 
 started 2026-09-30
@@ -3825,7 +3939,7 @@ traz o bloco `## Changelog` (com `Release:` para lançar); o job `release`
 commit `release: X.Y.Z` e a tag. Substitui o bump no PR (2026-10-29).
 
 - **Ordem de merge:** o PR do autocomplete de endereço (#110, ainda com bump)
-  entra antes. O PR do Ḫprj com a regra nova deve estar implantado antes do
+  já entrou (3.12.0). O PR do Ḫprj com a regra nova deve estar implantado antes do
   próximo item do Khaos que o Ḫprj dirigir.
 - **A conferir no primeiro release real:** o job nunca rodou no GitHub, nem se a
   Vercel implanta normalmente o commit do `github-actions[bot]`.

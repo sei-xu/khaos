@@ -133,6 +133,13 @@ verify_jwt = false
 # can't resolve it.
 import_map = "./functions/_shared/import_map.json"
 
+[functions.place-autocomplete]
+# Browser-invoked, same CORS-preflight reasoning as anthropic-proxy: the
+# platform JWT gate would 401 the OPTIONS preflight before this function's
+# own CORS headers attach, so auth (Supabase anon key) is checked inside
+# the function instead — see supabase/functions/place-autocomplete/index.ts.
+verify_jwt = false
+
 [functions.routine-events]
 # Cron-invoked (same X-Khaos-Cron-Secret / KHAOS_CRON_SECRET pattern as
 # telegram-notify), never by a browser, so the platform JWT gate is off. See
