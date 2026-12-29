@@ -1,75 +1,148 @@
-// Versionamento pela CI (docs do repositório, "Versionamento"). Node puro, sem dependência.
+// Versionamento pela CI (CLAUDE.md, "Versioning"; cópia do hprj, onde estão os testes). Node puro, sem dependência.
 //
-//   node scripts/release.mjs release        CI, push na main: se há linha de release sob
-//                                           `## Não lançado`, grava `release: X.Y.Z` + tag vX.Y.Z.
-//   node scripts/release.mjs check <base>   CI, PR: mudança em src/ exige entrada nova sob
-//                                           `## Não lançado` (a linha de release não é exigida).
+//   node scripts/release.mjs check <base>   CI, PR: exige o bloco "## Changelog" na descrição e
+//                                           recusa edição de CHANGELOG.md fora de entrada publicada.
+//   node scripts/release.mjs release        CI, push na main: escreve no CHANGELOG.md os itens dos
+//                                           PRs mergeados e, se algum pede, grava release e tag.
+//   node scripts/release.mjs direct-push    CI, push na main: acusa commit que não veio de PR.
 //
-// A linha de release é `> **Release: patch.**` (ou `minor`, `major`); vale o maior nível.
+// A descrição do PR é texto não confiável: é lida do JSON do evento ou da API, nunca passa por
+// shell, e entra no changelog só como itens de lista de uma linha.
 
 import { execFileSync, execSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const CHANGELOG = "docs/history/CHANGELOG.md";
+const SCRIPT = "scripts/release.mjs";
 const PACKAGE = "package.json";
 const LOCKFILE = "package-lock.json";
 const LEVELS = ["patch", "minor", "major"];
-const RELEASE_LINE_RE = /^>[ \t]*\*\*Release:[ \t]*(patch|minor|major)\.\*\*/;
-// Inclui a linha da regra antiga (`Versão: MAJOR`): ignorá-la lançaria uma quebra como patch/minor.
-const RELEASE_LIKE_RE = /^>[ \t]*\**[ \t]*(Release\b|Versão:[ \t]*MAJOR)/i;
 const FENCE_RE = /^[ \t]*(```|~~~)/;
+const VERSION_HEADING_RE = /^## (\d+\.\d+\.\d+)\b/;
+const BLOCK_HEADING_RE = /^## Changelog[ \t]*$/;
+const RELEASE_RE = /^Release:[ \t]*(patch|minor|major)\b(.*)$/;
+const RELEASE_LIKE_RE = /^[ \t>*_-]*release\b[ \t*_]*:/i;
+/** Commits que a própria CI grava (o PR mergeado por squash termina em " (#N)" e não casa). */
+const CI_SUBJECT_RE = /^(release: \d+\.\d+\.\d+|changelog: #\d+(, #\d+)*)$/;
+const BOT_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
 const MAX_ATTEMPTS = 5;
 
-/** Linhas de `## Não lançado` (até o próximo `## `), fora de blocos de código; `null` se não há. */
-export function unreleasedSection(changelog) {
+/** Linhas do markdown, cada uma marcada se está dentro (ou é cerca) de bloco de código. */
+function markdownLines(text) {
   let inFence = false;
-  let start = -1;
-  let inSection = false;
-  const body = [];
-  changelog.split("\n").forEach((line, index) => {
-    if (FENCE_RE.test(line)) inFence = !inFence;
-    else if (!inFence && /^## /.test(line)) {
-      inSection = /^## Não lançado[ \t]*$/.test(line);
-      if (inSection) {
-        if (start !== -1) throw new Error(`${CHANGELOG}: há mais de um "## Não lançado"; junte as seções`);
-        start = index;
-      }
-      return;
-    }
-    if (inSection) body.push({ text: line.trimEnd(), code: inFence || FENCE_RE.test(line) });
+  return text.split("\n").map((line) => {
+    const fence = FENCE_RE.test(line);
+    const code = inFence || fence;
+    if (fence) inFence = !inFence;
+    return { line: line.replace(/\r$/, ""), code };
   });
-  return start === -1 ? null : { start, body };
 }
 
-/** Maior nível entre as linhas de release da seção; `null` se não há nenhuma. Linha malformada é erro. */
-export function releaseLevel(changelog) {
-  let level = -1;
-  for (const { text, code } of unreleasedSection(changelog)?.body ?? []) {
-    if (code) continue;
-    const match = RELEASE_LINE_RE.exec(text);
-    if (match) level = Math.max(level, LEVELS.indexOf(match[1]));
-    else if (RELEASE_LIKE_RE.test(text)) {
-      throw new Error(`${CHANGELOG}: linha de release malformada ("${text}"); use "> **Release: patch.**", minor ou major`);
+/** As linhas de cada seção "## Changelog" da descrição (sem comentários HTML nem exemplos em código). */
+function blockSections(body) {
+  const sections = [];
+  let current = null;
+  for (const { line, code } of markdownLines(String(body ?? "").replace(/<!--[\s\S]*?-->/g, ""))) {
+    if (!code && BLOCK_HEADING_RE.test(line)) sections.push((current = []));
+    else if (!code && /^(#{1,6} |---\s*$|🤖)/u.test(line)) current = null;
+    else current?.push(line);
+  }
+  return sections;
+}
+
+/**
+ * O bloco da descrição: `{ items, level, reason }`. Lança se falta, se há dois, se há linha fora
+ * do formato, nível inválido ou major sem explicação.
+ */
+export function parseBlock(body) {
+  const sections = blockSections(body);
+  if (sections.length !== 1) {
+    throw new Error(sections.length === 0 ? 'a descrição do PR não tem a seção "## Changelog"' : 'a descrição tem mais de uma seção "## Changelog"');
+  }
+  const items = [];
+  let level = null;
+  let reason = "";
+  let open = false;
+  for (const line of sections[0]) {
+    if (line.trim() === "") {
+      open = false;
+      continue;
+    }
+    const release = RELEASE_RE.exec(line.trimEnd());
+    if (release) {
+      if (level) throw new Error('mais de uma linha "Release:"');
+      level = release[1];
+      reason = release[2].replace(/^[\s—–:.,-]+/u, "").trim();
+      if (level === "major" && !reason) throw new Error('major sem explicação: use "Release: major — o que quebra para quem já usa"');
+      if (level !== "major" && reason) throw new Error(`linha de release inválida ("${line.trim().slice(0, 80)}")`);
+      open = false;
+      continue;
+    }
+    const item = /^[-*+][ \t]+(\S.*)$/.exec(line);
+    if (item && !RELEASE_LIKE_RE.test(item[1])) {
+      items.push(item[1].trim());
+      open = true;
+    } else if (RELEASE_LIKE_RE.test(line)) {
+      throw new Error(`linha de release inválida ("${line.trim().slice(0, 80)}"); use "Release: patch", minor ou major`);
+    } else if (open && /^[ \t]/.test(line)) {
+      items[items.length - 1] += ` ${line.trim()}`;
+    } else {
+      throw new Error(`linha fora do formato no bloco "## Changelog" ("${line.trim().slice(0, 80)}")`);
     }
   }
-  return level === -1 ? null : LEVELS[level];
+  if (items.length === 0) throw new Error('o bloco "## Changelog" não tem nenhum item "- ..."');
+  return { items, level, reason };
 }
 
-/** `true` se `after` tem, em `## Não lançado`, texto que `before` não tinha (linha de release e título não contam). */
-export function addsEntry(before, after) {
-  const entries = (changelog) =>
-    (unreleasedSection(changelog)?.body ?? [])
-      .filter(({ text, code }) => text.trim() !== "" && (code || (!RELEASE_LINE_RE.test(text) && !/^#/.test(text))))
-      .map(({ text }) => text);
-  const seen = new Map();
-  for (const line of entries(before)) seen.set(line, (seen.get(line) ?? 0) + 1);
-  return entries(after).some((line) => {
-    const left = seen.get(line) ?? 0;
-    seen.set(line, left - 1);
-    return left <= 0;
+/** Leniente de propósito: qualquer "Release: major" no bloco impede o auto-merge, mesmo mal escrito. */
+export function declaresMajor(body) {
+  return blockSections(body).some((lines) => lines.some((line) => /^[ \t>*_-]*release[ \t*_]*:[ \t*_]*major\b/i.test(line)));
+}
+
+/** `{ start }` da seção "## Não lançado" (fora de blocos de código); `null` se não há. */
+export function unreleasedSection(changelog) {
+  let start = -1;
+  markdownLines(changelog).forEach(({ line, code }, index) => {
+    if (code || !/^## Não lançado[ \t]*$/.test(line)) return;
+    if (start !== -1) throw new Error(`${CHANGELOG}: há mais de um "## Não lançado"; junte as seções`);
+    start = index;
   });
+  return start === -1 ? null : { start };
+}
+
+const marker = (number) => `<!-- pr:${number} -->`;
+
+/** Itens dos PRs (em ordem de merge) no topo de "## Não lançado", o mais novo primeiro. */
+export function addEntries(changelog, pulls) {
+  const added = [...pulls].reverse().flatMap(({ number, items, reason }) => {
+    const texts = [...(reason ? [`**Quebra:** ${reason}`] : []), ...items];
+    return texts.map((text, i) => `- ${text.replaceAll("<!--", "&lt;!--")} (#${number})${i === 0 ? ` ${marker(number)}` : ""}`);
+  });
+  const lines = changelog.split("\n");
+  const section = unreleasedSection(changelog);
+  if (!section) {
+    const first = markdownLines(changelog).findIndex(({ line, code }) => !code && line.startsWith("## "));
+    const at = first === -1 ? lines.length : first;
+    const before = lines.slice(0, at).join("\n").trimEnd();
+    const rest = lines.slice(at).join("\n");
+    return `${before}\n\n## Não lançado\n\n${added.join("\n")}\n${rest ? `\n${rest}` : ""}`;
+  }
+  const next = lines.slice(section.start + 1).findIndex((line) => line.trim() !== "");
+  const content = next === -1 ? lines.length : section.start + 1 + next;
+  const glue = /^- /.test(lines[content] ?? "") ? [] : [""];
+  lines.splice(section.start + 1, content - section.start - 1, "", ...added, ...glue);
+  return lines.join("\n");
+}
+
+/** O que um PR não pode mudar no changelog: tudo antes da primeira versão publicada, e quais versões existem. */
+function protectedParts(changelog) {
+  const lines = markdownLines(changelog);
+  const versions = lines.flatMap(({ line, code }) => (!code && VERSION_HEADING_RE.exec(line)?.[1]) || []);
+  const first = lines.findIndex(({ line, code }) => !code && VERSION_HEADING_RE.test(line));
+  const head = lines.slice(0, first === -1 ? lines.length : first).map(({ line }) => line);
+  return JSON.stringify([head.join("\n").trimEnd(), versions]);
 }
 
 export function nextVersion(version, level) {
@@ -119,55 +192,99 @@ function git(dir, ...args) {
   return execFileSync("git", args, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 * 1024 * 1024 });
 }
 
+function scanBase(dir) {
+  const released = git(dir, "log", "--first-parent", "-1", "--format=%H", "-E", "--all-match",
+    "--grep=^release: [0-9]+\\.[0-9]+\\.[0-9]+$", "--grep=^Release-By: ci$", "HEAD").trim();
+  if (released) return released;
+  // Antes do primeiro release por aqui: a partir do commit que trouxe este script (ele incluído).
+  const adopted = git(dir, "log", "--first-parent", "--diff-filter=A", "--format=%H", "HEAD", "--", SCRIPT).trim().split("\n").pop();
+  return adopted ? `${adopted}^` : null;
+}
+
+function commitsSince(dir, base) {
+  const out = git(dir, "log", "--first-parent", "--reverse", "--format=%H%x09%ae%x09%s", base ? `${base}..HEAD` : "HEAD");
+  return out.split("\n").filter(Boolean).map((line) => {
+    const [sha, email, ...subject] = line.split("\t");
+    return { sha, email, subject: subject.join("\t") };
+  });
+}
+
 /**
- * Grava o release sobre o topo ATUAL da branch. Se a branch andou desde o commit que a CI
- * testou (`testedSha`), roda `verify` no topo antes. Commit e tag sobem num push atômico, sem
- * força: se alguém empurrou no meio, recomeça sobre o topo novo. Descarta o que houver na
- * árvore de trabalho (`reset --hard`): é para o checkout descartável da CI.
+ * Escreve no changelog, sobre o topo ATUAL da branch, os itens dos PRs mergeados que ainda não
+ * estão lá (marcador `<!-- pr:N -->`) e, se algum pede release, grava `release: X.Y.Z` e a tag.
+ * A varredura parte do último release gravado aqui, então um run cancelado ou que falhou não
+ * perde entrada, e reexecutar não duplica. Se a branch andou desde o commit que a CI testou
+ * (`testedSha`), roda `verify` antes de um release. Push atômico, sem força: se alguém empurrou
+ * no meio, recomeça. Descarta a árvore de trabalho (`reset --hard`): é para o checkout da CI.
  */
-export function release(dir, { testedSha, verify, remote = "origin", branch = "main", now = () => new Date(), beforePush } = {}) {
+export async function release(dir, { pullFor, testedSha, verify, remote = "origin", branch = "main", now = () => new Date(), beforePush } = {}) {
   const read = (file) => readFileSync(join(dir, file), "utf8");
   if (git(dir, "status", "--porcelain", "--untracked-files=no").trim() !== "") throw new Error("árvore de trabalho suja: não vou descartar mudanças");
+  const pulls = new Map();
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     git(dir, "fetch", "--tags", remote, `+refs/heads/${branch}:refs/remotes/${remote}/${branch}`);
     git(dir, "reset", "--hard", `refs/remotes/${remote}/${branch}`);
     const tip = git(dir, "rev-parse", "HEAD").trim();
+    const changelog = existsSync(join(dir, CHANGELOG)) ? read(CHANGELOG) : "# Changelog\n";
 
-    const changelog = existsSync(join(dir, CHANGELOG)) ? read(CHANGELOG) : "";
-    const level = releaseLevel(changelog);
-    if (level === null) return { released: false };
-
-    if (testedSha && tip !== testedSha && verify) {
-      console.log(`a ${branch} andou desde ${testedSha}; conferindo ${tip} antes do release`);
-      execSync(verify, { cwd: dir, stdio: "inherit" });
+    const added = [];
+    const invalid = [];
+    const seen = new Set();
+    for (const { sha, subject } of commitsSince(dir, scanBase(dir))) {
+      if (CI_SUBJECT_RE.test(subject)) continue;
+      if (!pulls.has(sha)) pulls.set(sha, await pullFor(sha, subject));
+      const pull = pulls.get(sha);
+      if (!pull || seen.has(pull.number) || changelog.includes(marker(pull.number))) continue;
+      seen.add(pull.number);
+      try {
+        added.push({ number: pull.number, ...parseBlock(pull.body) });
+      } catch (err) {
+        invalid.push(pull.number);
+        console.log(`::error title=Changelog::PR #${pull.number} mergeado sem bloco válido (nada registrado; corrija a descrição e reexecute): ${err.message}`);
+      }
     }
+    const numbers = added.map(({ number }) => number);
+    if (added.length === 0) return { released: false, added: numbers, invalid };
 
-    const pkg = read(PACKAGE);
-    const version = nextVersion(JSON.parse(pkg).version, level);
-    const tag = `v${version}`;
-    if (git(dir, "tag", "--list", tag).trim() !== "") {
-      throw new Error(`a tag ${tag} já existe e a ${branch} ainda tem linha de release: recuso duplicar a versão`);
+    let content = addEntries(changelog, added);
+    const level = LEVELS[Math.max(...added.map((pull) => LEVELS.indexOf(pull.level)))] ?? null;
+    const files = [CHANGELOG];
+    let version;
+    let message = `changelog: ${numbers.map((n) => `#${n}`).join(", ")}`;
+    if (level) {
+      if (testedSha && tip !== testedSha && verify) {
+        console.log(`a ${branch} andou desde ${testedSha}; conferindo ${tip} antes do release`);
+        execSync(verify, { cwd: dir, stdio: "inherit" });
+      }
+      const pkg = read(PACKAGE);
+      version = nextVersion(JSON.parse(pkg).version, level);
+      if (git(dir, "tag", "--list", `v${version}`).trim() !== "") throw new Error(`a tag v${version} já existe: recuso duplicar a versão`);
+      content = retitle(content, version, now().toISOString().slice(0, 10));
+      writeFileSync(join(dir, PACKAGE), setPackageVersion(pkg, version));
+      files.push(PACKAGE);
+      if (existsSync(join(dir, LOCKFILE))) {
+        writeFileSync(join(dir, LOCKFILE), setLockVersion(read(LOCKFILE), version));
+        files.push(LOCKFILE);
+      }
+      message = `release: ${version}`;
     }
-
-    const files = [PACKAGE, CHANGELOG];
-    writeFileSync(join(dir, PACKAGE), setPackageVersion(pkg, version));
-    writeFileSync(join(dir, CHANGELOG), retitle(changelog, version, now().toISOString().slice(0, 10)));
-    if (existsSync(join(dir, LOCKFILE))) {
-      writeFileSync(join(dir, LOCKFILE), setLockVersion(read(LOCKFILE), version));
-      files.push(LOCKFILE);
-    }
-    const message = `release: ${version}`;
+    mkdirSync(dirname(join(dir, CHANGELOG)), { recursive: true });
+    writeFileSync(join(dir, CHANGELOG), content);
     git(dir, "add", "--", ...files);
-    git(dir, "commit", "-m", message);
-    git(dir, "tag", "-a", tag, "-m", message);
+    git(dir, "commit", "-m", message, ...(version ? ["-m", "Release-By: ci"] : []));
+    const refs = [`HEAD:refs/heads/${branch}`];
+    if (version) {
+      git(dir, "tag", "-a", `v${version}`, "-m", message);
+      refs.push(`refs/tags/v${version}`);
+    }
 
     beforePush?.();
     try {
-      git(dir, "push", "--atomic", remote, `HEAD:refs/heads/${branch}`, `refs/tags/${tag}`);
-      return { released: true, version };
+      git(dir, "push", "--atomic", remote, ...refs);
+      return { released: Boolean(version), version, added: numbers, invalid };
     } catch (err) {
-      git(dir, "tag", "-d", tag);
+      if (version) git(dir, "tag", "-d", `v${version}`);
       git(dir, "fetch", remote, `+refs/heads/${branch}:refs/remotes/${remote}/${branch}`);
       // A branch não andou: não é corrida (permissão, proteção de branch, rede), então falha alto.
       if (git(dir, "rev-parse", `refs/remotes/${remote}/${branch}`).trim() === tip) throw err;
@@ -177,40 +294,98 @@ export function release(dir, { testedSha, verify, remote = "origin", branch = "m
   throw new Error(`a ${branch} andou em ${MAX_ATTEMPTS} tentativas seguidas; rode o workflow de novo`);
 }
 
-/** Erro (string) se o diff `base...HEAD` muda src/ sem entrada nova no changelog; `null` se está certo. */
-export function check(dir, base) {
+/** Erro (string) se o PR não traz o bloco válido ou edita o changelog fora de entrada publicada. */
+export function check(dir, base, body) {
+  try {
+    parseBlock(body);
+  } catch (err) {
+    return `${err.message}. Formato: "## Changelog", um "- item" por mudança e, para lançar, "Release: patch|minor|major".`;
+  }
+  // O PR que adota a CI (base ainda sem o script) pode criar ou reescrever o cabeçalho.
+  const inBase = (file) => git(dir, "ls-tree", "--name-only", base, "--", file).trim() !== "";
+  if (!inBase(SCRIPT) || !inBase(CHANGELOG)) return null;
+  if (git(dir, "diff", "--name-only", base, "HEAD", "--", CHANGELOG).trim() === "") return null;
   const file = join(dir, CHANGELOG);
   const after = existsSync(file) ? readFileSync(file, "utf8") : "";
-  releaseLevel(after); // linha malformada falha já no PR
-  if (git(dir, "diff", "--name-only", "--no-renames", base, "HEAD", "--", "src/").trim() === "") return null;
-  const existed = git(dir, "ls-tree", "--name-only", base, "--", CHANGELOG).trim() !== "";
-  const before = existed ? git(dir, "show", `${base}:${CHANGELOG}`) : "";
-  if (addsEntry(before, after)) return null;
-  return `o PR altera src/ sem acrescentar entrada em "## Não lançado" de ${CHANGELOG} (entrada nova no topo da seção, logo abaixo do título).`;
+  if (protectedParts(git(dir, "show", `${base}:${CHANGELOG}`)) === protectedParts(after)) return null;
+  return `o PR não edita ${CHANGELOG} (a CI o escreve depois do merge, a partir da descrição); só correção de entrada já publicada.`;
 }
 
-function main([command, base]) {
+/** Commits (first-parent) do push que não vieram de PR mergeado nem são da própria CI. */
+export async function directPushes(dir, before, after, pullFor) {
+  const known = /^0+$/.test(before ?? "") ? false : isCommit(dir, before);
+  const range = known ? [`${before}..${after}`] : ["-1", after];
+  const commits = git(dir, "log", "--first-parent", "--format=%H%x09%ae%x09%s", ...range).split("\n").filter(Boolean);
+  const direct = [];
+  for (const line of commits) {
+    const [sha, email, subject] = line.split("\t");
+    if (email === BOT_EMAIL && CI_SUBJECT_RE.test(subject)) continue;
+    if (!(await pullFor(sha, subject))) direct.push(sha);
+  }
+  return direct;
+}
+
+function isCommit(dir, sha) {
+  try {
+    git(dir, "cat-file", "-e", `${sha}^{commit}`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** O PR mergeado na `branch` que trouxe o commit, pela API do GitHub; `null` se não há. */
+export function githubPulls({ repository, token, api = "https://api.github.com", branch = "main", fetchFn = fetch }) {
+  const get = async (path) => {
+    const res = await fetchFn(`${api}/repos/${repository}${path}`, {
+      headers: { accept: "application/vnd.github+json", authorization: `Bearer ${token}` },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub ${path}: HTTP ${res.status}`);
+    return res.json();
+  };
+  return async (sha, subject) => {
+    let pull = ((await get(`/commits/${sha}/pulls`)) ?? []).find((p) => p.merged_at && p.base.ref === branch);
+    // A associação commit→PR pode atrasar logo após o merge: confere pelo número do título.
+    const number = /(?:\(#(\d+)\)$|^Merge pull request #(\d+))/.exec(subject ?? "");
+    if (!pull && number) {
+      const found = await get(`/pulls/${number[1] ?? number[2]}`);
+      if (found?.merged && found.base.ref === branch && found.merge_commit_sha === sha) pull = found;
+    }
+    return pull ? { number: pull.number, body: pull.body ?? "" } : null;
+  };
+}
+
+async function main([command, base]) {
   const dir = process.cwd();
+  const event = () => JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+  const pullFor = () =>
+    githubPulls({ repository: process.env.GITHUB_REPOSITORY, token: process.env.GITHUB_TOKEN, api: process.env.GITHUB_API_URL });
   if (command === "check" && base) {
-    const problem = check(dir, base);
+    const problem = check(dir, base, event().pull_request?.body);
     if (problem) throw new Error(problem);
+    return;
+  }
+  if (command === "direct-push") {
+    const { before, after } = event();
+    const direct = await directPushes(dir, before, after, pullFor());
+    for (const sha of direct) console.log(`::error title=Push direto na main::${sha} não veio de PR: sem changelog nem release.`);
+    if (direct.length > 0) process.exitCode = 1;
     return;
   }
   if (command === "release") {
     if (!process.env.CI) throw new Error("o release só roda na CI (faz reset --hard e push na main)");
-    const result = release(dir, { testedSha: process.env.TESTED_SHA, verify: process.env.RELEASE_VERIFY });
-    console.log(result.released ? `release ${result.version} publicado` : 'sem linha de release em "## Não lançado": nada a fazer');
+    const result = await release(dir, { pullFor: pullFor(), testedSha: process.env.TESTED_SHA, verify: process.env.RELEASE_VERIFY });
+    console.log(result.released ? `release ${result.version} publicado` : `sem release; PRs registrados agora: ${result.added.join(", ") || "nenhum"}`);
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `released=${result.released}\n`);
     return;
   }
-  throw new Error("uso: node scripts/release.mjs release | check <base>");
+  throw new Error("uso: node scripts/release.mjs check <base> | release | direct-push");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  try {
-    main(process.argv.slice(2));
-  } catch (err) {
+  main(process.argv.slice(2)).catch((err) => {
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
-  }
+  });
 }

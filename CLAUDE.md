@@ -77,19 +77,26 @@ Follows the Ḫprj methodology (`~/Systems/seixu/hprj/docs/methodology.md`,
 "Versionamento"). **A PR never writes a version number** — not in
 `package.json`, not in `package-lock.json`, not as a changelog heading.
 
-- Every PR adds its entry at the **top** of `## Não lançado` in
-  `docs/history/CHANGELOG.md` (create the heading if the last release took it).
-  CI fails a PR that changes `src/` without a new entry there.
-- To release, add `> **Release: patch.**`, `minor` or `major` in that section.
-  PATCH for fixes and infra; MINOR for a new compatible feature; MAJOR only for
-  a breaking change (say what breaks) that the owner approves by merging —
-  risk is not a reason for MAJOR. Without the line, entries accumulate until a
-  later PR adds one. On a PR Ḫprj manages, Ḫprj adds the line if it is missing;
-  on a manual PR, write it yourself.
+- Every PR, docs-only ones included, carries this block in its **description**:
+
+  ```
+  ## Changelog
+  - item (one per change: what changed and why)
+  Release: patch|minor|major
+  ```
+
+  The PR never edits `docs/history/CHANGELOG.md` (except to fix an already
+  published entry). The `Changelog` workflow fails the PR without a valid block
+  and re-runs when the description is edited.
+- `Release:` follows the effect: fix or internal adjustment = `patch`; new
+  feature = `minor`; breaking current use = `major — what breaks` (same line,
+  merged by the owner); docs/tests/CI only = no line, and the items accumulate
+  under `## Não lançado` until a later PR releases.
 - On push to `main`, CI (`scripts/release.mjs`, job `release` in
-  `.github/workflows/lint.yml`) takes the highest level, commits
-  `release: X.Y.Z` and creates the annotated tag `vX.Y.Z`. Never compute or
-  write the number by hand.
+  `.github/workflows/lint.yml`) writes the items into the changelog and, when
+  asked, computes the number and date, commits `release: X.Y.Z` and creates the
+  annotated tag `vX.Y.Z`. Never compute or write the number by hand. A direct
+  push to `main` is only flagged (job `direct-push`).
 
 ## Self-verify pushes with a pull
 

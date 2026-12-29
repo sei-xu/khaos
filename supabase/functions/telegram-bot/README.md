@@ -149,10 +149,10 @@ Supabase Vault and read it via `vault.decrypted_secrets` instead of inlining.
 
 ## Release versioning
 
-A PR never writes a version number: it adds its entry to `docs/history/CHANGELOG.md`
-under `## Não lançado` and, to release, the line `> **Release: patch|minor|major.**`.
-CI computes the version on push to `main`, commits `release: X.Y.Z` and tags
-`vX.Y.Z` (`CLAUDE.md`, "Versioning"). Merging to `main` is what Vercel's own
+A PR never writes a version number nor edits the changelog: its description has a
+`## Changelog` block (`- item` lines and, to release, `Release: patch|minor|major`).
+CI writes the entry on push to `main`, computes the version, commits
+`release: X.Y.Z` and tags `vX.Y.Z` (`CLAUDE.md`, "Versioning"). Merging to `main` is what Vercel's own
 GitHub integration auto-deploys; nothing here drives or observes that deploy.
 
 ## Commands

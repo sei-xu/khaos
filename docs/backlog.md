@@ -3819,14 +3819,14 @@ with entries from this date on. Rebuilding the older history is still open.
 
 started 2026-12-29
 
-Regra aprovada pelo dono: o PR não grava versão. Escreve a entrada em
-`## Não lançado` e, para lançar, `> **Release: patch|minor|major.**`; o job
-`release` (`scripts/release.mjs`, `.github/workflows/lint.yml`) grava o commit
-`release: X.Y.Z` e a tag. Substitui o bump no PR (2026-10-29).
+Regra aprovada pelo dono: o PR não grava versão nem edita o changelog. A descrição
+traz o bloco `## Changelog` (com `Release:` para lançar); o job `release`
+(`scripts/release.mjs`, `.github/workflows/lint.yml`) escreve a entrada, grava o
+commit `release: X.Y.Z` e a tag. Substitui o bump no PR (2026-10-29).
 
 - **Ordem de merge:** o PR do autocomplete de endereço (#110, ainda com bump)
-  entra antes, e o PR do Ḫprj com a regra nova precisa estar implantado antes
-  deste.
+  entra antes. O PR do Ḫprj com a regra nova deve estar implantado antes do
+  próximo item do Khaos que o Ḫprj dirigir.
 - **A conferir no primeiro release real:** o job nunca rodou no GitHub, nem se a
   Vercel implanta normalmente o commit do `github-actions[bot]`.
 - **Os testes do script rodam na CI do `hprj`**, não aqui (a CI do Khaos não roda
