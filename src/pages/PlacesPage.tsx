@@ -8,6 +8,11 @@ import {
 import { TextInput, Select, Button, EmptyState } from '../components/common/ui';
 import { PlaceSelect } from '../components/common/PlaceSelect';
 import {
+  AddressAutocomplete,
+  type AddressPick,
+} from '../components/common/AddressAutocomplete';
+import { normalize } from '../lib/places/suggest';
+import {
   PLACE_KINDS,
   PLACE_KIND_LABELS,
   TRANSPORT_MODES,
@@ -45,6 +50,22 @@ export default function PlacesPage() {
   const [name, setName] = useState('');
   const [address, setAddress] = useState('');
   const [kind, setKind] = useState<PlaceKind>('other');
+  const [picked, setPicked] = useState<AddressPick | null>(null);
+
+  function handleAddressPick(pick: AddressPick) {
+    setAddress(pick.address || pick.name);
+    setPicked(pick);
+    if (!name.trim()) setName(pick.name);
+  }
+
+  const duplicateOfExisting =
+    address.trim() || name.trim()
+      ? places.find(
+          (p) =>
+            (p.address && normalize(p.address) === normalize(address)) ||
+            (name.trim() && normalize(p.name) === normalize(name))
+        )
+      : undefined;
 
   const arriveEarlyDraft = useNumericSettingDraft(
     settings?.default_arrive_early_minutes ?? 0,
@@ -64,12 +85,20 @@ export default function PlacesPage() {
     e.preventDefault();
     if (!name.trim()) return;
     create.mutate(
-      { name: name.trim(), address: address.trim() || null, kind },
+      {
+        name: name.trim(),
+        address: address.trim() || null,
+        kind,
+        lat: picked?.lat ?? null,
+        lng: picked?.lng ?? null,
+        googlePlaceId: picked?.googlePlaceId ?? null,
+      },
       {
         onSuccess: () => {
           setName('');
           setAddress('');
           setKind('other');
+          setPicked(null);
         },
       }
     );
@@ -93,11 +122,23 @@ export default function PlacesPage() {
           onChange={(e) => setName(e.target.value)}
           placeholder="Name (e.g. Home, Acme office)"
         />
-        <TextInput
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          placeholder="Address (optional)"
-        />
+        <div>
+          <AddressAutocomplete
+            value={address}
+            onChange={(next) => {
+              setAddress(next);
+              setPicked(null);
+            }}
+            onPick={handleAddressPick}
+            placeholder="Address (optional)"
+            className="w-full"
+          />
+          {duplicateOfExisting && (
+            <p className="text-nyx-500 text-caption mt-1">
+              Já está nos seus lugares: {duplicateOfExisting.name}
+            </p>
+          )}
+        </div>
         <Select
           value={kind}
           onChange={(e) => setKind(e.target.value as PlaceKind)}

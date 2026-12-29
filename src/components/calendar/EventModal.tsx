@@ -11,6 +11,7 @@ import { toDatetimeLocalValue } from '../../lib/dateUtils';
 import { useEventMutations } from '../../hooks/useEvents';
 import { useProjects, useTasks } from '../../hooks/useHierarchy';
 import { PlaceSelect } from '../common/PlaceSelect';
+import { AddressAutocomplete } from '../common/AddressAutocomplete';
 import type {
   Event,
   EventType,
@@ -297,15 +298,16 @@ export default function EventModal({
             <label className="text-nyx-400 text-caption mb-1 block font-medium">
               Address (free text — exclusive with Place)
             </label>
-            <TextInput
+            <AddressAutocomplete
               value={form.locationText}
-              onChange={(e) =>
+              onChange={(next) =>
                 setForm({
                   ...form,
-                  locationText: e.target.value,
-                  placeId: e.target.value ? '' : form.placeId,
+                  locationText: next,
+                  placeId: next ? '' : form.placeId,
                 })
               }
+              className="w-full"
             />
           </div>
         </div>
