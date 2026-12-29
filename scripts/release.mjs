@@ -201,12 +201,23 @@ function scanBase(dir) {
   return adopted ? `${adopted}^` : null;
 }
 
-function commitsSince(dir, base) {
-  const out = git(dir, "log", "--first-parent", "--reverse", "--format=%H%x09%ae%x09%s", base ? `${base}..HEAD` : "HEAD");
+/** Commits de PR com bloco inválido que o último release deixou para trás, anotados nele. */
+function pendingCommits(dir, base) {
+  if (!base || base.endsWith("^")) return [];
+  const shas = git(dir, "log", "-1", "--format=%(trailers:key=Changelog-Pending,valueonly)", base).split(/\s+/).filter(Boolean);
+  return shas.map((sha) => readCommits(dir, "-1", sha)[0]);
+}
+
+function readCommits(dir, ...range) {
+  const out = git(dir, "log", "--first-parent", "--format=%H%x09%ae%x09%s", ...range);
   return out.split("\n").filter(Boolean).map((line) => {
     const [sha, email, ...subject] = line.split("\t");
     return { sha, email, subject: subject.join("\t") };
   });
+}
+
+function commitsSince(dir, base) {
+  return [...pendingCommits(dir, base), ...readCommits(dir, "--reverse", base ? `${base}..HEAD` : "HEAD")];
 }
 
 /**
@@ -230,6 +241,7 @@ export async function release(dir, { pullFor, testedSha, verify, remote = "origi
 
     const added = [];
     const invalid = [];
+    const pending = [];
     const seen = new Set();
     for (const { sha, subject } of commitsSince(dir, scanBase(dir))) {
       if (CI_SUBJECT_RE.test(subject)) continue;
@@ -241,6 +253,7 @@ export async function release(dir, { pullFor, testedSha, verify, remote = "origi
         added.push({ number: pull.number, ...parseBlock(pull.body) });
       } catch (err) {
         invalid.push(pull.number);
+        pending.push(sha);
         console.log(`::error title=Changelog::PR #${pull.number} mergeado sem bloco válido (nada registrado; corrija a descrição e reexecute): ${err.message}`);
       }
     }
@@ -272,7 +285,7 @@ export async function release(dir, { pullFor, testedSha, verify, remote = "origi
     mkdirSync(dirname(join(dir, CHANGELOG)), { recursive: true });
     writeFileSync(join(dir, CHANGELOG), content);
     git(dir, "add", "--", ...files);
-    git(dir, "commit", "-m", message, ...(version ? ["-m", "Release-By: ci"] : []));
+    git(dir, "commit", "-m", message, ...(version ? ["-m", ["Release-By: ci", ...(pending.length ? [`Changelog-Pending: ${pending.join(" ")}`] : [])].join("\n")] : []));
     const refs = [`HEAD:refs/heads/${branch}`];
     if (version) {
       git(dir, "tag", "-a", `v${version}`, "-m", message);
