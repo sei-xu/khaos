@@ -149,17 +149,11 @@ Supabase Vault and read it via `vault.decrypted_secrets` instead of inlining.
 
 ## Release versioning
 
-The version in `package.json` follows the Ḫprj methodology (`hprj/docs/methodology.md`,
-"Versionamento"): it is bumped **in the PR itself** — by Ḫprj on PRs it manages,
-by hand on manual PRs — and never by a workflow after the merge. SemVer: PATCH for
-fixes, docs and infra, MINOR for a new compatible feature, MAJOR only for a
-declared, owner-approved breaking change. Merging to `main` is what Vercel's own
+A PR never writes a version number: it adds its entry to `docs/history/CHANGELOG.md`
+under `## Não lançado` and, to release, the line `> **Release: patch|minor|major.**`.
+CI computes the version on push to `main`, commits `release: X.Y.Z` and tags
+`vX.Y.Z` (`CLAUDE.md`, "Versioning"). Merging to `main` is what Vercel's own
 GitHub integration auto-deploys; nothing here drives or observes that deploy.
-
-(Until 2026-10-29 `.github/workflows/bump-version.yml` bumped the patch version
-and pushed `chore: release vX.Y.Z` to `main` after every merge. It was removed
-because it double-bumped PRs Ḫprj already bumped, and made every merge a patch
-regardless of what changed.)
 
 ## Commands
 

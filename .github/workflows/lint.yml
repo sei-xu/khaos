@@ -13,19 +13,60 @@ on:
 
 concurrency:
   group: lint-${{ github.ref }}
-  cancel-in-progress: true
+  # Só o PR cancela: cancelar um run da main poderia cortar o release no meio.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # No PR o checkout é o merge de teste: HEAD^1 é a ponta da base.
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
 
+      # Mudança em src/ exige entrada em `## Não lançado` (CLAUDE.md, "Versioning").
+      - if: github.event_name == 'pull_request'
+        run: node scripts/release.mjs check HEAD^1
+
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+
+  release:
+    # Se há linha de release sob `## Não lançado`, grava `release: X.Y.Z` e a tag
+    # vX.Y.Z (scripts/release.mjs). Sem linha, não faz nada: as entradas acumulam.
+    # O deploy é da Vercel, que implanta todo push na main, este inclusive.
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # Um release por vez. O job sempre lança o topo atual da main, então um
+    # pendente substituído por outro mais novo não perde nada.
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/release.mjs release
+        env:
+          TESTED_SHA: ${{ github.sha }}
+          # Só roda se a main andou desde o commit que o job `verify` conferiu.
+          RELEASE_VERIFY: npm ci && npm run lint && npm run typecheck
