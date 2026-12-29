@@ -9,6 +9,9 @@ import { createKhaosClient } from '../supabaseClient';
 import { searchSchema } from './schemaSearch';
 import { DEFAULT_ROUTINE_TIMEZONE } from '../routines/occurrences';
 import { executeTool as coreExecuteTool } from './toolsCore';
+import { weatherLocationApi } from '../api/weather';
+import { fetchForecast } from '../weather/forecast';
+import { getTimezone } from '../timezone';
 
 // A separate client instance (same project, same anon key — the app has no
 // auth session to desync) that tags every request with
@@ -39,11 +42,18 @@ export function executeTool(
   args: Record<string, unknown>
 ): Promise<unknown> {
   return coreExecuteTool(
-    // Fixed, not the device's getTimezone(): the routine grid is a property
-    // of the owner's calendar (routine_day, the dedup key, is the local day
-    // in this zone), not of whichever device happens to call this tool —
-    // see DEFAULT_ROUTINE_TIMEZONE's comment.
-    { db: assistantDb, searchSchema, timezone: DEFAULT_ROUTINE_TIMEZONE },
+    {
+      db: assistantDb,
+      searchSchema,
+      resolveWeatherLocation: () => weatherLocationApi.resolve(),
+      fetchForecast,
+      weatherTimezone: getTimezone(),
+      // Fixed, not the device's getTimezone(): the routine grid is a
+      // property of the owner's calendar (routine_day, the dedup key, is
+      // the local day in this zone), not of whichever device happens to
+      // call this tool — see DEFAULT_ROUTINE_TIMEZONE's comment.
+      timezone: DEFAULT_ROUTINE_TIMEZONE,
+    },
     rawName,
     args
   );

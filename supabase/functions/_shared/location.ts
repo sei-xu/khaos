@@ -111,3 +111,27 @@ export function locationFieldPatchForExisting(
   if (!item.location) return { place_id: null, location_text: null };
   return locationPatchForExisting(item.location, placesByAddress, current);
 }
+
+// Blank text is "no location", not a location to send or show.
+function filled(text: string | null | undefined): string | null {
+  return text?.trim() ? text : null;
+}
+
+// An events row reduced to the columns that say where it happens.
+export interface LocatedRow {
+  location_text: string | null;
+  place: { address: string | null; name: string } | null;
+}
+
+// The one text that stands for an event's location: a linked place's address
+// wins, then its name, then the free-text location_text — with blank/
+// whitespace-only values skipped rather than shown. Shared so the Google
+// push body (calendarPush.ts's toGoogleEventBody) and the digest's weather
+// block (telegram-notify) name the same place the same way.
+export function displayLocation(row: LocatedRow): string | null {
+  return (
+    filled(row.place?.address) ??
+    filled(row.place?.name) ??
+    filled(row.location_text)
+  );
+}
