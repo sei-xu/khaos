@@ -151,7 +151,8 @@ Configuração no GitHub (Settings → Secrets and variables → Actions):
 | Nome                | Tipo     | Valor                                   |
 | ------------------- | -------- | --------------------------------------- |
 | `VERCEL_TOKEN`      | secret   | Vercel → Account Settings → Tokens      |
-| `VERCEL_ORG_ID`     | variable | `orgId` em `.vercel/project.json`       |
-| `VERCEL_PROJECT_ID` | variable | `projectId` em `.vercel/project.json`   |
+| `VERCEL_ORG_ID`     | variable | `orgId` em `.vercel/repo.json`          |
+| `VERCEL_PROJECT_ID` | variable | `id` do projeto em `.vercel/repo.json`   |
 
-Os dois ids saem de `npx vercel link` na raiz do repositório.
+Os dois ids saem de `npx vercel link` na raiz do repositório (versões da CLI
+sem `repo.json` gravam `orgId` e `projectId` em `.vercel/project.json`).
