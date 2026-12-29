@@ -97,8 +97,10 @@ npm run format
   | Nome                    | Tipo     | Valor                                  |
   | ----------------------- | -------- | -------------------------------------- |
   | `SUPABASE_ACCESS_TOKEN` | secret   | token pessoal (Supabase → Account → Access Tokens) |
-  | `SUPABASE_DB_PASSWORD`  | secret   | senha do Postgres do projeto           |
   | `SUPABASE_PROJECT_REF`  | variable | ref do projeto (o da URL do painel)    |
+
+  A senha do Postgres não é necessária: sem ela, o CLI usa o access token para
+  criar um login temporário no banco.
 
   Para rodar à mão (`all=true` força tudo, a partir da maior tag):
 

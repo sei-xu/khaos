@@ -3943,8 +3943,9 @@ ele nada é implantado.
 
 **Pendente do dono:**
 
-- criar os secrets `SUPABASE_ACCESS_TOKEN` e `SUPABASE_DB_PASSWORD` e a
-  variable `SUPABASE_PROJECT_REF` (ver [`04-setup.md`](./04-setup.md));
+- criar o secret `SUPABASE_ACCESS_TOKEN` e a variable `SUPABASE_PROJECT_REF`
+  (ver [`04-setup.md`](./04-setup.md)); a senha do banco não é usada, o CLI cria
+  um login temporário, a confirmar na primeira migração implantada;
 - conferir o primeiro release depois do merge, que publica **todas** as
   funções (ainda não há implantação anterior registrada);
 - opcional: fazer a Vercel publicar só no release (Ignored Build Step), para o
