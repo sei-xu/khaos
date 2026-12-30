@@ -3961,20 +3961,23 @@ A base do diff é a última tag implantada com sucesso, então um run que falha
 não faz mudanças se perderem.~~ Na abertura, as migrações locais e as do banco
 de produção eram as mesmas (33).
 
-O PR #111 (versionamento pela CI), que cria as tags, entrou em 2026-12-30. Secrets e
-variables cadastrados em 2026-12-29; o login temporário do `db push` se confirma
-na primeira migração implantada. O frontend passa a seguir o mesmo gatilho no
-PR #115 (`vercel-deploy.yml`).
+O PR #111 (versionamento pela CI), que cria as tags, entrou em 2026-12-30, e os
+PRs #112 (Supabase) e #115 (Vercel) no mesmo dia. O "Deploy to production" da
+integração Supabase-GitHub foi desligado.
 
-**Pendente do dono:**
+~~Primeiro release (`v3.12.2`, PR #116, 2026-12-30).~~
 
-- conferir o primeiro release depois do merge, que publica **todas** as
-  funções (ainda não há implantação anterior registrada);
-- ~~desligar o "Deploy to production" da integração Supabase-GitHub~~: os merges
-  dos PRs #112 e #115 (2026-12-30) não republicaram nenhuma função.
+- `Supabase deploy`: as oito Edge Functions publicadas, sem migração pendente. O
+  login temporário conectou ao banco sem a senha.
+- `Vercel deploy`: falhou na primeira vez (`VERCEL_TOKEN` recusado); com o token
+  novo, a execução manual publicou a `v3.12.2`.
 
-**2026-12-30:** #112 e #115 entraram; os dois workflows rodaram e não acharam
-tag. Este PR pede `Release: patch` para o primeiro teste de ponta a ponta.
+**Em aberto:**
+
+- o `db push` ainda não aplicou nenhuma migração pelo workflow; a primeira
+  migração nova é o teste;
+- o dono testar o app publicado (autocomplete de endereço, chat, bot do
+  Telegram).
 
 ## Resolved
 
