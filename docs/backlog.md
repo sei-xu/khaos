@@ -3892,6 +3892,10 @@ verificado por não ter sido possível aqui: checagem manual no navegador
 (teclado/foco/degradação com `PLACE_AUTOCOMPLETE_PROVIDER=none`) e deploy
 real da edge function — ambos ficam para o dono confirmar.
 
+**2026-12-30:** em produção a busca externa respondia 401: o cliente mandava a
+anon key legada e a função só aceita a publishable. ~~Corrigido em
+`autocompleteClient.ts`.~~ Falta o dono testar depois do release.
+
 ---
 
 ## No changelog — rebuild it from the git history

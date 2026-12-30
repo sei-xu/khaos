@@ -26,7 +26,10 @@ interface SuggestResponse {
 }
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+// The publishable key, not VITE_SUPABASE_ANON_KEY: the function compares the
+// bearer token with its SUPABASE_ANON_KEY, which holds the publishable key
+// (same as src/lib/chat/client.ts). The legacy JWT gets a 401.
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 const FUNCTION_BASE = `${supabaseUrl}/functions/v1/place-autocomplete`;
 
 async function callFunction<T>(
@@ -40,7 +43,7 @@ async function callFunction<T>(
   }
   try {
     const res = await fetch(url.toString(), {
-      headers: { Authorization: `Bearer ${supabaseAnonKey}` },
+      headers: { Authorization: `Bearer ${supabasePublishableKey}` },
       signal,
     });
     if (!res.ok) return null;
