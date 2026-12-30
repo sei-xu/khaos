@@ -4,6 +4,8 @@ Uma entrada por mudança, mais recente primeiro: o que mudou e por quê. **Nenhu
 
 ## Não lançado
 
+- O frontend passa a ser publicado na Vercel só a cada release tageado; merge sem release não muda a produção. (#115) <!-- pr:115 -->
+- Deploy automático do Supabase a cada release tageado: `db push` só com migração nova e deploy só das funções afetadas; merge sem release não toca o Supabase. (#112) <!-- pr:112 -->
 - Versionamento pela CI: cada PR traz o bloco "## Changelog" na descrição; no merge a CI escreve os itens em docs/history/CHANGELOG.md e, havendo "Release:", grava o commit `release:` e a tag anotada. (#111) <!-- pr:111 -->
 - A CI do PR falha sem o bloco, com nível inválido, com major sem explicação ou com o CHANGELOG.md editado; push direto na `main` é acusado (run vermelho). (#111)
 - Criado docs/history/CHANGELOG.md; CLAUDE.md, backlog e o README do telegram-bot atualizados. (#111)
