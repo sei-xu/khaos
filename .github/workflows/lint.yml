@@ -13,7 +13,8 @@ on:
 
 concurrency:
   group: lint-${{ github.ref }}
-  cancel-in-progress: true
+  # Só o PR cancela: cancelar um run da main poderia cortar o release no meio.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
@@ -29,3 +30,58 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
+
+  release:
+    # Escreve no CHANGELOG.md os itens dos PRs mergeados (lidos da descrição) e, se algum
+    # pede "Release:", grava `release: X.Y.Z` e a tag vX.Y.Z (scripts/release.mjs).
+    # O deploy é da Vercel, que implanta todo push na main, estes commits inclusive.
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    # Um release por vez. O job sempre lança o topo atual da main, então um
+    # pendente substituído por outro mais novo não perde nada.
+    concurrency:
+      group: release-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          node scripts/release.mjs release
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TESTED_SHA: ${{ github.sha }}
+          # Só roda se a main andou desde o commit que o job `verify` conferiu.
+          RELEASE_VERIFY: npm ci && npm run lint && npm run typecheck
+
+  # Só acusa (run vermelho): commit na main que não veio de PR.
+  direct-push:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node scripts/release.mjs direct-push
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
