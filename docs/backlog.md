@@ -3970,9 +3970,11 @@ PR #115 (`vercel-deploy.yml`).
 
 - conferir o primeiro release depois do merge, que publica **todas** as
   funções (ainda não há implantação anterior registrada);
-- desligar o "Deploy to production" da integração Supabase-GitHub (senão ela
-  publica a cada merge; o teste do #113 confirmou que funciona).
+- ~~desligar o "Deploy to production" da integração Supabase-GitHub~~: os merges
+  dos PRs #112 e #115 (2026-12-30) não republicaram nenhuma função.
 
+**2026-12-30:** #112 e #115 entraram; os dois workflows rodaram e não acharam
+tag. Este PR pede `Release: patch` para o primeiro teste de ponta a ponta.
 
 ## Resolved
 
