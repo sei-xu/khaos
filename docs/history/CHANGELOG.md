@@ -2,6 +2,11 @@
 
 Uma entrada por mudança, mais recente primeiro: o que mudou e por quê. **Nenhum PR edita este arquivo** (salvo correção de entrada publicada): a CI copia os itens do bloco `## Changelog` da descrição do PR para `## Não lançado` depois do merge e, havendo `Release:`, troca o título pelo número (`CLAUDE.md`, "Versioning"). O arquivo começa em 2026-12-29: o que foi lançado antes está no histórico do git e em `docs/backlog.md`.
 
+## 3.12.3 — 2026-12-30
+
+- Backlog atualizado com o resultado do primeiro release e o que falta conferir. (#117) <!-- pr:117 -->
+- Autocomplete de endereço volta a trazer sugestões externas: o app passa a autenticar com a publishable key. (#118) <!-- pr:118 -->
+
 ## 3.12.2 — 2026-12-30
 
 - Primeiro release pela CI: liga o deploy do frontend e do Supabase por tag. (#116) <!-- pr:116 -->
