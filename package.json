@@ -1,7 +1,7 @@
 {
   "name": "khaos",
   "private": true,
-  "version": "3.12.2",
+  "version": "3.12.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
