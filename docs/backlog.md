@@ -45,7 +45,6 @@ work that grows out of them. Roadmap phases live in
 | [Components — column chips](#components--column-chips)                                                                                                                         | 2026-07-23 |
 | [The Emblem (new chamber + reopened icon-animation issue)](#the-emblem-new-chamber--reopened-icon-animation-issue)                                                             | 2026-07-23 |
 | [Components — entity chips](#components--entity-chips)                                                                                                                         | 2026-07-23 |
-| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
 | [Assistente morre com `isError: Extra inputs are not permitted`](#assistente-morre-com-iserror-extra-inputs-are-not-permitted)                                                 | 2026-10-02 |
 | [Remover envio de versão de deploy por Telegram](#remover-envio-de-versão-de-deploy-por-telegram)                                                                              | 2026-10-07 |
 | [Target editor — pickers, largura, clamp, 23:59 fantasma, seções infinitas](#target-editor--pickers-largura-clamp-2359-fantasma-seções-infinitas)                              | 2026-10-07 |
@@ -75,6 +74,8 @@ work that grows out of them. Roadmap phases live in
 | [Melhorias no chat — pendências da revisão do PR #100](#melhorias-no-chat--pendências-da-revisão-do-pr-100) | 2026-12-26 |
 | [Locomoção: local em eventos e tarefas, deslocamento no calendário e check-in](#locomoção-local-em-eventos-e-tarefas-deslocamento-no-calendário-e-check-in) | 2026-11-18 |
 | [Autocomplete de endereço em places e no local de eventos](#autocomplete-de-endereço-em-places-e-no-local-de-eventos) | 2026-12-26 |
+| [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
+| [Versionamento pela CI: o PR só pede o release](#versionamento-pela-ci-o-pr-só-pede-o-release)              | 2026-12-29 |
 | [Deploy automático de migrações e Edge Functions](#deploy-automático-de-migrações-e-edge-functions) | 2026-12-29 |
 
 ---
@@ -462,39 +463,6 @@ Entity outcomes confirmed with the user:
 4. **Chat/Telegram render contexts** for entities other than Field are
    still ahead — a proposal table was in progress in chat, not yet
    finalized or built.
-
----
-
-## No changelog — rebuild it from the git history
-
-started 2026-09-30
-
-Debt found while applying the Ḫprj methodology to every managed repo: it now
-requires each app to produce a changelog entry per merged version, written in
-the same PR as the change (`hprj/docs/methodology.md`, "Documentação viva
-obrigatória por app"). Khaos has a roadmap (`docs/05-roadmap.md`), this
-backlog and a version in `package.json` (`1.0.30` at the time of writing) —
-but **no changelog at all**, so it is out of conformity until one exists.
-
-**Decision (user, 2026-09-30):** record it as debt now, and rebuild the
-changelog from the history later, not in the same change.
-
-The rebuild looks feasible from the history alone: 31 commits touched
-`version` in `package.json` (`chore: release v1.0.1` … `v1.0.30`), out of
-~430 commits since 2026-06-22. Plan when picked up:
-
-- Create `docs/history/CHANGELOG.md` (same location the other managed apps
-  use — Etto and Ḫprj), one entry per released version, newest first, with
-  date, what changed and why, taken from the release commits and the PRs
-  between them.
-- Versions that predate consistent bumping, or PRs merged without a
-  `chore: release` commit, get a one-line summary instead of an invented
-  version.
-- From then on, every PR that bumps the version adds its entry in the same
-  PR. Add that rule to the "Feature backlog tracking" section of `CLAUDE.md`
-  when the file is created.
-
-Not started; no code change involved.
 
 ---
 
@@ -3926,6 +3894,61 @@ real da edge function — ambos ficam para o dono confirmar.
 
 ---
 
+## No changelog — rebuild it from the git history
+
+started 2026-09-30
+
+Debt found while applying the Ḫprj methodology to every managed repo: it now
+requires each app to produce a changelog entry per merged version, written in
+the same PR as the change (`hprj/docs/methodology.md`, "Documentação viva
+obrigatória por app"). Khaos has a roadmap (`docs/05-roadmap.md`), this
+backlog and a version in `package.json` (`1.0.30` at the time of writing) —
+but **no changelog at all**, so it is out of conformity until one exists.
+
+**Decision (user, 2026-09-30):** record it as debt now, and rebuild the
+changelog from the history later, not in the same change.
+
+The rebuild looks feasible from the history alone: 31 commits touched
+`version` in `package.json` (`chore: release v1.0.1` … `v1.0.30`), out of
+~430 commits since 2026-06-22. Plan when picked up:
+
+- Create `docs/history/CHANGELOG.md` (same location the other managed apps
+  use — Etto and Ḫprj), one entry per released version, newest first, with
+  date, what changed and why, taken from the release commits and the PRs
+  between them.
+- Versions that predate consistent bumping, or PRs merged without a
+  `chore: release` commit, get a one-line summary instead of an invented
+  version.
+- From then on, every PR that bumps the version adds its entry in the same
+  PR. Add that rule to the "Feature backlog tracking" section of `CLAUDE.md`
+  when the file is created.
+
+Not started; no code change involved.
+
+**2026-12-29:** `docs/history/CHANGELOG.md` now exists (versioning by CI, below),
+with entries from this date on. Rebuilding the older history is still open.
+
+---
+
+## Versionamento pela CI: o PR só pede o release
+
+started 2026-12-29
+
+Regra aprovada pelo dono: o PR não grava versão nem edita o changelog. A descrição
+traz o bloco `## Changelog` (com `Release:` para lançar); o job `release`
+(`scripts/release.mjs`, `.github/workflows/lint.yml`) escreve a entrada, grava o
+commit `release: X.Y.Z` e a tag. Substitui o bump no PR (2026-10-29).
+
+- **Ordem de merge:** o PR do autocomplete de endereço (#110, ainda com bump)
+  já entrou (3.12.0). O PR do Ḫprj com a regra nova deve estar implantado antes do
+  próximo item do Khaos que o Ḫprj dirigir.
+- **A conferir no primeiro release real:** o job nunca rodou no GitHub, nem se a
+  Vercel implanta normalmente o commit do `github-actions[bot]`.
+- **Os testes do script rodam na CI do `hprj`**, não aqui (a CI do Khaos não roda
+  `npm run test`).
+
+---
+
 ## Deploy automático de migrações e Edge Functions
 
 Aberto em 2026-12-29. Até aqui o merge só publicava o frontend; `db push` e
@@ -3938,18 +3961,18 @@ A base do diff é a última tag implantada com sucesso, então um run que falha
 não faz mudanças se perderem.~~ Na abertura, as migrações locais e as do banco
 de produção eram as mesmas (33).
 
-**Depende do PR #111** (versionamento pela CI), que é quem cria as tags; sem
-ele nada é implantado.
+O PR #111 (versionamento pela CI), que cria as tags, entrou em 2026-12-30. Secrets e
+variables cadastrados em 2026-12-29; o login temporário do `db push` se confirma
+na primeira migração implantada. O frontend passa a seguir o mesmo gatilho no
+PR #115 (`vercel-deploy.yml`).
 
 **Pendente do dono:**
 
-- criar o secret `SUPABASE_ACCESS_TOKEN` e a variable `SUPABASE_PROJECT_REF`
-  (ver [`04-setup.md`](./04-setup.md)); a senha do banco não é usada, o CLI cria
-  um login temporário, a confirmar na primeira migração implantada;
 - conferir o primeiro release depois do merge, que publica **todas** as
   funções (ainda não há implantação anterior registrada);
-- opcional: fazer a Vercel publicar só no release (Ignored Build Step), para o
-  frontend não subir antes da migração.
+- desligar o "Deploy to production" da integração Supabase-GitHub (senão ela
+  publica a cada merge; o teste do #113 confirmou que funciona).
+
 
 ## Resolved
 

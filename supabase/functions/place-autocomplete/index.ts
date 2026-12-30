@@ -15,6 +15,7 @@
 // routing, auth and fetch calls.
 //
 // Deploy:  supabase functions deploy place-autocomplete
+//          (also the target of the Supabase GitHub integration deploy test)
 // Configure:
 //   supabase secrets set PLACE_AUTOCOMPLETE_PROVIDER=photon
 //   supabase secrets set PLACE_AUTOCOMPLETE_PHOTON_URL=https://your-instance  # optional

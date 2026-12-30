@@ -74,12 +74,29 @@ waiting for the whole item to resolve.
 ## Versioning
 
 Follows the Ḫprj methodology (`~/Systems/seixu/hprj/docs/methodology.md`,
-"Versionamento"): `package.json` is bumped **in the PR itself**, never by a
-workflow after the merge (`bump-version.yml` was removed on 2026-10-29). On a
-PR Ḫprj manages, Ḫprj does the bump; on a manual PR, bump `package.json` (and
-`package-lock.json`) in the PR. Level: PATCH for fixes, docs and infra; MINOR
-for a new compatible feature; MAJOR only for a breaking change the owner has
-approved — risk is not a reason for MAJOR.
+"Versionamento"). **A PR never writes a version number** — not in
+`package.json`, not in `package-lock.json`, not as a changelog heading.
+
+- Every PR, docs-only ones included, carries this block in its **description**:
+
+  ```
+  ## Changelog
+  - item (one per change: what changed and why)
+  Release: patch|minor|major
+  ```
+
+  The PR never edits `docs/history/CHANGELOG.md` (except to fix an already
+  published entry). The `Changelog` workflow fails the PR without a valid block
+  and re-runs when the description is edited.
+- `Release:` follows the effect: fix or internal adjustment = `patch`; new
+  feature = `minor`; breaking current use = `major — what breaks` (same line,
+  merged by the owner); docs/tests/CI only = no line, and the items accumulate
+  under `## Não lançado` until a later PR releases.
+- On push to `main`, CI (`scripts/release.mjs`, job `release` in
+  `.github/workflows/lint.yml`) writes the items into the changelog and, when
+  asked, computes the number and date, commits `release: X.Y.Z` and creates the
+  annotated tag `vX.Y.Z`. Never compute or write the number by hand. A direct
+  push to `main` is only flagged (job `direct-push`).
 
 ## Self-verify pushes with a pull
 
