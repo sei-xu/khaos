@@ -1,0 +1,116 @@
+name: Supabase deploy
+
+# Ships migrations and Edge Functions when there is a new release tag (vX.Y.Z).
+# It always deploys the highest one, and diffs it against refs/deployed/supabase,
+# which only moves after a successful deploy: a failed run is retried (and stays
+# red) until it gets through, and no ref means everything ships.
+on:
+  push:
+    tags: ['v*']
+  # Tags pushed with GITHUB_TOKEN (the CI release job) do not fire `push`, so
+  # also look for a new tag whenever that workflow finishes on main.
+  workflow_run:
+    workflows: ['Lint and typecheck']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Redeploy every function and push migrations
+        type: boolean
+        default: false
+
+concurrency:
+  group: supabase-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write # moves refs/deployed/supabase
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Tags from before this workflow existed are never deployed: they would
+      # roll production back to old code.
+      - name: Pick the release
+        id: release
+        env:
+          DEPLOY_ALL: ${{ inputs.all }}
+        run: |
+          tag=$(git tag -l 'v*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | head -n 1 || true)
+          base=$(git ls-remote origin refs/deployed/supabase | cut -f1)
+          if [ -z "$tag" ] || ! git cat-file -e "$tag:scripts/select-deploy.mjs" 2>/dev/null; then
+            echo "No deployable release tag yet."
+            exit 0
+          fi
+          if [ "$DEPLOY_ALL" != "true" ] && [ "$base" = "$(git rev-parse "$tag^{commit}")" ]; then
+            echo "$tag is already deployed."
+            exit 0
+          fi
+          git checkout --quiet "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: Select what to deploy
+        id: select
+        if: steps.release.outputs.tag != ''
+        env:
+          DEPLOY_BASE: ${{ steps.release.outputs.base }}
+          DEPLOY_ALL: ${{ inputs.all }}
+        run: node scripts/select-deploy.mjs
+
+      - name: Check configuration
+        if: steps.select.outputs.any == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          missing=0
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set (see docs/04-setup.md, Deploy)"
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: supabase/setup-cli@v1
+        if: steps.select.outputs.any == 'true'
+        with:
+          version: 2.120.0
+
+      # Runs before the functions; a failure here stops the job. With no database
+      # password, the CLI uses the access token to create a temporary login role.
+      - name: Push migrations
+        if: steps.select.outputs.migrations == 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          supabase link --project-ref "$SUPABASE_PROJECT_REF"
+          supabase db push --linked --yes
+
+      - name: Deploy Edge Functions
+        if: steps.select.outputs.functions != ''
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          FUNCTIONS: ${{ steps.select.outputs.functions }}
+        run: |
+          for name in $FUNCTIONS; do
+            supabase functions deploy "$name" --project-ref "$SUPABASE_PROJECT_REF"
+          done
+
+      - name: Record the deployed release
+        if: steps.release.outputs.tag != ''
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: git push --force origin "$TAG^{commit}:refs/deployed/supabase"

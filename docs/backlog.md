@@ -76,6 +76,7 @@ work that grows out of them. Roadmap phases live in
 | [Autocomplete de endereço em places e no local de eventos](#autocomplete-de-endereço-em-places-e-no-local-de-eventos) | 2026-12-26 |
 | [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
 | [Versionamento pela CI: o PR só pede o release](#versionamento-pela-ci-o-pr-só-pede-o-release)              | 2026-12-29 |
+| [Deploy automático de migrações e Edge Functions](#deploy-automático-de-migrações-e-edge-functions) | 2026-12-29 |
 
 ---
 
@@ -3947,6 +3948,31 @@ commit `release: X.Y.Z` e a tag. Substitui o bump no PR (2026-10-29).
   `npm run test`).
 
 ---
+
+## Deploy automático de migrações e Edge Functions
+
+Aberto em 2026-12-29. Até aqui o merge só publicava o frontend; `db push` e
+deploy de funções eram manuais. O dono decidiu que os dois rodam
+automaticamente, sem aprovação, quando há um release tageado, e só quando
+necessário.
+
+~~Workflow `supabase-deploy.yml` + `scripts/select-deploy.mjs` (com testes).
+A base do diff é a última tag implantada com sucesso, então um run que falha
+não faz mudanças se perderem.~~ Na abertura, as migrações locais e as do banco
+de produção eram as mesmas (33).
+
+O PR #111 (versionamento pela CI), que cria as tags, entrou em 2026-12-30. Secrets e
+variables cadastrados em 2026-12-29; o login temporário do `db push` se confirma
+na primeira migração implantada. O frontend passa a seguir o mesmo gatilho no
+PR #115 (`vercel-deploy.yml`).
+
+**Pendente do dono:**
+
+- conferir o primeiro release depois do merge, que publica **todas** as
+  funções (ainda não há implantação anterior registrada);
+- desligar o "Deploy to production" da integração Supabase-GitHub (senão ela
+  publica a cada merge; o teste do #113 confirmou que funciona).
+
 
 ## Resolved
 
