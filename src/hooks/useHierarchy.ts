@@ -22,6 +22,7 @@ import type {
   Project,
   Section,
   SectionsSequence,
+  Task,
   SectionPatch,
   NewSection,
   TaskPatch,
