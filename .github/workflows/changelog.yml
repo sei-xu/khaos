@@ -1,0 +1,25 @@
+# Todo PR traz o bloco "## Changelog" na descrição (CLAUDE.md, "Versioning").
+# Workflow próprio para rodar de novo quando a descrição é editada sem refazer a CI inteira.
+name: Changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # O checkout é o merge de teste: HEAD^1 é a ponta da base.
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # A descrição (texto não confiável) é lida do JSON do evento, nunca interpolada no shell.
+      - run: node scripts/release.mjs check HEAD^1

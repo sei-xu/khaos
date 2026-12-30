@@ -79,17 +79,40 @@ npm run format
 - **Frontend** — Vercel. Push em `main` já dispara o deploy automático (ver
   `vercel.json` — SPA rewrite para `index.html`). Sem etapa de deploy manual
   documentada além disso.
-- **Edge Functions** — deploy manual via Supabase CLI:
+- **Migrações e Edge Functions** — automáticos quando há um release (tag
+  `vX.Y.Z`), pelo workflow `.github/workflows/supabase-deploy.yml`; merge na
+  `main` sem release não toca o Supabase. Ele pega a maior tag, compara com a
+  última implantada com sucesso (`refs/deployed/supabase`) e só faz o
+  necessário: `db push` se há `.sql` novo em `supabase/migrations/`; deploy das
+  funções cujo código (incluindo o que importam de `_shared/` e `src/`) mudou;
+  todas se `config.toml` ou o import map mudarem. As migrações vão primeiro e,
+  se falharem, nenhuma função sobe. Sem implantação anterior registrada, vai
+  tudo. Tags anteriores a este workflow são ignoradas.
+
+  Tag criada pela CI (com `GITHUB_TOKEN`) não dispara evento de push; por isso o
+  workflow também roda quando o `Lint and typecheck` termina na `main`.
+
+  Configuração no GitHub (Settings → Secrets and variables → Actions):
+
+  | Nome                    | Tipo     | Valor                                  |
+  | ----------------------- | -------- | -------------------------------------- |
+  | `SUPABASE_ACCESS_TOKEN` | secret   | token pessoal (Supabase → Account → Access Tokens) |
+  | `SUPABASE_PROJECT_REF`  | variable | ref do projeto (o da URL do painel)    |
+
+  A senha do Postgres não é necessária: sem ela, o CLI usa o access token para
+  criar um login temporário no banco.
+
+  Para rodar à mão (`all=true` força tudo, a partir da maior tag):
 
 ```bash
-supabase functions deploy anthropic-proxy
-supabase functions deploy telegram-bot
-supabase functions deploy telegram-notify
-supabase functions deploy oversight-agent
-supabase functions deploy google-calendar-oauth
-supabase functions deploy google-calendar-sync
-supabase functions deploy place-autocomplete
+gh workflow run supabase-deploy.yml --ref main -f all=true
 ```
+
+  Cuidados: o frontend (Vercel) sobe no merge, **antes** do release que aplica a
+  migração, então um PR com migração ou mudança em função precisa pedir release
+  e o frontend tem de tolerar o intervalo; migração destrutiva vai direto para
+  produção no release; função apagada do repositório **não** é apagada no
+  Supabase (`supabase functions delete <nome>`).
 
 - **Secrets das Edge Functions** (nunca em `.env` do frontend):
 
@@ -139,3 +162,20 @@ Com o app rodando (`npm run dev`), abra a página do Assistant e converse
 normalmente — não há endpoint HTTP próprio para testar via `curl`; toda
 chamada ao modelo sai do navegador (ou da Edge Function do Telegram) direto
 para `anthropic-proxy`.
+
+## Deploy do frontend (Vercel)
+
+A Vercel não publica a partir da `main` (`vercel.json`). O workflow
+`vercel-deploy.yml` publica a maior tag `vX.Y.Z` em produção; para republicar:
+`gh workflow run vercel-deploy.yml --ref main -f force=true`.
+
+Configuração no GitHub (Settings → Secrets and variables → Actions):
+
+| Nome                | Tipo     | Valor                                   |
+| ------------------- | -------- | --------------------------------------- |
+| `VERCEL_TOKEN`      | secret   | Vercel → Account Settings → Tokens      |
+| `VERCEL_ORG_ID`     | variable | `orgId` em `.vercel/repo.json`          |
+| `VERCEL_PROJECT_ID` | variable | `id` do projeto em `.vercel/repo.json`   |
+
+Os dois ids saem de `npx vercel link` na raiz do repositório (versões da CLI
+sem `repo.json` gravam `orgId` e `projectId` em `.vercel/project.json`).
