@@ -77,6 +77,7 @@ work that grows out of them. Roadmap phases live in
 | [No changelog — rebuild it from the git history](#no-changelog--rebuild-it-from-the-git-history)                                                                               | 2026-09-30 |
 | [Versionamento pela CI: o PR só pede o release](#versionamento-pela-ci-o-pr-só-pede-o-release)              | 2026-12-29 |
 | [Deploy automático de migrações e Edge Functions](#deploy-automático-de-migrações-e-edge-functions) | 2026-12-29 |
+| [Vercel Analytics — ligar no painel e conferir as visitas](#vercel-analytics--ligar-no-painel-e-conferir-as-visitas) | 2026-12-29 |
 
 ---
 
@@ -3982,6 +3983,24 @@ integração Supabase-GitHub foi desligado.
   migração nova é o teste;
 - o dono testar o app publicado (autocomplete de endereço, chat, bot do
   Telegram).
+
+---
+
+## Vercel Analytics — ligar no painel e conferir as visitas
+
+2026-12-29 · instalado no código; falta ligar na Vercel.
+
+`@vercel/analytics` adicionado, com `<Analytics />` em `src/main.tsx`. O import
+é `@vercel/analytics/react` (o app é Vite, não Next.js) e o componente fica
+fora do `PasswordGate`, então a tela de senha também conta como visita.
+
+Pendente com o usuário: ligar **Web Analytics** no projeto da Vercel (aba
+Analytics → Enable) e, depois do deploy, conferir se as visitas aparecem.
+
+As páginas de projeto são enviadas com a URL crua (`/projects/<id>`), sem
+agrupamento por rota.
+
+---
 
 ## Resolved
 
