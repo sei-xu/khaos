@@ -162,3 +162,20 @@ Com o app rodando (`npm run dev`), abra a página do Assistant e converse
 normalmente — não há endpoint HTTP próprio para testar via `curl`; toda
 chamada ao modelo sai do navegador (ou da Edge Function do Telegram) direto
 para `anthropic-proxy`.
+
+## Deploy do frontend (Vercel)
+
+A Vercel não publica a partir da `main` (`vercel.json`). O workflow
+`vercel-deploy.yml` publica a maior tag `vX.Y.Z` em produção; para republicar:
+`gh workflow run vercel-deploy.yml --ref main -f force=true`.
+
+Configuração no GitHub (Settings → Secrets and variables → Actions):
+
+| Nome                | Tipo     | Valor                                   |
+| ------------------- | -------- | --------------------------------------- |
+| `VERCEL_TOKEN`      | secret   | Vercel → Account Settings → Tokens      |
+| `VERCEL_ORG_ID`     | variable | `orgId` em `.vercel/repo.json`          |
+| `VERCEL_PROJECT_ID` | variable | `id` do projeto em `.vercel/repo.json`   |
+
+Os dois ids saem de `npx vercel link` na raiz do repositório (versões da CLI
+sem `repo.json` gravam `orgId` e `projectId` em `.vercel/project.json`).
