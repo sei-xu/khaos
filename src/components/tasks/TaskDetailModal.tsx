@@ -769,14 +769,17 @@ export default function TaskDetailModal({
 
   function createPendingItem() {
     if (!newItem.trim()) return;
-    itemMutations.create.mutate(
-      {
+    // Cleared right away, not on success: a slow save would otherwise wipe
+    // whatever was typed in the meantime. Put back if the save fails.
+    const typed = newItem;
+    setNewItem('');
+    itemMutations.create
+      .mutateAsync({
         task_id: task.id,
-        description: newItem.trim(),
+        description: typed.trim(),
         done: false,
-      },
-      { onSuccess: () => setNewItem('') }
-    );
+      })
+      .catch(() => setNewItem((current) => current || typed));
   }
 
   function addItem(e: React.FormEvent) {

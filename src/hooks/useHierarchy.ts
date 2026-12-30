@@ -3,9 +3,9 @@ import {
   useQuery,
   useMutation,
   useQueryClient,
-  type QueryClient,
-  type QueryKey,
 } from '@tanstack/react-query';
+import { createWriteQueue } from '../lib/writeQueue';
+import { optimisticListPatch } from '../lib/optimisticListPatch';
 import {
   fieldsApi,
   projectsApi,
@@ -32,6 +32,7 @@ import type {
   FieldPatch,
   NewProject,
   ProjectPatch,
+  TaskItem,
 } from '../lib/types';
 
 // ---------- Reads ----------
@@ -115,29 +116,8 @@ export function useOrderedSectionIds(
 
 // ---------- Mutations ----------
 
-// Shared by any list-backed `update` mutation that wants the edit to show
-// up immediately instead of waiting on the refetch this triggers — a slow
-// round-trip must never be the only path by which a fast edit (e.g. typing
-// in a name field) lands on screen.
-function optimisticListPatch<T extends { id: Id }>(
-  qc: QueryClient,
-  key: QueryKey
-) {
-  return {
-    onMutate: async ({ id, patch }: { id: Id; patch: Partial<T> }) => {
-      await qc.cancelQueries({ queryKey: key });
-      const previous = qc.getQueryData<T[]>(key);
-      qc.setQueryData<T[]>(key, (old) =>
-        old?.map((item) => (item.id === id ? { ...item, ...patch } : item))
-      );
-      return { previous };
-    },
-    onError: (_err: unknown, _vars: unknown, context?: { previous?: T[] }) => {
-      if (context?.previous) qc.setQueryData(key, context.previous);
-    },
-    onSettled: () => qc.invalidateQueries({ queryKey: key }),
-  };
-}
+// Task, project, section and checklist saves, in order per row (writeQueue.ts).
+const write = createWriteQueue();
 
 export function useFieldMutations() {
   const qc = useQueryClient();
@@ -168,8 +148,9 @@ export function useProjectMutations() {
       onSuccess: invalidate,
     }),
     update: useMutation({
+      mutationKey: ['projects'],
       mutationFn: ({ id, patch }: { id: Id; patch: ProjectPatch }) =>
-        projectsApi.update(id, patch),
+        write(id, patch, () => projectsApi.update(id, patch)),
       ...optimisticListPatch<Project>(qc, ['projects']),
     }),
     remove: useMutation({
@@ -188,8 +169,9 @@ export function useSectionMutations() {
       onSuccess: invalidate,
     }),
     update: useMutation({
+      mutationKey: ['sections'],
       mutationFn: ({ id, patch }: { id: Id; patch: SectionPatch }) =>
-        sectionsApi.update(id, patch),
+        write(id, patch, () => sectionsApi.update(id, patch)),
       ...optimisticListPatch<Section>(qc, ['sections']),
     }),
     remove: useMutation({
@@ -215,10 +197,11 @@ export function useTaskMutations() {
       onSuccess: invalidate,
     }),
     update: useMutation({
+      mutationKey: ['tasks'],
       mutationFn: ({ id, patch }: { id: Id; patch: TaskPatch }) =>
-        tasksApi.update(id, patch),
+        write(id, patch, () => tasksApi.update(id, patch)),
+      ...optimisticListPatch<Task>(qc, ['tasks']),
       onSuccess: (_data, variables) => {
-        invalidate();
         if ('status' in variables.patch) invalidateStatusMoments();
       },
     }),
@@ -244,10 +227,18 @@ export function useTaskItemMutations(taskId: Id) {
       onError,
     }),
     update: useMutation({
+      mutationKey: ['taskItems', taskId],
       mutationFn: ({ id, patch }: { id: Id; patch: TaskItemPatch }) =>
-        taskItemsApi.update(id, patch),
-      onSuccess: invalidate,
-      onError,
+        write(id, patch, () => taskItemsApi.update(id, patch)),
+      ...optimisticListPatch<TaskItem>(qc, ['taskItems', taskId]),
+      onError: (err, vars, context) => {
+        optimisticListPatch<TaskItem>(qc, ['taskItems', taskId]).onError(
+          err,
+          vars,
+          context
+        );
+        onError(err);
+      },
     }),
     remove: useMutation({
       mutationFn: (id: Id) => taskItemsApi.remove(id),

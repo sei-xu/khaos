@@ -78,6 +78,7 @@ work that grows out of them. Roadmap phases live in
 | [Versionamento pela CI: o PR só pede o release](#versionamento-pela-ci-o-pr-só-pede-o-release)              | 2026-12-29 |
 | [Deploy automático de migrações e Edge Functions](#deploy-automático-de-migrações-e-edge-functions) | 2026-12-29 |
 | [Vercel Analytics — ligar no painel e conferir as visitas](#vercel-analytics--ligar-no-painel-e-conferir-as-visitas) | 2026-12-29 |
+| [Campo volta ao texto antigo ao salvar em conexão lenta](#campo-volta-ao-texto-antigo-ao-salvar-em-conexão-lenta) | 2026-12-30 |
 
 ---
 
@@ -3999,6 +4000,26 @@ Analytics → Enable) e, depois do deploy, conferir se as visitas aparecem.
 
 As páginas de projeto são enviadas com a URL crua (`/projects/<id>`), sem
 agrupamento por rota.
+
+---
+
+## Campo volta ao texto antigo ao salvar em conexão lenta
+
+started 2026-12-30
+
+O título no modal de task voltava ao valor antigo depois de digitado. O
+salvamento terminava antes de a lista de tasks ser recarregada, e o campo
+copiava o valor velho; numa conexão lenta isso ficava visível e podia ser salvo
+por cima.
+
+- ~~Task, projeto, seção e item de checklist mostram o valor novo na hora.~~
+- ~~Salvamentos do mesmo registro saem em ordem, e um ainda não enviado é
+  descartado quando outro mais novo o substitui. Requisição já enviada não é
+  abortada, porque o servidor pode aplicá-la mesmo assim.~~
+- ~~O campo de novo item de checklist não apaga mais o que foi digitado enquanto
+  o item anterior salvava.~~
+
+**Falta:** o dono testar com a conexão lenta.
 
 ---
 
